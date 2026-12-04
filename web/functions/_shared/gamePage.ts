@@ -9,6 +9,7 @@ const STAT_EN: Record<string, string> = {
   Maalit: "Goals", Laukaukset: "Shots", Torjuntaprosentti: "Save %", Aloitusprosentti: "Faceoff %",
   "Ylivoima (YV%)": "Power play", "Alivoima (AV%)": "Penalty kill", "Jäähyt (min)": "Penalty minutes", Taklaukset: "Hits",
   "Blokatut laukaukset": "Blocked shots", "Kiekon menetykset": "Giveaways", "Kiekon riistot": "Takeaways",
+  "Maalia / ottelu": "Goals / game", "Päästetyt / ottelu": "Goals against / game",
 };
 export const statLabel = (label: string, lang: Lang): string => (lang === "fi" ? label : (STAT_EN[label] ?? label));
 

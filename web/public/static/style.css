@@ -183,3 +183,19 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 .xgshare-teams { display: flex; justify-content: space-around; margin: 0 18px 0 52px; font-weight: 700; }
 #players h3 { margin: 18px 0 0; font-family: var(--font-display); }
 .wide-table th { white-space: nowrap; }
+
+/* Game preview */
+.watch-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.watch { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 6px; border: 1px solid var(--border); border-radius: 10px; color: inherit; text-decoration: none; text-align: center; }
+.watch img { width: 56px; height: 56px; border-radius: 50%; }
+.watch > span { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-variant-numeric: tabular-nums; }
+.watch > span span { display: flex; flex-direction: column; }
+.watch small, .form-row small, .stat-row.ranks { color: var(--muted); font-size: .75rem; }
+.form-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 14px; }
+.form { display: flex; gap: 3px; }
+.form i { min-width: 20px; padding: 2px 0; border-radius: 4px; color: #fff; font-size: .7rem; font-style: normal; text-align: center; }
+.form-w { background: #1f8a4c; }
+.form-l { background: #c0392b; }
+.form-otl { background: #8a8f98; }
+.stat-row.ranks { margin: -8px 0 12px; }
+.stat-row.ranks span:first-child { text-align: left; } .stat-row.ranks span:last-child { text-align: right; }
