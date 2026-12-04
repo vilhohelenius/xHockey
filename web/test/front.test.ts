@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { dicts } from "../functions/_shared/i18n.ts";
 import { strengthOf } from "../functions/_shared/gameCharts.ts";
 import { watchPlayers } from "../functions/_shared/preview.ts";
+import { dayOffset } from "../functions/_shared/schedule.ts";
 import { periodName, reasonLabel, statLabel } from "../functions/_shared/gamePage.ts";
 import { PENALTY_REASONS_FI } from "../functions/_shared/mh/boxscore.ts";
 import { latestRound, selectDayGames } from "../functions/_shared/mh/dayGames.ts";
@@ -38,4 +39,8 @@ test("shot strength follows the skater counts", () => {
 test("players to watch never repeats the best scorer", () => {
   const list = [{ id: 1, position: "D" }, { id: 2, position: "C" }, { id: 3, position: "D" }];
   assert.deepEqual(watchPlayers(list).map((p) => p.id), [1, 3]);
+});
+
+test("schedule day stays inside the 8-day window", () => {
+  assert.deepEqual([null, "3", "7", "8", "-1", "x"].map(dayOffset), [0, 3, 7, 0, 0, 0]);
 });
