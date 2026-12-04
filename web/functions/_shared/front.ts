@@ -128,8 +128,8 @@ ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list
 </div></div>
 <div class="below" data-swap>
 <div class="left">${nobodyYet && running.length ? countryBox(title, `<p class="empty">${s.countryPlaying} ${escapeHtml(running.flatMap((d) => [...(d.box?.awaySkaters ?? []), ...(d.box?.homeSkaters ?? [])]).filter((p) => p.nationality === country).map((p) => p.name).join(", ") || "–")}</p>`) : countrySection(round.data, t, country, title)}${potd}</div>
-${stats}
 ${favorites}
+${stats}
 ${nextRoundSection(nextGames, s.nextRound, prefs.lang)}
 </div>${missingBoxRetryScript(day.missing + round.missing)}`, strip(false));
 };

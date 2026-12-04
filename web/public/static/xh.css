@@ -148,3 +148,24 @@
 .x-stats .ov-card h2 { font: 600 1.3rem var(--font-display); text-align: center; text-transform: uppercase; }
 .x-stats .card-note { text-align: center; margin: 0 0 6px; }
 /* As in the mockup, phones skip Season Stats. */
+
+/* Phone: Player of the Day in about half a screen. Charts stay in the page for the share image (card.js), only hidden. */
+@media (max-width: 599px) {
+  .potd .sc { padding: 8px; }
+  .potd .sc-head { gap: 8px; }
+  .potd .sc .sc-mug { width: 48px; height: 48px; border-width: 2px; }
+  .potd .sc .sc-who h1 { margin: 0; font-size: 1.5rem; }
+  .potd .sc .sc-who p { margin: 0; font-size: .7rem; }
+  .potd .sc .sc-logo { width: 36px; height: 28px; }
+  .potd .sc h2 { margin: 7px 0 4px; font-size: .95rem; }
+  .potd .sc .sc-hero { margin-top: 6px; }
+  .potd .sc .sc-hero, .potd .sc .sc-tiles { gap: 4px; }
+  .potd .sc .sc-tiles[data-cols="4"]:not(.sc-usage) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .potd .sc .sc-tiles[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .potd .sc .sc-hero div, .potd .sc .sc-tile { gap: 2px; padding: 4px 5px; border-radius: 0 0 8px 0; }
+  .potd .sc span { font-size: .62rem; line-height: 1.1; }
+  .potd .sc b, .potd .sc .sc-game b { font-size: 1.25rem; }
+  .potd .sc .sc-charts { display: none; }
+  .potd .sc .sc-note { margin-top: 6px; font-size: .65rem; }
+  .potd .sc-actions { margin: 4px 0 0; }
+}

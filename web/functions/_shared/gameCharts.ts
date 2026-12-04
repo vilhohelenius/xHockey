@@ -133,8 +133,8 @@ export function gameScoreTable(skaters: PlayerGameStat[], counts: Record<string,
   const rows = skaters
     .flatMap((p) => (counts[p.player_id] ? [{ p, g: gameScore(counts[p.player_id]) }] : []))
     .sort((a, b) => b.g.total - a.g.total)
-    .map(({ p, g }) => `<tr data-name="${esc(p.name)}" data-sc="${g.scoring}" data-sh="${g.shooting}" data-on="${g.onIce}" data-fo="${g.faceoffs}" data-di="${g.discipline}" data-gs="${g.total}">${playerCell(p, mark(p))}${heat(g.scoring)}${heat(g.shooting)}${heat(g.onIce)}${heat(g.faceoffs)}${heat(g.discipline)}${heat(g.total)}</tr>`)
+    .map(({ p, g }) => `<tr data-name="${esc(p.name)}" data-sc="${g.scoring}" data-sh="${g.shooting}" data-on="${g.onIce}" data-fo="${g.faceoffs}" data-di="${g.discipline}" data-gs="${g.total}">${playerCell(p, mark(p))}${heat(g.total)}${heat(g.scoring)}${heat(g.shooting)}${heat(g.onIce)}${heat(g.faceoffs)}${heat(g.discipline)}</tr>`)
     .join("");
-  const [sc, sh, on, fo, di] = t.game.gsHead;
-  return sortTable([[t.game.player, "name"], [sc, "sc"], [sh, "sh"], [on, "on"], [fo, "fo"], [di, "di"], ["GS", "gs"]], rows) + `<p class="page-footnote">${t.game.gsNote}</p>`;
+  const [sc, sh, on, fo, di] = t.game.gsHead.map((long, i) => `<span class="long">${long}</span><span class="short">${t.game.gsShort[i]}</span>`);
+  return sortTable([[t.game.player, "name"], ["GS", "gs"], [sc, "sc"], [sh, "sh"], [on, "on"], [fo, "fo"], [di, "di"]], rows).replace('class="stats-table ', 'class="stats-table gs-table ') + `<p class="page-footnote">${t.game.gsNote}</p>`;
 }

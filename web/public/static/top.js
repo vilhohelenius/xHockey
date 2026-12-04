@@ -17,7 +17,7 @@
   document.addEventListener("click", function (event) { if (!event.target.closest(".find")) results.hidden = true; });
 
   var side = document.getElementById("sidebar");
-  document.querySelector(".menu-btn").addEventListener("click", function () { side.showModal(); });
+  document.querySelector(".menu-btn").addEventListener("click", function () { side.showModal(); side.focus(); });
   // A tap on the backdrop (the dialog element itself) or × closes it.
   side.addEventListener("click", function (event) { if (event.target === side || event.target.closest(".side-close")) side.close(); });
 

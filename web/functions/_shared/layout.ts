@@ -92,7 +92,7 @@ export function render(request: Request, page: Page): Response {
     <nav class="quick">${own}</nav>
   </div>
 </header>
-<dialog id="sidebar" aria-label="${t.menu}"><div class="side-head"><a class="brand" href="/" aria-label="xHockey">${MARK}</a><button type="button" class="icon-top side-close" aria-label="${t.scores.close}">${icon("close")}</button></div><nav>${side}</nav></dialog>
+<dialog id="sidebar" tabindex="-1" autofocus aria-label="${t.menu}"><div class="side-head"><a class="brand" href="/" aria-label="xHockey">${MARK}</a><button type="button" class="icon-top side-close" aria-label="${t.scores.close}">${icon("close")}</button></div><nav>${side}</nav></dialog>
 <script src="/static/top.js" defer></script>
 ${page.before ?? ""}
 <main>
