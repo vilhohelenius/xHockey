@@ -61,8 +61,20 @@
   document.addEventListener("click", function (event) {
     if (!event.target.closest(".refresh")) return;
     // The spoiler view binds its checkboxes once, so it reloads.
-    if (document.getElementById("spoiler")) location.reload(); else window.swap(location.href);
+    if (document.getElementById("spoiler")) return location.reload();
+    // Often nothing has changed, so the spin is the feedback.
+    document.body.classList.add("refreshing");
+    Promise.all([window.swap(location.href), new Promise(function (done) { setTimeout(done, 600); })])
+      .then(function () { document.body.classList.remove("refreshing"); });
   });
+
+  // "/" reopens the day last viewed (for 6 hours); viewing today forgets it.
+  function rememberDay() {
+    var d = document.getElementById("day");
+    if (d) document.cookie = "xh_day=" + (d.dataset.day || "") + "; path=/; samesite=lax; max-age=" + (d.dataset.day ? 21600 : 0);
+  }
+  rememberDay();
+  document.addEventListener("swapped", rememberDay);
 
   // Column sorting of the country tables: first click descending (names ascending), then reversed.
   document.addEventListener("click", function (event) {

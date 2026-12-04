@@ -5,8 +5,9 @@ import { countryTitle, readCountry } from "./country.ts";
 import { addDays, dayLabel, helsinkiToday } from "./dates.ts";
 import { escapeHtml, render } from "./layout.ts";
 import { getBoxScore, loadBoxScoreRows, missingBoxRetryScript } from "./mh/boxScoreCache.ts";
-import { clampDayOffset, isGameLive, latestRound, loadRoundCandidates, MAX_DAY_OFFSET, MIN_DAY_OFFSET, roundKey, selectDayGames } from "./mh/dayGames.ts";
+import { isGameLive, latestRound, loadRoundCandidates, MAX_DAY_OFFSET, MIN_DAY_OFFSET, roundKey, selectDayGames } from "./mh/dayGames.ts";
 import type { GameRow } from "./mh/types.ts";
+import { dayOffset } from "./dayOffset.ts";
 import { readCookie, readPrefs, spoilerOn } from "./prefs.ts";
 import { favoriteCards } from "./favoriteCards.ts";
 import { playerOfTheDay, seasonStats } from "./frontStats.ts";
@@ -92,7 +93,7 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
     }
   }
 
-  const offset = clampDayOffset(url.searchParams.get("day"));
+  const offset = dayOffset(url.searchParams.get("day"), readCookie(request, "xh_day"), today);
   const date = addDays(today, offset);
   // Today also carries over games still running from yesterday.
   const { results } = await db
@@ -121,7 +122,7 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const [potd, stats] = await Promise.all([playerOfTheDay(env.XH, db, round.data, t), seasonStats(env.XH, db, t)]);
 
   return page(`<div data-swap><div class="day-nav">${arrow(offset - 1, s.prevDay, "‹")}<h2>${escapeHtml(heading)}<small>${escapeHtml(sub)}</small></h2>${arrow(offset + 1, s.nextDay, "›")}${refresh}</div>
-<div id="day" ${panelLabels} data-live="${day.data.some((d) => !d.game.is_finished && isGameLive(d.game)) ? 1 : 0}">
+<div id="day" data-day="${offset ? date : ""}" ${panelLabels} data-live="${day.data.some((d) => !d.game.is_finished && isGameLive(d.game)) ? 1 : 0}">
 ${day.data.length ? "" : `<p class="empty">${s.none}</p>`}
 ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list(rest)}
 </div></div>

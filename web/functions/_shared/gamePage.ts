@@ -98,7 +98,7 @@ export const statHeader = (away: string, home: string) => `<div class="gd-stat-h
 // A sortable table (static/game.js). Header: [label, sort key, ascending first?].
 export type Head = [label: string, key: string, asc?: boolean];
 export const sortTable = (heads: Head[], rows: string, rank = false) =>
-  `<div class="stats-table-wrap"><table class="stats-table"><thead><tr>${rank ? '<th class="col-rank">#</th>' : ""}${heads
+  `<div class="stats-table-wrap"><table class="stats-table${rank ? "" : " no-rank"}"><thead><tr>${rank ? '<th class="col-rank">#</th>' : ""}${heads
     .map(([label, key, asc]) => `<th data-sort="${key}"${key === "name" ? ' data-type="text" data-first-dir="asc"' : asc ? ' data-first-dir="asc"' : ""}>${label}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
 
 export const playerCell = (p: { player_id: number; name: string; headshot: string }, meta = "", mark = "") =>

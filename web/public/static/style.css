@@ -17,8 +17,9 @@ h2 { font-size: 1.4rem; }
 .top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 24px; padding: 8px 16px;
   background: var(--card-bg); border-bottom: 1px solid var(--border); }
 .brand { display: flex; }
-.mark { width: 34px; height: 40px; fill: none; stroke: var(--accent); stroke-linecap: round; stroke-linejoin: round; }
-.mark .puck { fill: var(--text); stroke: none; }
+.brand { align-items: center; text-decoration: none; }
+.wordmark { font: italic 600 1.9rem/1 var(--font-display); letter-spacing: 1px; }
+.wordmark b { font-weight: inherit; color: var(--accent); }
 .top nav a { display: block; padding: 10px; text-decoration: none; font-weight: 500; white-space: nowrap; }
 .top nav a[aria-current] { color: var(--accent); }
 .wide { display: none; }
@@ -48,13 +49,15 @@ h2 { font-size: 1.4rem; }
 #sidebar a[aria-current] { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
 @media (max-width: 859px) {
   .top { gap: 4px; padding: 6px 8px; min-height: 57px; }
-  .brand { margin: 0 auto; }
+  /* Centred on the screen, whatever sits beside it. */
+  .top > .brand { position: absolute; left: 50%; transform: translateX(-50%); }
+  .top.searching > .brand { visibility: hidden; }
   .top:has(.drumbar) > .brand { display: none; }
   .tools { gap: 0; }
   .top:not(.searching) .find { display: none; }
   .top.searching .find { position: absolute; left: 8px; right: 52px; top: 50%; transform: translateY(-50%); z-index: 2; }
   .top.searching .find input { max-width: none; height: 40px; }
-  .results:not([hidden]) { right: -44px; }
+  .results:not([hidden]) { left: 0; right: -44px; width: auto; }
   /* iOS zooms into focused fields under 16px. */
   input, select, textarea, .find input { font-size: 16px !important; }
   /* Phone score drum: padding lets the first and last box stop in the middle. */
@@ -292,6 +295,8 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 .strip-day { flex: none; padding: 0 6px 0 10px; border-left: 1px solid var(--border); font: 600 1rem var(--font-display); color: var(--muted); white-space: nowrap; }
 .strip .score-note { display: none; } .strip .has-note .score { transform: none; }
 .refresh { padding: 0; color: var(--text); background: none; cursor: pointer; }
+body.refreshing .refresh svg { animation: spin .6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .refresh svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mh.expand { grid-column: 1 / -1; width: 100%; max-width: none; min-width: 0; margin: 0; padding: 0; color: var(--text); }
 .expand .gd-extra { display: none; }
@@ -320,7 +325,7 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 }
 /* Favorite team cards: Morning Hockey's, in a wider grid. */
 .mh.favs { display: block; width: 100%; max-width: none; margin: 0; padding: 0; }
-.mh.favs .fav-team-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
+@media (min-width: 860px) { .mh.favs .fav-team-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); } }
 .mh.favs .fav-team-card { color: #fff; }
 .mh .stats-table tbody tr.country-row { background: color-mix(in srgb, var(--flag-color, #003580) 16%, transparent); }
 @media (max-width: 600px) {
@@ -332,3 +337,9 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 .sc-actions { justify-content: flex-end; }
 .sc-share { padding: 4px 12px; font: 500 .75rem var(--font-body); color: var(--muted); background: none; border: 1px solid var(--border); border-radius: 14px; cursor: pointer; }
 :root body .seg > select { grid-column: 1 / -1; width: 100%; }
+
+/* Tables without a rank column: the player is first; MH's wide second column does not apply. */
+.mh .stats-table.no-rank :is(th, td):first-child { text-align: left; }
+.mh .stats-table.no-rank :is(th, td):nth-child(2) { text-align: right; white-space: nowrap; min-width: 0; }
+.mh .game-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.mh .game-head span { color: var(--muted); font: 600 1.15rem var(--font-display); text-transform: uppercase; }
