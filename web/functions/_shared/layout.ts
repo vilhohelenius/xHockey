@@ -38,16 +38,27 @@ export interface Page {
   status?: number;
   prefs?: Prefs;
   headers?: Headers;
+  before?: string; // full-width block between the top bar and the content
 }
+
+// Subpages not built here yet point at the old apps.
+const MH = "https://morning-hockey.pages.dev";
 
 export const dictFor = (request: Request): Dict => dicts[readPrefs(request).lang];
 
 export function render(request: Request, page: Page): Response {
   const { lang, theme } = page.prefs ?? readPrefs(request);
   const t = dicts[lang];
-  const links = [...SECTIONS.map(([key, href]) => [t.nav[key], href]), [t.favorites.title, "/favorites"], [t.settings, "/settings"]]
-    .map(([label, href]) => `<a href="${href}"${href === page.path ? ' aria-current="page"' : ""}>${label}</a>`)
-    .join("");
+  const link = ([label, href]: string[]) => `<a href="${href}"${href === page.path ? ' aria-current="page"' : ""}>${label}</a>`;
+  const sub: Record<string, string[][]> = {
+    games: [[t.top.schedule, "/games"], [t.top.primetime, `${MH}/primetime`], [t.top.bingo, `${MH}/bingo`], [t.top.archive, `${MH}/arkisto`]],
+    stats: [[t.top.overview, "https://xhockey.pages.dev/"], [t.top.points, `${MH}/pisteporssi`], [t.top.goalies, `${MH}/maalivahtiporssi`], [t.top.countries, `${MH}/suomiporssi`], [t.top.expected, `${MH}/odotetut`], [t.top.analytics, `${MH}/analytiikka`]],
+  };
+  const nav = SECTIONS.map(([key, href]) => sub[key]
+    ? `<div class="group"><a href="${href}"${href === page.path ? ' aria-current="page"' : ""}>${t.nav[key]} ▾</a><div>${sub[key].map(link).join("")}</div></div>`
+    : link([t.nav[key], href])).join("");
+  const own = [[`★ ${t.favorites.title}`, "/favorites"], [t.settings, "/settings"]].map(link).join("");
+  const flat = [...SECTIONS.map(([key, href]) => [t.nav[key], href]), [t.favorites.title, "/favorites"], [t.settings, "/settings"]].map(link).join("");
   const html = `<!doctype html>
 <html lang="${lang}"${theme === "system" ? "" : ` data-theme="${theme}"`} style="${escapeHtml(htmlStyle(request))}">
 <head>
@@ -62,9 +73,16 @@ export function render(request: Request, page: Page): Response {
 <body>
 <header class="top">
   <a class="brand" href="/" aria-label="xHockey">${MARK}</a>
-  <nav class="wide">${links}</nav>
-  <details class="menu"><summary>${t.menu}</summary><nav>${links}</nav></details>
+  <nav class="wide">${nav}</nav>
+  <div class="tools">
+    <form class="find" action="/search" role="search"><input type="search" name="q" placeholder="${t.top.search}" aria-label="${t.top.search}" autocomplete="off" maxlength="40"><div class="results" hidden></div></form>
+    <nav class="quick">${own}</nav>
+    <button type="button" class="mode" aria-label="${t.top.mode}">◐</button>
+    <details class="menu"><summary>${t.menu}</summary><nav>${flat}</nav></details>
+  </div>
 </header>
+<script src="/static/top.js" defer></script>
+${page.before ?? ""}
 <main>
 ${page.content}
 </main>

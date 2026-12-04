@@ -40,7 +40,7 @@ export function countryPlayers({ game, box }: GameData, country: Country) {
   };
 }
 
-export function gameCard(data: GameData, lang: Lang, t: Dict, country: Country, spoiler = false): string {
+export function gameCard(data: GameData, lang: Lang, t: Dict, country: Country, spoiler = false, strip = false): string {
   const { game, box, gsax } = data;
   const s = t.scores;
   const live = !game.is_finished && isGameLive(game);
@@ -65,8 +65,9 @@ export function gameCard(data: GameData, lang: Lang, t: Dict, country: Country, 
     return `<div class="team ${side}">${side === "away" ? img + text : text + img}</div>`;
   };
   const row = `<div class="score-row${note ? " has-note" : ""}"><span class="jc-half jc-away" data-abbr="${esc(game.away_abbrev)}" aria-hidden="true"></span><span class="jc-half jc-home" data-abbr="${esc(game.home_abbrev)}" aria-hidden="true"></span>${team(game.away_abbrev, game.away_logo, "away")}<div class="score">${score}</div>${team(game.home_abbrev, game.home_logo, "home")}${note ? `<span class="score-note">${note}</span>` : ""}</div>`;
-  const liveTag = live ? `<p class="live-tag"><span class="live-dot"></span>${esc(liveLabel(box?.live ?? null, s))}</p>` : "";
   const colors = `style="--ca:${ca};--ch:${ch}"`;
+  if (strip) return `<a class="game-card" ${colors} href="/games/${game.game_id}">${row}</a>`;
+  const liveTag = live ? `<p class="live-tag"><span class="live-dot"></span>${esc(liveLabel(box?.live ?? null, s))}</p>` : "";
 
   if (spoiler) {
     const id = `seen-${game.game_id}`;
@@ -82,21 +83,36 @@ ${data.youtube ? `<a class="card-line youtube" href="${esc(data.youtube)}" targe
   return `<a class="game-card" ${colors} href="/games/${game.game_id}">${row}${liveTag}${soon}${stats}</a>`;
 }
 
+// Morning Hockey's "Yön suomalaiset" table (finnishNight.ts), in the selected country's color.
 export function countrySection(games: GameData[], t: Dict, country: Country, title: string): string {
   if (!games.length) return "";
   const s = t.scores;
-  const all = games.map((g) => ({ ...countryPlayers(g, country), game: g.game }));
+  const all = games.flatMap((d) => {
+    const players = countryPlayers(d, country);
+    const context = (team: string) => {
+      const g = d.game, away = team === g.away_abbrev;
+      const live = !g.is_finished && isGameLive(g);
+      const logo = (src: string, abbrev: string, cls: string) => `<img src="${esc(src)}" alt="${esc(abbrev)}" title="${esc(abbrev)}" class="${cls}" loading="lazy">`;
+      const own = logo(away ? g.away_logo : g.home_logo, team, "own");
+      const opp = logo(away ? g.home_logo : g.away_logo, away ? g.home_abbrev : g.away_abbrev, "opp");
+      return { team, own, game: `<td class="yf-game"><span class="yf-result">${own}<span><strong>${away ? g.away_score : g.home_score}</strong>–${away ? g.home_score : g.away_score}</span>${opp}</span>${live ? `<span class="yf-live"><span class="live-dot"></span>${esc(liveLabel(d.box?.live ?? null, s))}</span>` : ""}</td>` };
+    };
+    return [{ skaters: players.skaters.map((p) => ({ ...p, ...context(p.team) })), goalies: players.goalies.map((p) => ({ ...p, ...context(p.team) })) }];
+  });
   const skaters = all.flatMap((g) => g.skaters).sort((a, b) => b.points - a.points || b.goals - a.goals || a.name.localeCompare(b.name));
   const goalies = all.flatMap((g) => g.goalies).sort((a, b) => a.name.localeCompare(b.name));
-  const name = (p: { player_id: number; name: string; headshot: string; team: string }) =>
-    `<td><a class="player" href="${OLD}/pelaajat/${p.player_id}"><img src="${esc(p.headshot)}" alt="" loading="lazy"><span>${esc(p.name)} <small>${esc(p.team)}</small></span></a></td>`;
+  const name = (p: { player_id: number; name: string; headshot: string; own: string }, position: string) =>
+    `<td data-v="${esc(p.name)}"><a class="player" href="${OLD}/pelaajat/${p.player_id}"><img src="${esc(p.headshot)}" alt="" loading="lazy"><span>${esc(p.name)}<small>${esc(position)} · ${p.own}</small></span></a></td>`;
   const table = (head: string[], rows: string[]) =>
-    rows.length ? `<table class="players"><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>` : "";
+    rows.length ? `<div class="yf-scroll"><table class="yf"><thead><tr>${head.map((h, i) => (i === head.length - 1 ? `<th>${h}</th>` : `<th><button type="button">${h}</button></th>`)).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : "";
   const body =
-    table([s.skater, "G", "A", "PTS", "TOI"], skaters.slice(0, 5).map((p) => `<tr>${name(p)}<td>${p.goals}</td><td>${p.assists}</td><td><b>${p.points}</b></td><td>${esc(p.toi)}</td></tr>`)) +
-    table([s.goalie, "SV", "SV%", "TOI"], goalies.slice(0, 5).map((p) => `<tr>${name(p)}<td>${p.saves}/${p.shots_against}</td><td><b>${p.shots_against ? p.save_pct.toFixed(3) : "–"}</b></td><td>${esc(p.toi)}</td></tr>`));
-  return `<section class="panel"><h2 class="country-head">${esc(title)}</h2>${body || `<p class="empty">${s.countryNone}</p>`}</section>`;
+    table([s.skater, "G", "A", "PTS", "+/-", "TOI", s.game], skaters.slice(0, 5).map((p) => `<tr>${name(p, p.position)}<td>${p.goals}</td><td>${p.assists}</td><td class="pts">${p.points}</td><td>${signed(p.plus_minus)}</td><td>${esc(p.toi)}</td>${p.game}</tr>`)) +
+    table([s.goalie, "SV", "SV%", "W/L", "TOI", s.game], goalies.slice(0, 5).map((p) => `<tr>${name(p, "G")}<td>${p.saves}/${p.shots_against}</td><td class="pts">${p.shots_against ? p.save_pct.toFixed(3) : "–"}</td><td>${p.decision === "W" || p.decision === "L" ? p.decision : p.decision ? "OTL" : "–"}</td><td>${esc(p.toi)}</td>${p.game}</tr>`));
+  return countryBox(title, body || `<p class="empty">${s.countryNone}</p>`);
 }
+
+export const countryBox = (title: string, body: string): string =>
+  `<section class="country-box"><h2 class="country-head">${esc(title)}</h2>${body}</section>`;
 
 export function nextRoundSection(games: GameRow[], title: string, lang: Lang, withDay = false): string {
   const cells = games.map((g) => {

@@ -8,7 +8,8 @@ import { getBoxScore, loadBoxScoreRows, missingBoxRetryScript } from "./mh/boxSc
 import { clampDayOffset, isGameLive, latestRound, loadRoundCandidates, MAX_DAY_OFFSET, MIN_DAY_OFFSET, roundKey, selectDayGames } from "./mh/dayGames.ts";
 import type { GameRow } from "./mh/types.ts";
 import { readCookie, readPrefs, spoilerOn } from "./prefs.ts";
-import { countryPlayers, countrySection, gameCard, nextRoundSection, type GameData } from "./scores.ts";
+import { playerOfTheDay, seasonStats } from "./frontStats.ts";
+import { countryBox, countryPlayers, countrySection, gameCard, nextRoundSection, type GameData } from "./scores.ts";
 import { highlightLinks } from "./youtube.ts";
 import { dicts } from "./i18n.ts";
 
@@ -52,9 +53,11 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const s = t.scores;
   const country = readCountry(request);
   const title = countryTitle(country, prefs.lang);
-  const word = `<h1 class="word" aria-label="xHockey"><span>x</span>HOCKEY</h1>`;
-  const script = `<link rel="stylesheet" href="/static/mh.css"><script src="/static/front.js" defer></script>`;
-  const page = (content: string) => render(request, { path: "/", title: t.nav.scores, content: word + content + script, prefs });
+  const word = `<h1 class="word" aria-label="xHockey"><span><b>x</b>HOCKEY</span></h1>`;
+  // Score rows only, under the top bar (wide screens).
+  const strip = (games: GameRow[], hidden = false) => (games.length ? `<div class="strip">${games.map((game) => gameCard({ game, box: null }, prefs.lang, t, country, hidden, true)).join("")}</div>` : "");
+  const script = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css"><script src="/static/front.js" defer></script><script src="/static/card.js" defer></script>`;
+  const page = (content: string, before: string) => render(request, { path: "/", title: t.nav.scores, content: word + content + script, before, prefs });
 
   if (spoilerOn(request) && url.searchParams.get("spoiler") !== "off") {
     const candidates = await loadRoundCandidates(db);
@@ -73,7 +76,7 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
 <div class="game-list">${data.map((d) => gameCard(d, prefs.lang, t, country, true)).join("")}</div>
 <p class="bulk"><a class="btn" href="/?spoiler=off">${s.exitSpoiler}</a></p>
 <dialog id="leave"><p>${s.exitConfirm}</p><form method="dialog"><button class="btn" value="stay">${s.stay}</button> <button class="btn" value="leave">${s.leave}</button></form></dialog>
-</div>${missingBoxRetryScript(missing)}`);
+</div>${missingBoxRetryScript(missing)}`, strip(round, true));
     }
   }
 
@@ -113,16 +116,20 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const heading = offset === 0 ? s.today : offset === 1 ? s.tomorrow : offset === -1 ? s.yesterday : dayLabel(date, prefs.lang);
   const sub = Math.abs(offset) <= 1 ? `${dayLabel(date, prefs.lang)} · ${s.games(day.data.length)}` : s.games(day.data.length);
 
-  const strip = day.data.length ? `<div class="strip">${day.data.map((d) => gameCard({ game: d.game, box: null }, prefs.lang, t, country)).join("")}</div>` : "";
+  let stripGames = day.data.map((d) => d.game);
+  if (!stripGames.length) stripGames = (await db.prepare("SELECT * FROM games WHERE date = ? ORDER BY start_time_utc").bind(addDays(today, -1)).all<GameRow>()).results;
+  // The spoiler shield's "show normal page" keeps scores here too.
+  const [potd, stats] = await Promise.all([playerOfTheDay(env.XH, db, round.data, t), seasonStats(env.XH, db, t)]);
 
-  return render(request, { path: "/", title: t.nav.scores, prefs, content: `${strip}${word}<div class="day-nav">${arrow(offset - 1, s.prevDay, "‹")}<h2>${escapeHtml(heading)}<small>${escapeHtml(sub)}</small></h2>${arrow(offset + 1, s.nextDay, "›")}</div>
+  return page(`<div class="day-nav">${arrow(offset - 1, s.prevDay, "‹")}<h2>${escapeHtml(heading)}<small>${escapeHtml(sub)}</small></h2>${arrow(offset + 1, s.nextDay, "›")}</div>
 <div id="day" data-open="${s.openGame}" data-live="${day.data.some((d) => !d.game.is_finished && isGameLive(d.game)) ? 1 : 0}">
 ${day.data.length ? "" : `<p class="empty">${s.none}</p>`}
 ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list(rest)}
 </div>
 <div class="below">
-${nobodyYet && running.length ? `<section class="panel"><h2 class="country-head">${escapeHtml(title)}</h2><p class="empty">${s.countryPlaying} ${escapeHtml(running.flatMap((d) => [...(d.box?.awaySkaters ?? []), ...(d.box?.homeSkaters ?? [])]).filter((p) => p.nationality === country).map((p) => p.name).join(", ") || "–")}</p></section>` : countrySection(round.data, t, country, title)}
+<div class="left">${nobodyYet && running.length ? countryBox(title, `<p class="empty">${s.countryPlaying} ${escapeHtml(running.flatMap((d) => [...(d.box?.awaySkaters ?? []), ...(d.box?.homeSkaters ?? [])]).filter((p) => p.nationality === country).map((p) => p.name).join(", ") || "–")}</p>`) : countrySection(round.data, t, country, title)}${potd}</div>
+${stats}
 ${nextRoundSection(nextGames, s.nextRound, prefs.lang)}
 ${nextRoundSection(favNext, t.favorites.title, prefs.lang, true)}
-</div>${missingBoxRetryScript(day.missing + round.missing)}${script}` });
+</div>${missingBoxRetryScript(day.missing + round.missing)}`, strip(stripGames));
 };
