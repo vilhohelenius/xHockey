@@ -30,6 +30,20 @@ const en = {
     "Cookies keep you signed in and remember your language and theme. There is no tracking or advertising.",
     "To have your data deleted, contact the person who invited you.",
   ],
+  spoiler: "Spoiler shield", on: "On", off: "Off",
+  scores: {
+    today: "Today's games", yesterday: "Yesterday's games", tomorrow: "Tomorrow's games",
+    games: (n: number) => `${n} ${n === 1 ? "game" : "games"}`,
+    none: "No games on this day.", prevDay: "Previous day", nextDay: "Next day", live: "Live now",
+    soon: "Starting soon", intermission: "Intermission", period: (n: number) => `Period ${n}`, ot: "OT", so: "SO",
+    countryNight: "Finnish players", countryNone: "No Finnish players in these games.", countryPlaying: "Finns in games under way:",
+    skater: "Skater", goalie: "Goalie", game: "Game",
+    nextRound: "Next game day",
+    latestResults: "Latest results hidden", reveal: "Show score", markSeen: "Mark as seen once you have watched the highlights",
+    markLive: "Mark as seen if you want to see the current score", checkAll: "Select all", highlights: "Highlights (YouTube)",
+    exitSpoiler: "Show the normal front page", exitConfirm: "Results may show elsewhere on the site. Leave anyway?",
+    stay: "Stay", leave: "Leave", noRound: "No finished games in the latest round yet.",
+  },
   disclaimer: "Non-commercial hobby project. Not affiliated with the NHL.",
 };
 
@@ -66,6 +80,20 @@ const fi: Dict = {
     "Evästeet pitävät sinut kirjautuneena ja muistavat kielen ja teeman. Seurantaa tai mainoksia ei ole.",
     "Jos haluat tietosi poistettavaksi, ota yhteyttä kutsujaasi.",
   ],
+  spoiler: "Tulospiilo", on: "Päällä", off: "Pois",
+  scores: {
+    today: "Tämän päivän ottelut", yesterday: "Eilisen ottelut", tomorrow: "Huomisen ottelut",
+    games: (n) => `${n} ${n === 1 ? "ottelu" : "ottelua"}`,
+    none: "Ei otteluita tänä päivänä.", prevDay: "Edellinen päivä", nextDay: "Seuraava päivä", live: "Käynnissä nyt",
+    soon: "Alkaa pian", intermission: "Erätauko", period: (n) => `${n}. erä`, ot: "JA", so: "VL",
+    countryNight: "Yön suomalaiset", countryNone: "Ei suomalaisia pelaajia näissä otteluissa.", countryPlaying: "Käynnissä olevissa peleissä suomalaiset:",
+    skater: "Pelaaja", goalie: "Maalivahti", game: "Ottelu",
+    nextRound: "Seuraava ottelukierros",
+    latestResults: "Viimeisimmän kierroksen tulokset piilossa", reveal: "Näytä tulos", markSeen: "Merkitse nähdyksi, kun olet katsonut highlightit",
+    markLive: "Merkitse nähdyksi, jos haluat nähdä tilanteen", checkAll: "Valitse kaikki", highlights: "Highlightit (YouTube)",
+    exitSpoiler: "Näytä tavallinen etusivu", exitConfirm: "Tulokset saattavat näkyä muualla sivustolla. Poistutaanko silti?",
+    stay: "Pysy", leave: "Poistu", noRound: "Viimeisimmältä kierrokselta ei ole vielä valmiita otteluita.",
+  },
   disclaimer: "Ei-kaupallinen harrasteprojekti. Ei yhteyttä NHL:ään.",
 };
 
