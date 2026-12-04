@@ -209,3 +209,29 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 .schedule .matchup { display: flex; align-items: center; gap: 8px; }
 .schedule img { width: 28px; height: 28px; }
 .schedule .res { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* Standings */
+.sub { color: var(--muted); font-size: .9rem; }
+.standings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr)); gap: 16px; align-items: start; }
+.standings-grid > * { min-width: 0; }
+.standings-grid > div > .panel { margin-bottom: 12px; }
+.standings-grid.single { grid-template-columns: minmax(0, 720px); justify-content: center; }
+.standings { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.standings th, .standings td { padding: 8px 6px; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.standings tr > :first-child { position: sticky; left: 0; text-align: left; background: var(--card-bg); }
+.standings .pts { font-weight: 700; }
+.standings tr.cut > * { border-bottom: 2px solid var(--accent); }
+.standings img, .form-list img { width: 22px; height: 22px; vertical-align: middle; margin-right: 6px; }
+.standings abbr, .form-list abbr { text-decoration: none; font-weight: 600; }
+.rank { display: inline-block; min-width: 24px; margin-right: 4px; color: var(--muted); font-weight: 400; }
+.standings .rank { min-width: 34px; }
+.in { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent); }
+.form-list ol { list-style: none; margin: 0; padding: 0; }
+.form-list li { display: grid; grid-template-columns: 28px 28px 44px 1fr auto; align-items: center; gap: 4px; padding: 8px 0; border-bottom: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.form-list small { color: var(--muted); font-weight: 400; }
+.chips-form { grid-column: 3 / -1; display: flex; gap: 3px; }
+.chips-form span { min-width: 22px; padding: 2px 0; text-align: center; font-size: .7rem; font-weight: 700; border-radius: 4px; border: 1px solid var(--border); }
+.chips-form .r-W { background: #1f7a45; border-color: #1f7a45; color: #fff; }
+.chips-form .r-L { background: #a8323a; border-color: #a8323a; color: #fff; }
+.controls { max-width: 640px; }
+.controls .seg { margin-bottom: 8px; }
