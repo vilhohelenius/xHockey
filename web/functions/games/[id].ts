@@ -2,6 +2,7 @@
 // Shot map, xG charts, Game Score and the pre-game preview come in the next step.
 import type { Env } from "../_shared/auth.ts";
 import { dayLabel } from "../_shared/dates.ts";
+import { gameScoreTable, onIceTable, shotMap, xgFlow, xgShare, type OnIce, type Shot } from "../_shared/gameCharts.ts";
 import { playerTables, statBars, timeline } from "../_shared/gamePage.ts";
 import { dicts } from "../_shared/i18n.ts";
 import { escapeHtml, render, segmented } from "../_shared/layout.ts";
@@ -12,6 +13,7 @@ import { jerseyColors } from "../_shared/mh/teamColors.ts";
 import { TEAM_IDS } from "../_shared/mh/teamIds.ts";
 import type { GameRow, TeamStatRow } from "../_shared/mh/types.ts";
 import { readPrefs } from "../_shared/prefs.ts";
+import type { GameScoreCounts } from "../_shared/mh/gameScore.ts";
 import { gameCard } from "../_shared/scores.ts";
 import { highlightLinks } from "../_shared/youtube.ts";
 
@@ -47,10 +49,13 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   } else if (!box || fetchError) {
     body = `<p class="empty">${t.game.unavailable}</p>`;
   } else {
-    const [teamXg, ixg, gsax] = await Promise.all([
+    const [teamXg, ixg, gsax, onIceRows, shotRows, scoreRows] = await Promise.all([
       rows<{ team_id: number; xgf: number }>(db, "SELECT team_id, xgf FROM team_game_xg WHERE game_id = ?", id),
       rows<Row>(db, "SELECT player_id, xg AS v FROM skater_game_xg WHERE game_id = ?", id),
       rows<Row>(db, "SELECT player_id, xga - goals_against AS v FROM goalie_game_xg WHERE game_id = ?", id),
+      rows<OnIce>(db, "SELECT player_id, toi_sec, toi_5v5_sec, xgf, xga, xgf_5v5, xga_5v5 FROM skater_game_onice_xg WHERE game_id = ?", id),
+      rows<{ data: string }>(db, "SELECT data FROM game_shot_maps WHERE game_id = ?", id),
+      rows<{ data: string }>(db, "SELECT data FROM game_score_stats WHERE game_id = ?", id),
     ]);
     const away = teamXg.find((r) => r.team_id === TEAM_IDS[game.away_abbrev])?.xgf;
     const home = teamXg.find((r) => r.team_id === TEAM_IDS[game.home_abbrev])?.xgf;
@@ -60,11 +65,20 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
     const map = (list: Row[]) => new Map(list.map((r) => [r.player_id, r.v]));
     const periods = buildTimeline(box.goals, box.penalties, game.away_abbrev, box.shootout, box.goalieChanges);
     const teams = segmented(t.game.team, (["away", "home"] as const).map((s) => ({ label: game[`${s}_abbrev`], on: s === side, href: `${path}?team=${s}#players` })));
+    const shots: Shot[] = shotRows[0] ? JSON.parse(shotRows[0].data) : [];
+    const counts: Record<string, GameScoreCounts> | null = scoreRows[0] ? JSON.parse(scoreRows[0].data) : null;
+    const onice = new Map(onIceRows.map((r) => [r.player_id, r]));
+    const sideOf = (s: "away" | "home", color: string) => ({ abbrev: game[`${s}_abbrev`], color, logo: game[`${s}_logo`], skaters: box[`${s}Skaters`] });
+    const a = sideOf("away", colors[0]), h = sideOf("home", colors[1]);
+    const homeId = TEAM_IDS[game.home_abbrev];
+    const totals: [number, number] | null = xgRow.length ? [away!, home!] : null;
+    const charts = (shots.length ? shotMap(shots, homeId, a, h, t) + xgFlow(shots, homeId, a, h, totals, t) : "") + (onice.size ? xgShare(a, h, onice, t) : "");
     body = `<div class="game-cols">
 <section class="panel"><h2>${t.game.timeline}</h2>${timeline(periods, game.away_abbrev, prefs.lang, t, PENALTY_REASONS_FI)}</section>
 <section class="panel"><h2>${t.game.teamStats}</h2><div class="stat-row heads"><b>${escapeHtml(game.away_abbrev)}</b><span></span><b>${escapeHtml(game.home_abbrev)}</b></div>${statBars([...box.teamStats, ...xgRow], prefs.lang, colors)}</section>
 </div>
-<section class="panel" id="players"><h2>${t.game.players}</h2>${teams}${playerTables(box[`${side}Skaters`], box[`${side}Goalies`], map(ixg), map(gsax), t)}</section>`;
+<section class="panel" id="players"><h2>${t.game.players}</h2>${teams}${playerTables(box[`${side}Skaters`], box[`${side}Goalies`], map(ixg), map(gsax), t)}${onIceTable(box[`${side}Skaters`], onice, t)}${gameScoreTable(box[`${side}Skaters`], counts, t)}</section>
+${charts && `<div class="game-cols">${charts}</div>`}<script src="/static/charts.js" defer></script>`;
   }
 
   // The front page card, without its link or country lines.

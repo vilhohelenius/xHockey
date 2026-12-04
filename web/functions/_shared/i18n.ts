@@ -49,6 +49,11 @@ const en = {
     preview: "Preview in Morning Hockey", unavailable: "Game details are not available right now. Try again later.",
     timeline: "Timeline", noEvents: "No events.", teamStats: "Team stats", players: "Player stats", player: "Player",
     overtime: "Overtime", shootout: "Shootout", saved: "Saved", missed: "Missed", goalieChange: "Goalie change", team: "Team",
+    goal: "goal", goals: "Goals", all: "All", pp: "PP", sh: "SH", fullGame: "Full game", allPlayers: "Player: all", otShort: "OT",
+    shotMap: "Shot map", shotNote: (away: string, home: string) => `Dot size = xG · yellow = goal · ${home} attacks right, ${away} left.`,
+    xgFlow: "xG during the game", flowNote: "Yellow dot = goal.", onIce: "On-ice xG", xgShare: "On-ice xG share", tapPlayer: "Tap a photo to see the player.",
+    gsHead: ["Scoring", "Shooting", "On-ice", "Faceoffs", "Discipline"],
+    gsNote: "Luszczyszyn's single-game Game Score. Scoring: goals and assists. Shooting: shots and blocks. On-ice: 5v5 shot attempts and goals for and against. Discipline: penalties drawn and taken. Blue is positive, orange negative.",
   },
   disclaimer: "Non-commercial hobby project. Not affiliated with the NHL.",
 };
@@ -105,6 +110,11 @@ const fi: Dict = {
     preview: "Ennakko Morning Hockeyssa", unavailable: "Ottelun tarkkoja tietoja ei juuri nyt saatu. Yritä myöhemmin uudelleen.",
     timeline: "Ottelun kulku", noEvents: "Ei tapahtumia.", teamStats: "Ottelun tilastot", players: "Pelaajatilastot", player: "Pelaaja",
     overtime: "Jatkoaika", shootout: "Voittolaukaukset", saved: "Torjuttu", missed: "Ohi", goalieChange: "Maalivahdinvaihto", team: "Joukkue",
+    goal: "maali", goals: "Maalit", all: "Kaikki", pp: "YV", sh: "AV", fullGame: "Koko peli", allPlayers: "Pelaaja: kaikki", otShort: "JA",
+    shotMap: "Laukauskartta", shotNote: (away: string, home: string) => `Pallon koko = xG · keltainen = maali · ${home} hyökkää oikealle, ${away} vasemmalle.`,
+    xgFlow: "xG pelin aikana", flowNote: "Keltainen pallo = maali.", onIce: "xG kentällä", xgShare: "xG-osuus kentällä", tapPlayer: "Napauta kuvaa nähdäksesi pelaajan.",
+    gsHead: ["Pisteet", "Lauk.", "Kentällä", "Aloit.", "Kuri"],
+    gsNote: "Luszczyszynin Game Score, yhden pelin arvosana. Pisteet: maalit ja syötöt. Lauk.: laukaukset ja blokit. Kentällä: 5v5-laukaisuyritykset ja -maalit puolesta ja vastaan. Kuri: ansaitut ja otetut jäähyt. Sininen on plussaa, oranssi miinusta.",
   },
   disclaimer: "Ei-kaupallinen harrasteprojekti. Ei yhteyttä NHL:ään.",
 };
