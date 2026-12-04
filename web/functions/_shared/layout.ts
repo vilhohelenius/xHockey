@@ -44,7 +44,7 @@ export const dictFor = (request: Request): Dict => dicts[readPrefs(request).lang
 export function render(request: Request, page: Page): Response {
   const { lang, theme } = page.prefs ?? readPrefs(request);
   const t = dicts[lang];
-  const links = [...SECTIONS.map(([key, href]) => [t.nav[key], href]), [t.settings, "/settings"]]
+  const links = [...SECTIONS.map(([key, href]) => [t.nav[key], href]), [t.favorites.title, "/favorites"], [t.settings, "/settings"]]
     .map(([label, href]) => `<a href="${href}"${href === page.path ? ' aria-current="page"' : ""}>${label}</a>`)
     .join("");
   const html = `<!doctype html>

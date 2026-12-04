@@ -12,7 +12,7 @@ import { highlightLinks } from "./youtube.ts";
 import { dicts } from "./i18n.ts";
 
 // Box scores (cached in D1, shared with Morning Hockey) and goalie GSAx for many games, one query per table.
-async function loadGames(db: D1Database, games: GameRow[]): Promise<{ data: GameData[]; missing: number }> {
+export async function loadGames(db: D1Database, games: GameRow[]): Promise<{ data: GameData[]; missing: number }> {
   const started = games.filter((g) => g.is_finished || isGameLive(g));
   const ids = started.map((g) => g.game_id);
   const rows = await loadBoxScoreRows(db, ids);
