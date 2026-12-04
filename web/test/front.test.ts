@@ -6,6 +6,7 @@ import { watchPlayers } from "../functions/_shared/preview.ts";
 import { dayOffset } from "../functions/_shared/schedule.ts";
 import { venueRows } from "../functions/_shared/standings.ts";
 import { englishDigest } from "../functions/_shared/digest.ts";
+import { contrast, readable } from "../functions/_shared/country.ts";
 import { periodName, reasonLabel, statLabel } from "../functions/_shared/gamePage.ts";
 import { PENALTY_REASONS_FI } from "../functions/_shared/mh/boxscore.ts";
 import { latestRound, selectDayGames } from "../functions/_shared/mh/dayGames.ts";
@@ -16,7 +17,7 @@ const game = (id: number, start: string, over: Partial<GameRow> = {}): GameRow =
   ({ game_id: id, date: start.slice(0, 10), start_time_utc: start, away_abbrev: "BOS", home_abbrev: "TOR", away_logo: "a.svg", home_logo: "h.svg", away_score: 7, home_score: 6, game_state: "OFF", is_finished: 1, final_type: "OT", ...over }) as GameRow;
 
 test("spoiler card shows no score or overtime note before reveal", () => {
-  const html = gameCard({ game: game(1, "2026-12-03T00:00:00Z"), box: null }, "en", dicts.en, true);
+  const html = gameCard({ game: game(1, "2026-12-03T00:00:00Z"), box: null }, "en", dicts.en, "FIN", true);
   assert.match(html, /class="score">\?–\?</);
   assert.match(html, /data-score="7–6"/);
 });
@@ -59,4 +60,11 @@ test("home table counts only home games, OT loss gets a point", () => {
 
 test("english digest sentences", () => {
   assert.equal(englishDigest([{ nickname: "Panthers", goalsFor: 4, goalsAgainst: 2, finalType: "REG" }], [{ lastName: "Barkov", goals: 1, assists: 2 }], []), "Panthers won 4–2. Barkov had 1 goal and 2 assists.");
+});
+
+test("team accent stays readable in both themes", () => {
+  for (const color of ["#002654", "#FFB81C", "#000000", "#FFFFFF"]) {
+    assert.ok(contrast(readable(color, "#F2F2F4", 0), "#F2F2F4") >= 4.5);
+    assert.ok(contrast(readable(color, "#19191D", 255), "#19191D") >= 4.5);
+  }
 });

@@ -1,3 +1,4 @@
+import { htmlStyle } from "./country.ts";
 import { dicts, type Dict } from "./i18n.ts";
 import { readPrefs, type Prefs } from "./prefs.ts";
 
@@ -48,7 +49,7 @@ export function render(request: Request, page: Page): Response {
     .map(([label, href]) => `<a href="${href}"${href === page.path ? ' aria-current="page"' : ""}>${label}</a>`)
     .join("");
   const html = `<!doctype html>
-<html lang="${lang}"${theme === "system" ? "" : ` data-theme="${theme}"`}>
+<html lang="${lang}"${theme === "system" ? "" : ` data-theme="${theme}"`} style="${escapeHtml(htmlStyle(request))}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
