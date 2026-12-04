@@ -368,7 +368,7 @@ export function buildPreviewTeamStats(away: TeamSeasonStatsRow, home: TeamSeason
 
 // NHL play-by-play penalty descKey -> Finnish. Keys the NHL adds later fall
 // back to a humanised form of the key itself (see penaltyReasonFi).
-const PENALTY_REASONS_FI: Record<string, string> = {
+export const PENALTY_REASONS_FI: Record<string, string> = {
   "abuse-of-officials": "Tuomarin loukkaaminen",
   "abusive-language": "Rienaaminen",
   aggressor: "Hyökkääjä",

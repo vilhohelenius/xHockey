@@ -80,8 +80,7 @@ ${data.youtube ? `<a class="card-line youtube" href="${esc(data.youtube)}" targe
 </div>`;
   }
   const soon = !started && isStartingSoon(game) ? `<p class="live-tag soon">${s.soon}</p>` : "";
-  // ponytail: opens Morning Hockey's game page until our own is built (next step).
-  return `<a class="game-card" ${colors} href="${OLD}/ottelut/${game.game_id}">${row}${liveTag}${soon}${stats}</a>`;
+  return `<a class="game-card" ${colors} href="/games/${game.game_id}">${row}${liveTag}${soon}${stats}</a>`;
 }
 
 export function countrySection(games: GameData[], t: Dict): string {
