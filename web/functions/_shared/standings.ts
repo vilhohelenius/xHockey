@@ -110,7 +110,7 @@ export const standingsPage: PagesFunction<Env> = async ({ request, env }) => {
   const single = view === "league" || (view === "form" && (scope === "league" || group)) || (view === "conference" && group);
   return render(request, {
     path: "/standings", prefs, title: t.nav.standings,
-    content: `<h1>${t.nav.standings}</h1>${asOf ? `<p class="sub">${s.asOf} ${esc(dayLabel(asOf, prefs.lang))}</p>` : ""}<div class="controls">${controls}</div>
-${rows.length ? `<div class="standings-grid${single ? " single" : ""}">${body}</div>${view === "form" ? "" : `<p class="sub"><i class="in"></i> ${s.inPlayoffs}</p>`}` : `<p class="empty">${s.none}</p>`}`,
+    content: `<h1>${t.nav.standings}</h1>${asOf ? `<p class="sub">${s.asOf} ${esc(dayLabel(asOf, prefs.lang))}</p>` : ""}<div data-swap><div class="controls">${controls}</div>
+${rows.length ? `<div class="standings-grid${single ? " single" : ""}">${body}</div>${view === "form" ? "" : `<p class="sub"><i class="in"></i> ${s.inPlayoffs}</p>`}` : `<p class="empty">${s.none}</p>`}</div>`,
   });
 };

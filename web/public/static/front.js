@@ -1,8 +1,6 @@
 (function () {
-  var day = document.getElementById("day");
-  if (day && day.dataset.live === "1") {
-    setInterval(function () { if (!document.hidden && !open) location.reload(); }, 60000);
-  }
+  var live = function () { var d = document.getElementById("day"); return d && d.dataset.live === "1"; };
+  setInterval(function () { if (live() && !document.hidden && !open) window.swap(location.href); }, 60000);
 
   // Morning Hockey's game panel: opens after the tapped card, a second tap, × or Escape closes it.
   var open = null; // { id, el, trigger }
@@ -52,17 +50,19 @@
   }
   document.addEventListener("keydown", function (event) { if (event.key === "Escape") close(); });
 
-  if (day && day.dataset.full) {
-    day.addEventListener("click", function (event) {
-      var card = event.target.closest("a.game-card");
-      if (!card || event.metaKey || event.ctrlKey || event.shiftKey) return;
-      event.preventDefault();
-      toggle(card.getAttribute("href").split("/").pop(), card, day.dataset, card, function (box) { card.after(box); });
-    });
-  }
-
-  var refresh = document.querySelector(".refresh");
-  if (refresh) refresh.addEventListener("click", function () { location.reload(); });
+  // Delegated: the day's content is replaced in place.
+  document.addEventListener("click", function (event) {
+    var card = event.target.closest("#day a.game-card");
+    if (!card || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    toggle(card.getAttribute("href").split("/").pop(), card, card.closest("#day").dataset, card, function (box) { card.after(box); });
+  });
+  document.addEventListener("swapped", close);
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest(".refresh")) return;
+    // The spoiler view binds its checkboxes once, so it reloads.
+    if (document.getElementById("spoiler")) location.reload(); else window.swap(location.href);
+  });
 
   // Column sorting of the country tables: first click descending (names ascending), then reversed.
   document.addEventListener("click", function (event) {

@@ -3,7 +3,7 @@
 (function () {
   var picked = {}; // view and team survive the live refresh
   function pressed(group, button) {
-    group.querySelectorAll("button").forEach(function (b) { b.classList.toggle("active", b === button); b.setAttribute("aria-pressed", b === button); });
+    group.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b === button); });
   }
   function show(selector, key, value) {
     document.querySelectorAll(selector).forEach(function (s) { s.classList.toggle("is-hidden", s.dataset[key] !== value); });
@@ -28,7 +28,7 @@
   function filterShots(map) {
     var on = {};
     map.querySelectorAll(".shotmap-chips").forEach(function (g) {
-      on[g.dataset.filter] = Array.from(g.querySelectorAll(".day-pill.active"), function (b) { return b.dataset.value; });
+      on[g.dataset.filter] = Array.from(g.querySelectorAll('button[aria-pressed="true"]'), function (b) { return b.dataset.value; });
     });
     var player = map.querySelector(".shotmap-player").value;
     map.querySelectorAll(".shot").forEach(function (shot) {
@@ -65,8 +65,31 @@
     plot.appendChild(tip);
   }
 
+  // xG flow: a tap on a goal shows when and who; again or elsewhere closes it.
+  function pickGoal(goal) {
+    var open = document.querySelector(".flow-plot .scatter-tip"), same = goal && goal.classList.contains("is-picked");
+    if (open) open.remove();
+    document.querySelectorAll(".flow-goal.is-picked").forEach(function (g) { g.classList.remove("is-picked"); });
+    if (!goal || same) return;
+    goal.classList.add("is-picked");
+    var left = goal.dataset.x / 3.3, top = (Number(goal.dataset.y) + 4) / 1.48;
+    var tip = document.createElement("div"), name = document.createElement("strong"), sub = document.createElement("span");
+    tip.className = "scatter-tip";
+    name.textContent = goal.dataset.name;
+    sub.textContent = goal.dataset.sub;
+    tip.append(name, sub);
+    tip.style[left > 50 ? "right" : "left"] = (left > 50 ? 100 - left : left) + "%";
+    tip.style[top > 55 ? "bottom" : "top"] = (top > 55 ? 100 - top + 6 : top + 6) + "%";
+    goal.closest(".flow-plot").appendChild(tip);
+  }
+  document.addEventListener("keydown", function (event) {
+    var goal = event.target.closest && event.target.closest(".flow-goal");
+    if (goal && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); pickGoal(goal); }
+  });
+
   document.addEventListener("click", function (event) {
     var el = event.target;
+    if (!el.closest(".flow-plot .scatter-tip")) pickGoal(el.closest(".flow-goal"));
     var plot = el.closest(".xgshare-plot");
     if (plot) return pickDot(plot, event);
     var th = el.closest(".stats-table th[data-sort]");
@@ -82,7 +105,7 @@
     });
     var chips = button.closest(".shotmap-chips");
     if (chips) {
-      if (chips.hasAttribute("data-multi")) button.setAttribute("aria-pressed", button.classList.toggle("active"));
+      if (chips.hasAttribute("data-multi")) button.setAttribute("aria-pressed", button.getAttribute("aria-pressed") !== "true");
       else pressed(chips, button);
       filterShots(chips.closest(".shotmap"));
     }

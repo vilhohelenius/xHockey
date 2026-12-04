@@ -29,6 +29,6 @@ export const schedulePage: PagesFunction<Env> = async ({ request, env }) => {
 <b class="res">${g.is_finished && !hide ? `${g.away_score}–${g.home_score}` : "–"}</b></a></li>`).join("");
   return render(request, {
     path: "/games", prefs, title: t.nav.games,
-    content: `<h1>${t.nav.games}</h1>${days}<section class="panel schedule"><h2>${esc(dayLabel(date, prefs.lang))}</h2>${rows ? `<ul>${rows}</ul>` : `<p class="empty">${t.noGames}</p>`}</section>`,
+    content: `<h1>${t.nav.games}</h1><div data-swap>${days}<section class="panel schedule"><h2>${esc(dayLabel(date, prefs.lang))}</h2>${rows ? `<ul>${rows}</ul>` : `<p class="empty">${t.noGames}</p>`}</section></div>`,
   });
 };

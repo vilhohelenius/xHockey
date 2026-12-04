@@ -82,25 +82,31 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
     let events = timeline(buildTimeline(box.goals, box.penalties, game.away_abbrev, box.shootout, box.goalieChanges), game.away_abbrev, prefs.lang, t, PENALTY_REASONS_FI);
     if (country !== "FIN") events = events.replaceAll('<img src="/static/flags/fi.svg" alt="" class="flag-img" loading="lazy">', "");
 
+    // "Both" merges the two rosters into one table, with the team logo beside each name.
+    type Team = "away" | "home" | "both";
+    const skatersOf = (s: Team) => (s === "both" ? [...box.awaySkaters, ...box.homeSkaters] : box[`${s}Skaters`]);
+    const goaliesOf = (s: Team) => (s === "both" ? [...box.awayGoalies, ...box.homeGoalies] : box[`${s}Goalies`]);
+    const awayIds = new Set([...box.awaySkaters, ...box.awayGoalies].map((p) => p.player_id));
+    const markOf = (s: Team) => (s === "both" ? (p: { player_id: number }) => ` ${img(awayIds.has(p.player_id) ? game.away_logo : game.home_logo, "table-team-logo")}` : undefined);
     const views = [
-      { key: "own", label: t.game.statsView, html: (s: "away" | "home") => playerTables(box[`${s}Skaters`], box[`${s}Goalies`], map(ixg), map(gsax), t, country) },
-      ...(onice.size ? [{ key: "onice", label: t.game.onIce, html: (s: "away" | "home") => onIceTable(box[`${s}Skaters`], onice, t) }] : []),
-      ...(counts ? [{ key: "gs", label: "Game Score", html: (s: "away" | "home") => gameScoreTable(box[`${s}Skaters`], counts, t) }] : []),
+      { key: "own", label: t.game.statsView, html: (s: Team) => playerTables(skatersOf(s), goaliesOf(s), map(ixg), map(gsax), t, country, markOf(s)) },
+      ...(onice.size ? [{ key: "onice", label: t.game.onIce, html: (s: Team) => onIceTable(skatersOf(s), onice, t, markOf(s)) }] : []),
+      ...(counts ? [{ key: "gs", label: "Game Score", html: (s: Team) => gameScoreTable(skatersOf(s), counts, t, markOf(s)) }] : []),
     ];
     const picker = views.length > 1
-      ? `<div class="player-view-picker">${views.map((v, i) => `<button type="button" class="day-pill${i ? "" : " active"}" aria-pressed="${!i}" data-pview="${v.key}">${v.label}</button>`).join("")}</div>`
+      ? `<div class="player-view-picker seg">${views.map((v, i) => `<button type="button" aria-pressed="${!i}" data-pview="${v.key}">${v.label}</button>`).join("")}</div>`
       : "";
-    const players = (["away", "home"] as const).map((s) => `<div class="roster-team-section${s === "home" ? " is-hidden" : ""}" data-team="${s}"><section>
-<h3 class="section-title">${img(game[`${s}_logo`], "nav-icon")}${esc(game[`${s}_name`])}</h3>
+    const players = (["away", "home", "both"] as const).map((s) => `<div class="roster-team-section${s === "away" ? "" : " is-hidden"}" data-team="${s}"><section>
+<h3 class="section-title">${s === "both" ? `${img(game.away_logo, "nav-icon")}${esc(game.away_abbrev)} – ${esc(game.home_abbrev)}${img(game.home_logo, "nav-icon")}` : `${img(game[`${s}_logo`], "nav-icon")}${esc(game[`${s}_name`])}`}</h3>
 ${views.map((v, i) => `<div class="player-view-section${i ? " is-hidden" : ""}" data-pview="${v.key}">${v.html(s)}</div>`).join("")}</section></div>`).join("");
 
     body = `<section class="team-detail game-report"><div class="team-detail-body">
 <div class="tp-section"><p class="tp-section-title">${t.game.timeline}</p>${events}</div>
 <div class="tp-section"><p class="tp-section-title">${t.game.teamStats}</p>${statHeader(game.away_abbrev, game.home_abbrev)}${statBars([...box.teamStats, ...xgRow], prefs.lang, game.away_abbrev, game.home_abbrev)}</div>
 </div></section>
-${shots.length ? `<div class="game-duo">${shotMap(shots, homeId, away, home, t)}${xgFlow(shots, homeId, away, home, totals, t)}</div>` : ""}
+${shots.length ? `<div class="game-duo">${shotMap(shots, homeId, away, home, t)}${xgFlow(shots, homeId, away, home, totals, box.goals, t)}</div>` : ""}
 <h2 class="section-title">${t.game.players}</h2>
-${teamPicker(game)}${picker}${players}
+${teamPicker(game, t.game.both)}${picker}${players}
 ${onice.size ? xgShare(away, home, onice, t) : ""}`;
   }
 
@@ -110,7 +116,8 @@ ${onice.size ? xgShare(away, home, onice, t) : ""}`;
     : `<span class="score-time">${timeLabel(game.start_time_utc, prefs.lang)}</span>`;
   const team = (s: "away" | "home") => {
     const logo = img(game[`${s}_logo`], "logo"), name = `<span class="abbrev">${esc(game[`${s}_abbrev`])}</span>`;
-    return `<div class="team ${s}">${s === "away" ? logo + name : name + logo}</div>`;
+    // Team pages are not built yet; link to Morning Hockey's.
+    return `<a class="team ${s}" href="https://morning-hockey.pages.dev/joukkueet/${esc(game[`${s}_abbrev`].toLowerCase())}">${s === "away" ? logo + name : name + logo}</a>`;
   };
   const youtube = hidden ? undefined : links.get(id);
   const content = `<link rel="stylesheet" href="/static/mh.css"><div class="mh" id="game"${live && !hidden ? " data-live" : ""}>

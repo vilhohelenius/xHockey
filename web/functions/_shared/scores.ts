@@ -121,3 +121,24 @@ export function nextRoundSection(games: GameRow[], title: string, lang: Lang, wi
   });
   return games.length ? `<section class="panel"><h2>${title}</h2><div class="next-grid">${cells.join("")}</div></section>` : "";
 }
+
+// Score strips: full score rows on wide screens, small boxes (logos, score, colours) in the phone top bar.
+// Each item sits in a .drum wrapper that static/top.js turns.
+export function scoreStrips(current: GameRow[], upcoming: GameRow[], hidden: boolean, lang: Lang, t: Dict, country: Country): { before: string; mini: string } {
+  const drum = (html: string) => `<span class="drum">${html}</span>`;
+  const small = (game: GameRow, hide: boolean) => {
+    const started = !!game.is_finished || isGameLive(game);
+    const [ca, ch] = jerseyColors(game.away_abbrev, game.home_abbrev);
+    const middle = !started ? timeLabel(game.start_time_utc, lang) : hide ? "?–?" : `${game.away_score}–${game.home_score}`;
+    return `<a class="mini-game" style="--ca:${ca};--ch:${ch}" href="/games/${game.game_id}" aria-label="${esc(game.away_abbrev)} – ${esc(game.home_abbrev)}"><img src="${esc(game.away_logo)}" alt=""><b${started ? "" : ' class="soon"'}>${middle}</b><img src="${esc(game.home_logo)}" alt=""></a>`;
+  };
+  const row = (cell: (g: GameRow, hide: boolean) => string) => {
+    const later = upcoming.length ? drum(`<span class="strip-day">${esc(dayLabel(upcoming[0].date, lang))}</span>`) : "";
+    return current.map((g) => drum(cell(g, hidden))).join("") + later + upcoming.map((g) => drum(cell(g, false))).join("");
+  };
+  if (!current.length && !upcoming.length) return { before: "", mini: "" };
+  return {
+    before: `<div class="strip" data-swap>${row((g, hide) => gameCard({ game: g, box: null }, lang, t, country, hide, true))}</div>`,
+    mini: `<div class="drumbar" data-swap>${row(small)}</div>`,
+  };
+}

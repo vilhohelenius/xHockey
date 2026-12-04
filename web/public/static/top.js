@@ -1,8 +1,5 @@
-// Top bar: light/dark button and search dropdown.
+// Top bar: sidebar, search, in-place page updates and the score strips.
 (function () {
-  var root = document.documentElement;
-  // ponytail: sets the cookie only; the saved account preference changes on the settings page.
-
   var form = document.querySelector(".top .find"), input = form.querySelector("input"), results = form.querySelector(".results"), latest = 0, timer;
   input.addEventListener("input", function () {
     var q = input.value.trim(), id = ++latest;
@@ -18,4 +15,69 @@
   });
   input.addEventListener("keydown", function (event) { if (event.key === "Escape") results.hidden = true; });
   document.addEventListener("click", function (event) { if (!event.target.closest(".find")) results.hidden = true; });
+
+  var side = document.getElementById("sidebar");
+  document.querySelector(".menu-btn").addEventListener("click", function () { side.showModal(); });
+  // A tap on the backdrop (the dialog element itself) or × closes it.
+  side.addEventListener("click", function (event) { if (event.target === side || event.target.closest(".side-close")) side.close(); });
+
+  var top = document.querySelector(".top"), findButton = top.querySelector(".find-btn");
+  function searching(on) {
+    top.classList.toggle("searching", on);
+    findButton.setAttribute("aria-expanded", on);
+    // Focus in the same tap, or iOS will not open the keyboard.
+    if (on) input.focus(); else results.hidden = true;
+  }
+  findButton.addEventListener("click", function () { searching(!top.classList.contains("searching")); });
+  document.addEventListener("click", function (event) { if (!event.target.closest(".find, .find-btn")) searching(false); });
+  input.addEventListener("keydown", function (event) { if (event.key === "Escape") searching(false); });
+
+  // Score strips turn like a drum: items curve away towards the edges and the scroll stops at the ends.
+  var strips = [].slice.call(document.querySelectorAll(".strip, .drumbar"));
+  function turn(strip) {
+    var half = strip.clientWidth / 2;
+    if (!half) return;
+    [].forEach.call(strip.children, function (item) {
+      var t = (item.offsetLeft + item.offsetWidth / 2 - strip.scrollLeft - half) / half;
+      var k = Math.min(1, Math.max(0, Math.abs(t) - 0.3) / 0.7);
+      item.style.transform = k ? "perspective(260px) rotateY(" + (t > 0 ? 1 : -1) * 50 * k + "deg) scale(" + (1 - 0.2 * k) + ")" : "";
+      item.style.opacity = 1 - 0.55 * k;
+    });
+  }
+  strips.forEach(function (strip) {
+    strip.addEventListener("scroll", function () { requestAnimationFrame(function () { turn(strip); }); }, { passive: true });
+    // A mouse wheel scrolls the strip until it reaches an end.
+    strip.addEventListener("wheel", function (event) {
+      var max = strip.scrollWidth - strip.clientWidth, d = event.deltaY;
+      if (Math.abs(d) <= Math.abs(event.deltaX) || (d < 0 ? strip.scrollLeft <= 0 : strip.scrollLeft >= max - 1)) return;
+      event.preventDefault();
+      strip.scrollLeft += d;
+    }, { passive: false });
+  });
+  var turnAll = function () { strips.forEach(turn); };
+  addEventListener("resize", turnAll);
+  addEventListener("load", turnAll);
+  turnAll();
+
+  // In-place updates: every [data-swap] block is replaced from the fetched page, no reload.
+  var wanted = 0;
+  window.swap = function (url) {
+    var id = ++wanted;
+    return fetch(url).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
+      if (id !== wanted) return;
+      var next = new DOMParser().parseFromString(html, "text/html").querySelectorAll("[data-swap]");
+      var here = document.querySelectorAll("[data-swap]");
+      if (next.length !== here.length) return Promise.reject(); // different view: load it
+      here.forEach(function (el, i) { el.innerHTML = next[i].innerHTML; });
+      turnAll();
+      document.dispatchEvent(new Event("swapped"));
+    }).catch(function () { location.href = url; });
+  };
+  document.addEventListener("click", function (event) {
+    var link = event.target.closest("[data-swap] a[href]");
+    if (!link || link.pathname !== location.pathname || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    history.replaceState(null, "", link.href);
+    window.swap(link.href);
+  });
 })();
