@@ -31,21 +31,55 @@ h2 { font-size: 1.4rem; }
 .results img { width: 28px; height: 28px; }
 .results small { margin-left: auto; color: var(--muted); }
 .results p { margin: 0; padding: 8px; color: var(--muted); }
-.menu summary { list-style: none; cursor: pointer; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; font-weight: 500; }
-.menu summary::-webkit-details-marker { display: none; }
-.menu nav { position: absolute; left: 0; right: 0; top: 100%; padding: 8px 16px; background: var(--card-bg); border-bottom: 1px solid var(--border); z-index: 40; }
 .quick { display: none; }
-@media (max-width: 859px) { .top { gap: 8px; } }
+.icon-top { flex: none; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; padding: 0; color: var(--text); background: none; border: 0; cursor: pointer; }
+.ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.drumbar { display: none; }
+#sidebar { position: fixed; inset: 0 auto 0 0; width: 260px; max-width: 80vw; height: 100%; max-height: 100%; margin: 0; padding: 12px; overflow-y: auto; overflow-x: hidden; border-width: 0 1px 0 0; border-radius: 0; }
+#sidebar::backdrop { background: rgba(0,0,0,.45); }
+.side-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+#sidebar nav { display: flex; flex-direction: column; gap: 4px; }
+#sidebar nav a, #sidebar summary { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 8px; text-decoration: none; font: 500 1.35rem/1.1 var(--font-display); cursor: pointer; }
+#sidebar summary { list-style: none; }
+#sidebar summary::-webkit-details-marker { display: none; }
+#sidebar summary::after { content: "▾"; margin-left: auto; font-size: .9rem; }
+#sidebar details[open] summary::after { transform: rotate(180deg); }
+#sidebar details a { padding: 7px 12px 7px 44px; font: 500 .95rem/1.3 var(--font-body); color: var(--muted); }
+#sidebar a[aria-current] { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
+@media (max-width: 859px) {
+  .top { gap: 4px; padding: 6px 8px; min-height: 57px; }
+  .brand { margin: 0 auto; }
+  .top:has(.drumbar) > .brand { display: none; }
+  .tools { gap: 0; }
+  .top:not(.searching) .find { display: none; }
+  .top.searching .find { position: absolute; left: 8px; right: 52px; top: 50%; transform: translateY(-50%); z-index: 2; }
+  .top.searching .find input { max-width: none; height: 40px; }
+  .results:not([hidden]) { right: -44px; }
+  /* iOS zooms into focused fields under 16px. */
+  input, select, textarea, .find input { font-size: 16px !important; }
+  /* Phone score drum: padding lets the first and last box stop in the middle. */
+  .drumbar { position: relative; flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-snap-type: x proximity; touch-action: pan-x; padding-inline: calc(50% - 42px); }
+  .drumbar::-webkit-scrollbar { display: none; }
+  .drumbar > .drum { scroll-snap-align: center; }
+  .drumbar .strip-day { font-size: .85rem; }
+}
+.drum { flex: none; display: block; }
+.mini-game { display: grid; grid-template-columns: 22px 36px 22px; align-items: center; justify-items: center; width: 84px; height: 38px; padding: 0 2px; border-radius: 8px; color: #fff; text-decoration: none; background: linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)), linear-gradient(105deg, var(--ca) 50%, var(--ch) 50%); }
+.mini-game img { width: 20px; height: 20px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.mini-game b { font: 700 1.35rem/1 var(--font-display); white-space: nowrap; }
+.mini-game b.soon { font: 600 .75rem var(--font-body); }
+.mini-game img[src$="/TBL_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg"); }
+.mini-game img[src$="/TOR_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/TOR_dark.svg"); }
+.mini-game img[src$="/NSH_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/NSH_dark.svg"); }
 @media (min-width: 860px) {
   .top { padding-inline: 32px; }
   .wide { display: flex; gap: 4px; }
   .group { position: relative; }
   .group > div { display: none; position: absolute; top: 100%; left: 0; min-width: 170px; padding: 6px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 10px; }
   .group:hover > div, .group:focus-within > div { display: block; }
-  .menu { display: none; }
+  .find-btn { display: none; }
 }
-@media (min-width: 1100px) { .quick { display: flex; } }
-@media (min-width: 860px) and (max-width: 1099px) { .menu { display: block; } .menu nav { left: auto; min-width: 220px; border: 1px solid var(--border); border-radius: 10px; } }
+@media (min-width: 1100px) { .quick { display: flex; } .menu-btn { display: none; } }
 
 main { max-width: 1440px; margin: 0 auto; padding: 20px 16px; }
 footer { padding: 24px 16px; text-align: center; font-size: .85rem; color: var(--muted); }
@@ -54,11 +88,15 @@ footer { padding: 24px 16px; text-align: center; font-size: .85rem; color: var(-
 .links a { display: inline-block; padding: 8px 0; }
 
 /* Selector: equal columns that wrap. No overflow, so nothing to drag in either direction. */
-.seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 4px; padding: 4px; margin-bottom: 16px;
-  background: var(--bg); border: 1px solid var(--border); border-radius: 12px; }
-.seg > * { min-height: 40px; display: flex; align-items: center; justify-content: center; padding: 6px 8px; text-align: center;
-  font: 500 .95rem var(--font-body); color: var(--muted); background: none; border: 0; border-radius: 8px; text-decoration: none; cursor: pointer; }
-.seg > [aria-current], .seg > [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+:root body .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 3px; width: 100%; margin: 0 0 12px; padding: 3px; overflow: hidden;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 10px; }
+:root body .seg > * { min-width: 0; min-height: 34px; display: flex; align-items: center; justify-content: center; margin: 0; padding: 4px 6px; text-align: center;
+  font: 500 .85rem var(--font-body); color: var(--muted); background: none; border: 0; border-radius: 7px; text-decoration: none; cursor: pointer; }
+:root body .seg > [aria-current], :root body .seg > [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+@media (max-width: 600px) {
+  :root body .seg { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
+  :root body .seg > * { min-height: 30px; padding: 3px 4px; font-size: .76rem; }
+}
 
 .btn { display: inline-block; min-height: 40px; padding: 10px 16px; font: 600 .95rem var(--font-body); text-decoration: none; cursor: pointer;
   background: var(--accent); color: var(--on-accent); border: 0; border-radius: 8px; }
@@ -90,9 +128,15 @@ span.arrow { opacity: .3; }
 .team { position: relative; display: flex; align-items: center; gap: 6px; font: 600 1.4rem/1 var(--font-display); text-shadow: 0 1px 4px rgba(0,0,0,.6); }
 .team.home { justify-content: flex-end; }
 .logo { width: 34px; height: 34px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
-.game-card img[src$="/TBL_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg"); }
-.game-card img[src$="/TOR_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/TOR_dark.svg"); }
-.game-card img[src$="/NSH_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/NSH_dark.svg"); }
+.game-card:not(section) img[src$="/TBL_light.svg"], .jersey-card img[src$="/TBL_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg"); }
+:root[data-theme="dark"] img[src$="/TBL_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg"); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) img[src$="/TBL_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg"); } }
+.game-card:not(section) img[src$="/TOR_light.svg"], .jersey-card img[src$="/TOR_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/TOR_dark.svg"); }
+:root[data-theme="dark"] img[src$="/TOR_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/TOR_dark.svg"); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) img[src$="/TOR_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/TOR_dark.svg"); } }
+.game-card:not(section) img[src$="/NSH_light.svg"], .jersey-card img[src$="/NSH_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/NSH_dark.svg"); }
+:root[data-theme="dark"] img[src$="/NSH_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/NSH_dark.svg"); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) img[src$="/NSH_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/NSH_dark.svg"); } }
 .score { position: relative; display: flex; align-items: center; gap: 5px; font: 700 3rem/1 var(--font-display); text-shadow: 0 2px 8px rgba(0,0,0,.6); }
 .dash { opacity: .6; }
 .score-time { font-size: 2.6rem; font-weight: 600; }
@@ -220,7 +264,7 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 .chips-form .r-W { background: #1f7a45; border-color: #1f7a45; color: #fff; }
 .chips-form .r-L { background: #a8323a; border-color: #a8323a; color: #fff; }
 .controls { max-width: 640px; }
-.controls .seg { margin-bottom: 8px; }
+:root body .controls .seg { margin-bottom: 6px; }
 
 /* Favorites */
 .favorites { display: grid; gap: 16px; max-width: 900px; grid-template-columns: minmax(0, 1fr); }
@@ -240,8 +284,8 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 /* Score strip (wide screens) and the game panel opened from a card */
 .strip { display: none; }
 @media (min-width: 860px) {
-  .strip { display: flex; align-items: center; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 8px 32px; border-bottom: 1px solid var(--border); }
-  .strip .game-card { flex: 0 0 auto; width: 250px; zoom: .55; }
+  .strip { position: relative; display: flex; align-items: center; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 8px 32px; border-bottom: 1px solid var(--border); }
+  .strip .game-card { width: 250px; zoom: .55; }
   .strip > :first-child { margin-left: auto; }
   .strip > :last-child { margin-right: auto; }
 }
@@ -259,10 +303,25 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 .mh#game { padding: 0 0 32px; }
 .mh .jersey-card .game-card-youtube { color: #f5c84c; }
 .mh section.game-card:not(.jersey-card) { color: var(--text); }
-.mh#game .toggle-group { align-self: center; min-width: 220px; }
-.mh#game .toggle-segment { padding: 6px 14px; font-size: .8rem; }
-.mh#game .player-view-picker { justify-content: center; margin: 0; }
-.mh#game .day-pill { padding: 5px 12px; font-size: .78rem; }
+.mh#game .shotmap-player { max-width: 100%; }
+.mh#game a.team { color: inherit; text-decoration: none; }
+.flow-plot { position: relative; }
+.mh .flow-line { fill: none; stroke: var(--l); stroke-width: 3; stroke-linejoin: round; }
+.mh .flow-goal { cursor: pointer; outline: none; }
+.mh .flow-goal .hit { fill: transparent; stroke: none; }
+.mh .flow-goal .puck-dot { fill: var(--l); stroke: var(--text); stroke-width: 2.5; }
+.mh .flow-goal.is-picked .puck-dot, .mh .flow-goal:focus-visible .puck-dot { r: 7.5px; }
+.flow-plot .scatter-tip strong, .flow-plot .scatter-tip span { display: block; white-space: nowrap; }
+:root[data-theme="dark"] .mh .flow-line { stroke: var(--d); }
+:root[data-theme="dark"] .mh .flow-goal .puck-dot { fill: var(--d); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .mh .flow-line { stroke: var(--d); }
+  :root:not([data-theme="light"]) .mh .flow-goal .puck-dot { fill: var(--d); }
+}
+/* Favorite team cards: Morning Hockey's, in a wider grid. */
+.mh.favs { display: block; width: 100%; max-width: none; margin: 0; padding: 0; }
+.mh.favs .fav-team-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); }
+.mh.favs .fav-team-card { color: #fff; }
 .mh .stats-table tbody tr.country-row { background: color-mix(in srgb, var(--flag-color, #003580) 16%, transparent); }
 @media (max-width: 600px) {
   .mh#game .stats-table { font-size: .72rem; }
@@ -272,3 +331,4 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 }
 .sc-actions { justify-content: flex-end; }
 .sc-share { padding: 4px 12px; font: 500 .75rem var(--font-body); color: var(--muted); background: none; border: 1px solid var(--border); border-radius: 14px; cursor: pointer; }
+:root body .seg > select { grid-column: 1 / -1; width: 100%; }

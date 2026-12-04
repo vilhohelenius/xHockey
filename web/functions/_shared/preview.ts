@@ -90,8 +90,10 @@ ${goalieRows && `<section>${title(t.game.goaliesTitle)}${sortTable([head, ["GP",
   return teamPicker(game) + section("away") + section("home");
 }
 
-export const teamPicker = (game: GameRow) =>
-  `<div class="roster-team-picker toggle-group"><button type="button" class="toggle-segment active" aria-pressed="true" data-team="away">${esc(game.away_abbrev)}</button><button type="button" class="toggle-segment" aria-pressed="false" data-team="home">${esc(game.home_abbrev)}</button></div>`;
+export const teamPicker = (game: GameRow, both = "") => {
+  const button = (team: string, label: string) => `<button type="button" aria-pressed="${team === "away"}" data-team="${team}">${label}</button>`;
+  return `<div class="roster-team-picker seg">${button("away", esc(game.away_abbrev))}${button("home", esc(game.home_abbrev))}${both ? button("both", both) : ""}</div>`;
+};
 
 export async function preview(db: D1Database, game: GameRow, lang: Lang, t: Dict, country: string): Promise<string> {
   const teams = [game.away_abbrev, game.home_abbrev] as const;

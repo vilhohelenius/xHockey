@@ -39,6 +39,7 @@ export interface Page {
   prefs?: Prefs;
   headers?: Headers;
   before?: string; // full-width block between the top bar and the content
+  mini?: string; // phone: small score boxes in the middle of the top bar
 }
 
 // Subpages not built here yet point at the old apps.
@@ -58,7 +59,16 @@ export function render(request: Request, page: Page): Response {
     ? `<div class="group"><a href="${href}"${href === page.path ? ' aria-current="page"' : ""}>${t.nav[key]} ▾</a><div>${sub[key].map(link).join("")}</div></div>`
     : link([t.nav[key], href])).join("");
   const own = [[`★ ${t.favorites.title}`, "/favorites"], [t.settings, "/settings"]].map(link).join("");
-  const flat = [...SECTIONS.map(([key, href]) => [t.nav[key], href]), [t.favorites.title, "/favorites"], [t.settings, "/settings"]].map(link).join("");
+  const icon = (name: string) => `<svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-${name}"></use></svg>`;
+  const ICONS = { scores: "home", games: "calendar", standings: "standings", stats: "trend", teams: "jersey", forecasts: "trophy" };
+  const sideLink = (label: string, href: string, name: string) => `<a href="${href}"${href === page.path ? ' aria-current="page"' : ""}>${icon(name)}${label}</a>`;
+  // Sidebar for narrow screens, as in Morning Hockey; groups are native <details>.
+  const side = [
+    ...SECTIONS.map(([key, href]) => sub[key]
+      ? `<details${href === page.path ? " open" : ""}><summary>${icon(ICONS[key])}${t.nav[key]}</summary>${sub[key].map(link).join("")}</details>`
+      : sideLink(t.nav[key], href, ICONS[key])),
+    sideLink(t.favorites.title, "/favorites", "star"), sideLink(t.settings, "/settings", "settings"),
+  ].join("");
   const html = `<!doctype html>
 <html lang="${lang}"${theme === "system" ? "" : ` data-theme="${theme}"`} style="${escapeHtml(htmlStyle(request))}">
 <head>
@@ -72,14 +82,17 @@ export function render(request: Request, page: Page): Response {
 </head>
 <body>
 <header class="top">
+  <button type="button" class="icon-top menu-btn" aria-label="${t.menu}">${icon("menu")}</button>
   <a class="brand" href="/" aria-label="xHockey">${MARK}</a>
+  ${page.mini ?? ""}
   <nav class="wide">${nav}</nav>
   <div class="tools">
+    <button type="button" class="icon-top find-btn" aria-label="${t.top.search}" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.8-4.8"/></svg></button>
     <form class="find" action="/search" role="search"><input type="search" name="q" placeholder="${t.top.search}" aria-label="${t.top.search}" autocomplete="off" maxlength="40"><div class="results" hidden></div></form>
     <nav class="quick">${own}</nav>
-    <details class="menu"><summary>${t.menu}</summary><nav>${flat}</nav></details>
   </div>
 </header>
+<dialog id="sidebar" aria-label="${t.menu}"><div class="side-head"><a class="brand" href="/" aria-label="xHockey">${MARK}</a><button type="button" class="icon-top side-close" aria-label="${t.scores.close}">${icon("close")}</button></div><nav>${side}</nav></dialog>
 <script src="/static/top.js" defer></script>
 ${page.before ?? ""}
 <main>

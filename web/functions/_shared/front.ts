@@ -8,8 +8,9 @@ import { getBoxScore, loadBoxScoreRows, missingBoxRetryScript } from "./mh/boxSc
 import { clampDayOffset, isGameLive, latestRound, loadRoundCandidates, MAX_DAY_OFFSET, MIN_DAY_OFFSET, roundKey, selectDayGames } from "./mh/dayGames.ts";
 import type { GameRow } from "./mh/types.ts";
 import { readCookie, readPrefs, spoilerOn } from "./prefs.ts";
+import { favoriteCards } from "./favoriteCards.ts";
 import { playerOfTheDay, seasonStats } from "./frontStats.ts";
-import { countryBox, countryPlayers, countrySection, gameCard, nextRoundSection, type GameData } from "./scores.ts";
+import { countryBox, countryPlayers, countrySection, gameCard, nextRoundSection, scoreStrips, type GameData } from "./scores.ts";
 import { highlightLinks } from "./youtube.ts";
 import { dicts } from "./i18n.ts";
 
@@ -54,28 +55,27 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const country = readCountry(request);
   const title = countryTitle(country, prefs.lang);
   const word = `<h1 class="word" aria-label="xHockey"><span><b>x</b>HOCKEY</span></h1>`;
-  // Score rows only, under the top bar (wide screens).
-  // The next game day follows, after its date.
-  const strip = (games: GameRow[], hidden = false) => {
-    const cell = (game: GameRow, hide = false) => gameCard({ game, box: null }, prefs.lang, t, country, hide, true);
-    const later = nextGames.filter((g) => !games.some((x) => x.game_id === g.game_id));
-    const html = games.map((g) => cell(g, hidden)).join("") + (later.length ? `<span class="strip-day">${escapeHtml(dayLabel(later[0].date, prefs.lang))}</span>${later.map((g) => cell(g)).join("")}` : "");
-    return html && `<div class="strip">${html}</div>`;
-  };
   const script = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css"><script src="/static/front.js" defer></script><script src="/static/card.js" defer></script>`;
-  const page = (content: string, before: string) => render(request, { path: "/", title: t.nav.scores, content: word + content + script, before, prefs });
+  const page = (content: string, top: { before: string; mini: string }) => render(request, { path: "/", title: t.nav.scores, content: word + content + script, ...top, prefs });
 
   const today = helsinkiToday();
+  // The top bar follows game rounds, not the viewed day or the calendar: the latest started round, then the next one.
+  const candidates = await loadRoundCandidates(db);
+  // games.is_finished lags the real state; getBoxScore heals it, so refresh running games first.
+  for (const g of candidates.filter((g) => !g.is_finished && isGameLive(g))) await getBoxScore(db, g);
+  const current = latestRound(candidates);
+  const last = current.at(-1)?.start_time_utc ?? new Date().toISOString();
+  const after = (await db.prepare("SELECT * FROM games WHERE date >= ? AND start_time_utc > ? AND is_finished = 0 ORDER BY start_time_utc LIMIT 20").bind(addDays(today, -3), last).all<GameRow>()).results;
+  const upcoming = after.filter((g) => g.date === after[0].date);
+  const strip = (hidden: boolean) => scoreStrips(current, upcoming, hidden, prefs.lang, t, country);
+
   const next = await db.prepare("SELECT date FROM games WHERE is_finished = 0 AND date > ? ORDER BY date LIMIT 1").bind(today).first<{ date: string }>();
   const nextGames = next ? (await db.prepare("SELECT * FROM games WHERE date = ? ORDER BY start_time_utc").bind(next.date).all<GameRow>()).results : [];
   const panelLabels = `data-full="${s.fullStats}" data-close="${s.close}"`;
   const refresh = `<button type="button" class="arrow refresh" aria-label="${s.refresh}" title="${s.refresh}"><svg aria-hidden="true"><use href="/static/icons.svg#i-refresh"></use></svg></button>`;
 
   if (spoilerOn(request) && url.searchParams.get("spoiler") !== "off") {
-    const candidates = await loadRoundCandidates(db);
-    // games.is_finished lags the real state; getBoxScore heals it, so refresh running games first.
-    for (const g of candidates.filter((g) => !g.is_finished && isGameLive(g))) await getBoxScore(db, g);
-    const round = latestRound(candidates);
+    const round = current;
     const key = roundKey(round);
     // The bypass cookie holds the key of a round already revealed in full.
     if (key && decodeURIComponent(readCookie(request, "spoiler_seen") ?? "") !== key) {
@@ -88,7 +88,7 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
 <div class="game-list">${data.map((d) => gameCard(d, prefs.lang, t, country, true)).join("")}</div>
 <p class="bulk"><a class="btn" href="/?spoiler=off">${s.exitSpoiler}</a></p>
 <dialog id="leave"><p>${s.exitConfirm}</p><form method="dialog"><button class="btn" value="stay">${s.stay}</button> <button class="btn" value="leave">${s.leave}</button></form></dialog>
-</div>${missingBoxRetryScript(missing)}`, strip(round, true));
+</div>${missingBoxRetryScript(missing)}`, strip(true));
     }
   }
 
@@ -102,19 +102,12 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const day = await loadGames(db, selectDayGames(results, date, offset === 0));
 
   // After the day's games, so freshly fetched box scores are already cached.
-  const round = await loadGames(db, latestRound(await loadRoundCandidates(db)));
+  const round = await loadGames(db, current);
   const running = round.data.filter((d) => !d.game.is_finished);
   const nobodyYet = round.data.every((d) => !countryPlayers(d, country).skaters.length && !countryPlayers(d, country).goalies.length);
 
-  // Next game of each favorite team.
   const user = (await getSession(request, env))?.username;
-  const favNext = user
-    ? (await db.prepare(
-        `SELECT g.* FROM favorite_teams f JOIN games g ON g.game_id =
-           (SELECT game_id FROM games WHERE is_finished = 0 AND date >= ? AND (away_abbrev = f.team_abbrev OR home_abbrev = f.team_abbrev) ORDER BY start_time_utc LIMIT 1)
-         WHERE f.username = ? GROUP BY g.game_id ORDER BY g.start_time_utc`,
-      ).bind(today, user).all<GameRow>()).results
-    : [];
+  const favorites = user ? await favoriteCards(db, user, prefs.lang, t) : "";
 
   const live = day.data.filter((d) => offset === 0 && !d.game.is_finished && isGameLive(d.game));
   const rest = day.data.filter((d) => !live.includes(d));
@@ -124,20 +117,18 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const heading = offset === 0 ? s.today : offset === 1 ? s.tomorrow : offset === -1 ? s.yesterday : dayLabel(date, prefs.lang);
   const sub = Math.abs(offset) <= 1 ? `${dayLabel(date, prefs.lang)} · ${s.games(day.data.length)}` : s.games(day.data.length);
 
-  let stripGames = day.data.map((d) => d.game);
-  if (!stripGames.length) stripGames = (await db.prepare("SELECT * FROM games WHERE date = ? ORDER BY start_time_utc").bind(addDays(today, -1)).all<GameRow>()).results;
   // The spoiler shield's "show normal page" keeps scores here too.
   const [potd, stats] = await Promise.all([playerOfTheDay(env.XH, db, round.data, t), seasonStats(env.XH, db, t)]);
 
-  return page(`<div class="day-nav">${arrow(offset - 1, s.prevDay, "‹")}<h2>${escapeHtml(heading)}<small>${escapeHtml(sub)}</small></h2>${arrow(offset + 1, s.nextDay, "›")}${refresh}</div>
+  return page(`<div data-swap><div class="day-nav">${arrow(offset - 1, s.prevDay, "‹")}<h2>${escapeHtml(heading)}<small>${escapeHtml(sub)}</small></h2>${arrow(offset + 1, s.nextDay, "›")}${refresh}</div>
 <div id="day" ${panelLabels} data-live="${day.data.some((d) => !d.game.is_finished && isGameLive(d.game)) ? 1 : 0}">
 ${day.data.length ? "" : `<p class="empty">${s.none}</p>`}
 ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list(rest)}
-</div>
-<div class="below">
+</div></div>
+<div class="below" data-swap>
 <div class="left">${nobodyYet && running.length ? countryBox(title, `<p class="empty">${s.countryPlaying} ${escapeHtml(running.flatMap((d) => [...(d.box?.awaySkaters ?? []), ...(d.box?.homeSkaters ?? [])]).filter((p) => p.nationality === country).map((p) => p.name).join(", ") || "–")}</p>`) : countrySection(round.data, t, country, title)}${potd}</div>
 ${stats}
+${favorites}
 ${nextRoundSection(nextGames, s.nextRound, prefs.lang)}
-${nextRoundSection(favNext, t.favorites.title, prefs.lang, true)}
-</div>${missingBoxRetryScript(day.missing + round.missing)}`, strip(stripGames));
+</div>${missingBoxRetryScript(day.missing + round.missing)}`, strip(false));
 };
