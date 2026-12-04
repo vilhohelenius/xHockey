@@ -1,5 +1,5 @@
-// Game page: score card, timeline, team stats and player stats. One team's players per view (?team=home).
-// Shot map, xG charts, Game Score and the pre-game preview come in the next step.
+// Game page: score card, timeline, team stats, player stats and xG charts. One team's players per view (?team=home).
+// Unplayed games show a preview instead.
 import type { Env } from "../_shared/auth.ts";
 import { dayLabel } from "../_shared/dates.ts";
 import { gameScoreTable, onIceTable, shotMap, xgFlow, xgShare, type OnIce, type Shot } from "../_shared/gameCharts.ts";
@@ -14,6 +14,7 @@ import { TEAM_IDS } from "../_shared/mh/teamIds.ts";
 import type { GameRow, TeamStatRow } from "../_shared/mh/types.ts";
 import { readPrefs } from "../_shared/prefs.ts";
 import type { GameScoreCounts } from "../_shared/mh/gameScore.ts";
+import { preview } from "../_shared/preview.ts";
 import { gameCard } from "../_shared/scores.ts";
 import { highlightLinks } from "../_shared/youtube.ts";
 
@@ -45,7 +46,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
 
   let body = "";
   if (!started) {
-    body = `<p class="empty">${t.game.notPlayed}</p><p class="bulk"><a class="btn" href="https://morning-hockey.pages.dev/ottelut/${id}">${t.game.preview}</a></p>`;
+    body = await preview(db, game, prefs.lang, t, colors);
   } else if (!box || fetchError) {
     body = `<p class="empty">${t.game.unavailable}</p>`;
   } else {

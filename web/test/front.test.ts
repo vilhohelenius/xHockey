@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dicts } from "../functions/_shared/i18n.ts";
 import { strengthOf } from "../functions/_shared/gameCharts.ts";
+import { watchPlayers } from "../functions/_shared/preview.ts";
 import { periodName, reasonLabel, statLabel } from "../functions/_shared/gamePage.ts";
 import { PENALTY_REASONS_FI } from "../functions/_shared/mh/boxscore.ts";
 import { latestRound, selectDayGames } from "../functions/_shared/mh/dayGames.ts";
@@ -32,4 +33,9 @@ test("cached Finnish labels are translated for English", () => {
 
 test("shot strength follows the skater counts", () => {
   assert.deepEqual([strengthOf(5, 4), strengthOf(4, 5), strengthOf(5, 5), strengthOf(4, 4)], ["pp", "sh", "5v5", "even"]);
+});
+
+test("players to watch never repeats the best scorer", () => {
+  const list = [{ id: 1, position: "D" }, { id: 2, position: "C" }, { id: 3, position: "D" }];
+  assert.deepEqual(watchPlayers(list).map((p) => p.id), [1, 3]);
 });
