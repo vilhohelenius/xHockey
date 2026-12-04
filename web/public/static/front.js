@@ -1,38 +1,68 @@
 (function () {
   var day = document.getElementById("day");
   if (day && day.dataset.live === "1") {
-    setInterval(function () { if (!document.hidden && !day.querySelector(".expand")) location.reload(); }, 60000);
+    setInterval(function () { if (!document.hidden && !open) location.reload(); }, 60000);
   }
 
-  // A click on a card opens the timeline and team stats under its row; a second click closes.
-  if (day && day.dataset.open) {
+  // Morning Hockey's game panel: opens after the tapped card, a second tap, × or Escape closes it.
+  var open = null; // { id, el, trigger }
+  function close() {
+    if (!open) return;
+    open.el.remove();
+    open.trigger.setAttribute("aria-expanded", "false");
+    open = null;
+  }
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text) n.textContent = text;
+    return n;
+  }
+  // card: element with the score row; place(box) puts the panel into the page.
+  function toggle(id, card, labels, trigger, place) {
+    if (open && open.id === id) return close();
+    close();
+    var url = "/games/" + id + "?show=1";
+    var box = node("div", "mh expand"), panel = node("div", "team-detail"), header = node("div", "team-detail-header");
+    var side = function (name) { return card.querySelector(".team." + name); };
+    var logo = function (name) { var img = node("img", "team-detail-logo"); img.src = side(name).querySelector("img").src; img.alt = ""; return img; };
+    var abbrev = function (name) { return node("span", "team-detail-name", side(name).textContent.trim()); };
+    var x = node("button", "icon-btn team-detail-close");
+    x.type = "button";
+    x.setAttribute("aria-label", labels.close);
+    x.innerHTML = '<svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-close"></use></svg>';
+    x.addEventListener("click", close);
+    header.append(logo("away"), abbrev("away"), node("span", "team-detail-vs", "–"), abbrev("home"), logo("home"), x);
+    var full = node("a", "archive-link game-detail-full", labels.full);
+    full.href = url;
+    panel.append(header, full);
+    box.append(panel);
+    var mine = open = { id: id, el: box, trigger: trigger };
+    fetch(url).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
+      if (open !== mine) return;
+      var page = new DOMParser().parseFromString(html, "text/html");
+      var body = page.querySelector("#game .team-detail-body");
+      if (!body) return Promise.reject(); // not played yet: the game page has the preview
+      panel.append(body);
+      var video = page.querySelector("#game .game-card-youtube");
+      if (video) panel.append(video);
+      place(box);
+      trigger.setAttribute("aria-expanded", "true");
+    }).catch(function () { if (open === mine) location.href = url; });
+  }
+  document.addEventListener("keydown", function (event) { if (event.key === "Escape") close(); });
+
+  if (day && day.dataset.full) {
     day.addEventListener("click", function (event) {
       var card = event.target.closest("a.game-card");
       if (!card || event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
-      var old = day.querySelector(".expand"), same = old && old.dataset.href === card.getAttribute("href");
-      if (old) old.remove();
-      if (same) return;
-      fetch(card.href).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
-        var details = new DOMParser().parseFromString(html, "text/html").querySelector("#game .team-detail");
-        if (!details) return Promise.reject();
-        var box = document.createElement("div");
-        box.className = "expand";
-        box.dataset.href = card.getAttribute("href");
-        var link = document.createElement("a");
-        link.className = "btn";
-        link.href = card.href;
-        link.textContent = day.dataset.open;
-        var wrap = document.createElement("div");
-        wrap.className = "mh";
-        wrap.append(details);
-        box.append(link, wrap);
-        var last = [].filter.call(card.parentNode.querySelectorAll("a.game-card"), function (c) { return c.offsetTop === card.offsetTop; }).pop();
-        day.querySelectorAll(".expand").forEach(function (e) { e.remove(); });
-        last.after(box);
-      }).catch(function () { location.href = card.href; });
+      toggle(card.getAttribute("href").split("/").pop(), card, day.dataset, card, function (box) { card.after(box); });
     });
   }
+
+  var refresh = document.querySelector(".refresh");
+  if (refresh) refresh.addEventListener("click", function () { location.reload(); });
 
   // Column sorting of the country tables: first click descending (names ascending), then reversed.
   document.addEventListener("click", function (event) {
@@ -71,9 +101,15 @@
   }
   var seen = load();
   boxes.forEach(function (box) {
-    var card = box.parentNode;
+    var card = box.parentNode, body = card.querySelector(".spoiler-body"), id = box.id.replace("seen-", "");
+    // Once marked seen, a tap anywhere on the score reveals it and opens the game panel.
+    var reveal = function () {
+      show(card);
+      toggle(id, body, root.dataset, body, function (panel) { body.after(panel); });
+    };
     box.addEventListener("change", function () { check(box); });
-    card.querySelector(".reveal").addEventListener("click", function () { show(card); });
+    card.querySelector(".reveal").addEventListener("click", reveal);
+    body.addEventListener("click", function (event) { if (box.checked && !event.target.closest("a")) reveal(); });
     var link = card.querySelector(".youtube");
     if (link) link.addEventListener("click", function () { check(box); });
     if (seen.indexOf(box.id) >= 0) { check(box); show(card); }
@@ -85,7 +121,7 @@
   var target = null;
   document.addEventListener("click", function (event) {
     var link = event.target.closest("a[href]");
-    if (!link || link.target || all()) return;
+    if (!link || link.target || link.classList.contains("game-detail-full") || all()) return;
     event.preventDefault();
     target = link.href;
     dialog.returnValue = "";

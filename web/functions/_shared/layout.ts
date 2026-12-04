@@ -77,7 +77,6 @@ export function render(request: Request, page: Page): Response {
   <div class="tools">
     <form class="find" action="/search" role="search"><input type="search" name="q" placeholder="${t.top.search}" aria-label="${t.top.search}" autocomplete="off" maxlength="40"><div class="results" hidden></div></form>
     <nav class="quick">${own}</nav>
-    <button type="button" class="mode" aria-label="${t.top.mode}">◐</button>
     <details class="menu"><summary>${t.menu}</summary><nav>${flat}</nav></details>
   </div>
 </header>

@@ -109,7 +109,8 @@
 .potd .sc .sc-total { background: #f5c84c; color: #141417; }
 .potd .sc .sc-chart svg { overflow: visible; }
 .potd .sc .sc-chart text { font-size: 18px; }
-.potd .sc-actions { margin: 10px 0 0; justify-content: center; }
+.potd .sc .sc-chart figcaption { font-size: .95rem; }
+.potd .sc-actions { margin: 8px 0 0; justify-content: flex-end; }
 
 /* Season Stats */
 .x-stats { display: flex; flex-direction: column; gap: 12px; min-width: 0; }

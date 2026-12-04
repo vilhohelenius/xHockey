@@ -2,7 +2,7 @@
 const en = {
   nav: { scores: "Scores", games: "Games", standings: "Standings", stats: "Stats", teams: "Teams", forecasts: "Forecasts" },
   settings: "Settings",
-  top: { schedule: "Schedule", primetime: "Prime time", bingo: "Bingo", archive: "Archive", overview: "Overview", points: "Points", goalies: "Goalies", countries: "Countries", expected: "Expected", analytics: "Analytics", search: "Search players or teams", noMatch: "No matches.", mode: "Light or dark" },
+  top: { schedule: "Schedule", primetime: "Prime time", bingo: "Bingo", archive: "Archive", overview: "Overview", points: "Points", goalies: "Goalies", countries: "Countries", expected: "Expected", analytics: "Analytics", search: "Search players or teams", noMatch: "No matches." },
   front: {
     potd: "Player of the Day", seasonStats: "Season Stats", gameScore: "Game Score", saves: "Saves", shots: "Shots",
     tiles: [["Best Game Score", "Per game"], ["Top goalie", "Goals saved above expected"], ["Best team, 5on5", "Expected goal share"], ["Hottest, last 10", "Change in xG share"]],
@@ -47,7 +47,7 @@ const en = {
     countryNone: "No players from your country in these games.", countryPlaying: "Playing right now:",
     skater: "Skater", goalie: "Goalie", game: "Game",
     nextRound: "Next game day",
-    openGame: "Open game page",
+    fullStats: "Full game stats →", close: "Close", refresh: "Refresh",
     latestResults: "Latest results hidden", reveal: "Show score", markSeen: "Mark as seen once you have watched the highlights",
     markLive: "Mark as seen if you want to see the current score", checkAll: "Select all", highlights: "Highlights (YouTube)",
     exitSpoiler: "Show the normal front page", exitConfirm: "Results may show elsewhere on the site. Leave anyway?",
@@ -102,7 +102,7 @@ export type Dict = typeof en;
 const fi: Dict = {
   nav: { scores: "Tulokset", games: "Pelit", standings: "Sarjataulukko", stats: "Tilastot", teams: "Joukkueet", forecasts: "Ennusteet" },
   settings: "Asetukset",
-  top: { schedule: "Otteluohjelma", primetime: "Prime time", bingo: "Bingo", archive: "Arkisto", overview: "Yleiskatsaus", points: "Pistepörssi", goalies: "Maalivahdit", countries: "Maat", expected: "Odotetut", analytics: "Analytiikka", search: "Hae pelaajia tai joukkueita", noMatch: "Ei osumia.", mode: "Vaalea tai tumma" },
+  top: { schedule: "Otteluohjelma", primetime: "Prime time", bingo: "Bingo", archive: "Arkisto", overview: "Yleiskatsaus", points: "Pistepörssi", goalies: "Maalivahdit", countries: "Maat", expected: "Odotetut", analytics: "Analytiikka", search: "Hae pelaajia tai joukkueita", noMatch: "Ei osumia." },
   front: {
     potd: "Päivän pelaaja", seasonStats: "Kauden tilastot", gameScore: "Game Score", saves: "Torjunnat", shots: "Laukaukset",
     tiles: [["Paras Game Score", "Per ottelu"], ["Paras maalivahti", "Torjutut maalit yli odotuksen"], ["Paras joukkue, 5v5", "Odotettujen maalien osuus"], ["Kuumin, 10 viime", "Muutos xG-osuudessa"]],
@@ -147,7 +147,7 @@ const fi: Dict = {
     countryNone: "Ei valitun maan pelaajia näissä otteluissa.", countryPlaying: "Käynnissä olevissa peleissä:",
     skater: "Pelaaja", goalie: "Maalivahti", game: "Ottelu",
     nextRound: "Seuraava ottelukierros",
-    openGame: "Avaa ottelusivu",
+    fullStats: "Koko ottelun tilastot →", close: "Sulje", refresh: "Päivitä",
     latestResults: "Viimeisimmän kierroksen tulokset piilossa", reveal: "Näytä tulos", markSeen: "Merkitse nähdyksi, kun olet katsonut highlightit",
     markLive: "Merkitse nähdyksi, jos haluat nähdä tilanteen", checkAll: "Valitse kaikki", highlights: "Highlightit (YouTube)",
     exitSpoiler: "Näytä tavallinen etusivu", exitConfirm: "Tulokset saattavat näkyä muualla sivustolla. Poistutaanko silti?",

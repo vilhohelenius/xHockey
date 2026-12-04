@@ -81,11 +81,14 @@ export function timeline(periods: TimelinePeriod[], awayAbbrev: string, lang: La
   }).join("")}</div>`;
 }
 
+// Left out of the front page panel, as in Morning Hockey.
+const EXTRA = ["Torjuntaprosentti", "Aloitusprosentti", "Taklaukset", "Blokatut laukaukset", "Kiekon menetykset", "Kiekon riistot"];
+
 // Team-colored share-of-total bar with a diagonal seam; league ranks under it in the preview.
 export function statBars(rows: TeamStatRow[], lang: Lang, away: string, home: string): string {
   const awayColor = TEAM_COLORS[away] ?? "var(--accent)";
   const homeColor = TEAM_COLORS[home] ?? "color-mix(in srgb, var(--accent) 45%, transparent)";
-  return rows.map((r) => `<div class="gd-stat-block"><div class="gd-stat-row"><span class="gd-stat-value">${esc(r.away_value)}</span><span class="gd-stat-label">${esc(statLabel(r.label, lang))}</span><span class="gd-stat-value">${esc(r.home_value)}</span></div>${
+  return rows.map((r) => `<div class="gd-stat-block${EXTRA.includes(r.label) ? " gd-extra" : ""}"><div class="gd-stat-row"><span class="gd-stat-value">${esc(r.away_value)}</span><span class="gd-stat-label">${esc(statLabel(r.label, lang))}</span><span class="gd-stat-value">${esc(r.home_value)}</span></div>${
     r.away_pct !== undefined && r.home_pct !== undefined ? `<div class="pts-bar"><span class="pts-bar-away" style="width: ${r.away_pct}%; background: ${awayColor}"></span><span class="pts-bar-home" style="width: ${r.home_pct}%; background: ${homeColor}"></span></div>` : ""}${
     r.away_rank || r.home_rank ? `<div class="pts-ranks"><span>${r.away_rank ? `${r.away_rank}.` : "–"}</span><span>${r.home_rank ? `${r.home_rank}.` : "–"}</span></div>` : ""}</div>`).join("");
 }
@@ -101,8 +104,8 @@ export const sortTable = (heads: Head[], rows: string, rank = false) =>
 export const playerCell = (p: { player_id: number; name: string; headshot: string }, meta = "", mark = "") =>
   `<td><a href="${playerHref(p.player_id)}" class="player-cell"><img src="${esc(p.headshot)}" alt="" loading="lazy"><span class="player-name"><span class="player-name-line">${esc(p.name)}${mark}</span>${meta ? `<span class="player-meta">${meta}</span>` : ""}</span></a></td>`;
 
-// Selected country's players get the country marker next to the name.
-export const countryMark = (nationality: string, country: string) => (nationality === country ? ' <span class="flag-dot"></span>' : "");
+// Selected country's rows are tinted: the flag under the name already marks the nationality.
+export const own = (nationality: string, country: string) => (nationality === country ? ' class="country-row"' : "");
 
 const signed = (n: number, digits = 0) => `${n > 0 ? "+" : ""}${n.toFixed(digits)}`;
 const seconds = (toi: string) => {
@@ -116,13 +119,13 @@ const strong = (v: string | number) => `<td class="stat-strong">${v}</td>`;
 export function playerTables(skaters: PlayerGameStat[], goalies: GoalieGameStat[], ixg: Map<number, number>, gsax: Map<number, number>, t: Dict, country: string): string {
   const withX = ixg.size > 0;
   const skaterRows = [...skaters].sort((a, b) => b.points - a.points || b.goals - a.goals).map((p, i) =>
-    `<tr ${data({ rank: i + 1, name: p.name, g: p.goals, a: p.assists, pts: p.points, pm: p.plus_minus, sog: p.shots, pim: p.pim, toi: seconds(p.toi), ixg: ixg.get(p.player_id) ?? 0, blk: p.blocked_shots, hit: p.hits, gv: p.giveaways, tk: p.takeaways, fo: p.faceoff_pct ?? -1 })}><td class="col-rank">${i + 1}</td>${
-      playerCell(p, `${nationalityFlag(p.nationality)} · <span class="pos-tag">${esc(p.position)}</span>`, countryMark(p.nationality, country))}${cells([p.goals, p.assists])}${strong(p.points)}${
+    `<tr${own(p.nationality, country)} ${data({ rank: i + 1, name: p.name, g: p.goals, a: p.assists, pts: p.points, pm: p.plus_minus, sog: p.shots, pim: p.pim, toi: seconds(p.toi), ixg: ixg.get(p.player_id) ?? 0, blk: p.blocked_shots, hit: p.hits, gv: p.giveaways, tk: p.takeaways, fo: p.faceoff_pct ?? -1 })}><td class="col-rank">${i + 1}</td>${
+      playerCell(p, `${nationalityFlag(p.nationality)} · <span class="pos-tag">${esc(p.position)}</span>`)}${cells([p.goals, p.assists])}${strong(p.points)}${
       cells([signed(p.plus_minus), p.shots, p.pim, esc(p.toi), ...(withX ? [(ixg.get(p.player_id) ?? 0).toFixed(2)] : []), p.blocked_shots, p.hits, p.giveaways, p.takeaways, p.faceoff_pct === null ? "–" : `${(p.faceoff_pct * 100).toFixed(0)} %`])}</tr>`).join("");
   const goalieRows = goalies.map((g, i) => {
     const v = gsax.get(g.player_id);
-    return `<tr ${data({ rank: i + 1, name: g.name, sa: g.shots_against, sv: g.saves, ga: g.shots_against - g.saves, svp: g.save_pct, gsax: v ?? 0, toi: seconds(g.toi) })}><td class="col-rank">${i + 1}</td>${
-      playerCell(g, nationalityFlag(g.nationality), countryMark(g.nationality, country))}${cells([g.shots_against, g.saves, g.shots_against - g.saves])}${strong(g.shots_against ? g.save_pct.toFixed(3) : "–")}${
+    return `<tr${own(g.nationality, country)} ${data({ rank: i + 1, name: g.name, sa: g.shots_against, sv: g.saves, ga: g.shots_against - g.saves, svp: g.save_pct, gsax: v ?? 0, toi: seconds(g.toi) })}><td class="col-rank">${i + 1}</td>${
+      playerCell(g, nationalityFlag(g.nationality))}${cells([g.shots_against, g.saves, g.shots_against - g.saves])}${strong(g.shots_against ? g.save_pct.toFixed(3) : "–")}${
       cells([...(gsax.size ? [v === undefined ? "–" : signed(v, 2)] : []), esc(g.toi)])}</tr>`;
   }).join("");
   const player: Head = [t.game.player, "name"];
