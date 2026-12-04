@@ -1,0 +1,15 @@
+name = "xhockey-app"
+pages_build_output_dir = "public"
+compatibility_date = "2026-10-02"
+
+# Real ids are not committed; deploy fills them in. Local dev only needs them to differ.
+# MH = the Morning Hockey database (also holds the user tables), XH = the xHockey analytics database.
+[[d1_databases]]
+binding = "MH"
+database_name = "morning_hockey_db"
+database_id = "MH_DATABASE_ID"
+
+[[d1_databases]]
+binding = "XH"
+database_name = "xhockey"
+database_id = "XH_DATABASE_ID"

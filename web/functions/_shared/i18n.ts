@@ -1,0 +1,73 @@
+// One dictionary per language. `fi` is typed against `en`, so a missing key fails the typecheck.
+const en = {
+  nav: { scores: "Scores", games: "Games", standings: "Standings", stats: "Stats", teams: "Teams", forecasts: "Forecasts" },
+  settings: "Settings",
+  menu: "Menu",
+  language: "Language",
+  theme: "Theme",
+  themeSystem: "System",
+  themeLight: "Light",
+  themeDark: "Dark",
+  account: "Account",
+  signIn: "Sign in",
+  signInGoogle: "Sign in with Google",
+  signOut: "Sign out",
+  signedInAs: "Signed in as",
+  signInUnavailable: "Sign-in is not set up yet.",
+  signInFailed: "Sign-in failed.",
+  join: "Create your account",
+  username: "Username",
+  inviteCode: "Invite code",
+  continue: "Continue",
+  badInvite: "Wrong invite code.",
+  badUsername: "The username must be 2–30 characters.",
+  takenUsername: "That username is taken.",
+  comingSoon: "This section is not built yet. For now, use the current apps:",
+  notFound: "Page not found.",
+  privacy: "Privacy",
+  privacyText: [
+    "xHockey stores your Google account identifier (not your email address or name), the username you choose and your settings.",
+    "Cookies keep you signed in and remember your language and theme. There is no tracking or advertising.",
+    "To have your data deleted, contact the person who invited you.",
+  ],
+  disclaimer: "Non-commercial hobby project. Not affiliated with the NHL.",
+};
+
+export type Dict = typeof en;
+
+const fi: Dict = {
+  nav: { scores: "Tulokset", games: "Pelit", standings: "Sarjataulukko", stats: "Tilastot", teams: "Joukkueet", forecasts: "Ennusteet" },
+  settings: "Asetukset",
+  menu: "Valikko",
+  language: "Kieli",
+  theme: "Teema",
+  themeSystem: "Järjestelmä",
+  themeLight: "Vaalea",
+  themeDark: "Tumma",
+  account: "Tili",
+  signIn: "Kirjaudu",
+  signInGoogle: "Kirjaudu Googlella",
+  signOut: "Kirjaudu ulos",
+  signedInAs: "Kirjautunut:",
+  signInUnavailable: "Kirjautumista ei ole vielä otettu käyttöön.",
+  signInFailed: "Kirjautuminen epäonnistui.",
+  join: "Luo tunnus",
+  username: "Käyttäjänimi",
+  inviteCode: "Kutsukoodi",
+  continue: "Jatka",
+  badInvite: "Väärä kutsukoodi.",
+  badUsername: "Käyttäjänimen pituus on 2–30 merkkiä.",
+  takenUsername: "Käyttäjänimi on varattu.",
+  comingSoon: "Tätä osiota ei ole vielä rakennettu. Käytä toistaiseksi nykyisiä sovelluksia:",
+  notFound: "Sivua ei löytynyt.",
+  privacy: "Tietosuoja",
+  privacyText: [
+    "xHockey tallentaa Google-tilisi tunnisteen (ei sähköpostiosoitetta eikä nimeä), valitsemasi käyttäjänimen ja asetuksesi.",
+    "Evästeet pitävät sinut kirjautuneena ja muistavat kielen ja teeman. Seurantaa tai mainoksia ei ole.",
+    "Jos haluat tietosi poistettavaksi, ota yhteyttä kutsujaasi.",
+  ],
+  disclaimer: "Ei-kaupallinen harrasteprojekti. Ei yhteyttä NHL:ään.",
+};
+
+export const dicts = { en, fi };
+export type Lang = keyof typeof dicts;

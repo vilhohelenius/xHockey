@@ -1,0 +1,24 @@
+// Section placeholders until each one is built, plus privacy. Everything else falls through to static files.
+import type { Env } from "./_shared/auth.ts";
+import { dictFor, render, SECTIONS } from "./_shared/layout.ts";
+
+const OLD_APPS = `<ul class="links"><li><a href="https://morning-hockey.pages.dev">Morning Hockey</a></li><li><a href="https://xhockey.pages.dev">xHockey Classic</a></li></ul>`;
+
+export const onRequestGet: PagesFunction<Env> = async (context) => {
+  const path = new URL(context.request.url).pathname;
+  const t = dictFor(context.request);
+  const section = SECTIONS.find(([, href]) => href === path);
+  if (section) {
+    const title = t.nav[section[0]];
+    return render(context.request, { path, title, content: `<h1>${title}</h1><section class="card"><p>${t.comingSoon}</p>${OLD_APPS}</section>` });
+  }
+  if (path === "/privacy") {
+    return render(context.request, {
+      path, title: t.privacy,
+      content: `<h1>${t.privacy}</h1><section class="card">${t.privacyText.map((p) => `<p>${p}</p>`).join("")}</section>`,
+    });
+  }
+  const asset = await context.next();
+  if (asset.status !== 404) return asset;
+  return render(context.request, { path, title: t.notFound, status: 404, content: `<h1>${t.notFound}</h1>` });
+};
