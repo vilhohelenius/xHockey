@@ -199,3 +199,13 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 .form-otl { background: #8a8f98; }
 .stat-row.ranks { margin: -8px 0 12px; }
 .stat-row.ranks span:first-child { text-align: left; } .stat-row.ranks span:last-child { text-align: right; }
+
+/* Schedule */
+.schedule { max-width: 640px; margin: 12px auto 0; }
+.schedule ul { list-style: none; margin: 0; padding: 0; }
+.schedule li + li { border-top: 1px solid var(--border); }
+.schedule a { display: grid; grid-template-columns: 56px 1fr 48px; align-items: center; gap: 8px; padding: 10px 2px; color: inherit; text-decoration: none; }
+.schedule .when { color: var(--muted); font-variant-numeric: tabular-nums; }
+.schedule .matchup { display: flex; align-items: center; gap: 8px; }
+.schedule img { width: 28px; height: 28px; }
+.schedule .res { text-align: right; font-variant-numeric: tabular-nums; }
