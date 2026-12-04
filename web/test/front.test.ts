@@ -5,6 +5,7 @@ import { strengthOf } from "../functions/_shared/gameCharts.ts";
 import { watchPlayers } from "../functions/_shared/preview.ts";
 import { dayOffset } from "../functions/_shared/schedule.ts";
 import { venueRows } from "../functions/_shared/standings.ts";
+import { englishDigest } from "../functions/_shared/digest.ts";
 import { periodName, reasonLabel, statLabel } from "../functions/_shared/gamePage.ts";
 import { PENALTY_REASONS_FI } from "../functions/_shared/mh/boxscore.ts";
 import { latestRound, selectDayGames } from "../functions/_shared/mh/dayGames.ts";
@@ -54,4 +55,8 @@ test("home table counts only home games, OT loss gets a point", () => {
   ];
   const [a] = venueRows(rows, games, "home");
   assert.deepEqual([a.games_played, a.points, a.ot_losses, a.goal_differential], [1, 1, 1, -1]);
+});
+
+test("english digest sentences", () => {
+  assert.equal(englishDigest([{ nickname: "Panthers", goalsFor: 4, goalsAgainst: 2, finalType: "REG" }], [{ lastName: "Barkov", goals: 1, assists: 2 }], []), "Panthers won 4–2. Barkov had 1 goal and 2 assists.");
 });

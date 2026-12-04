@@ -3,3 +3,60 @@
 CREATE TABLE IF NOT EXISTS users (username TEXT PRIMARY KEY, password_hash TEXT, created_at TEXT NOT NULL, google_sub TEXT);
 CREATE TABLE IF NOT EXISTS sessions (id_hash TEXT PRIMARY KEY, username TEXT, google_sub TEXT NOT NULL, expires_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS user_prefs (username TEXT PRIMARY KEY, lang TEXT NOT NULL, theme TEXT NOT NULL, updated_at TEXT NOT NULL);
+
+-- Read/written by favorites; owned by Morning Hockey (listed for local development).
+CREATE TABLE IF NOT EXISTS team_roster_skaters (
+    player_id INTEGER PRIMARY KEY,
+    team_abbrev TEXT NOT NULL,
+    name TEXT NOT NULL,
+    position TEXT NOT NULL,
+    sweater_number INTEGER NOT NULL,
+    headshot TEXT NOT NULL,
+    games_played INTEGER NOT NULL,
+    goals INTEGER NOT NULL,
+    assists INTEGER NOT NULL,
+    points INTEGER NOT NULL,
+    plus_minus INTEGER NOT NULL,
+    avg_toi_seconds REAL NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS team_roster_goalies (
+    player_id INTEGER PRIMARY KEY,
+    team_abbrev TEXT NOT NULL,
+    name TEXT NOT NULL,
+    sweater_number INTEGER NOT NULL,
+    headshot TEXT NOT NULL,
+    games_played INTEGER NOT NULL,
+    wins INTEGER NOT NULL,
+    losses INTEGER NOT NULL,
+    ot_losses INTEGER NOT NULL,
+    goals_against_average REAL NOT NULL,
+    save_pct REAL NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS team_season_stats (
+    team_abbrev TEXT PRIMARY KEY,
+    games_played INTEGER NOT NULL,
+    goals_for INTEGER NOT NULL,
+    goals_against INTEGER NOT NULL,
+    power_play_pct REAL NOT NULL,
+    penalty_kill_pct REAL NOT NULL,
+    faceoff_pct REAL NOT NULL,
+    shots_for_per_game REAL NOT NULL,
+    shots_against_per_game REAL NOT NULL,
+    shutouts INTEGER NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS favorite_teams (
+    email TEXT NOT NULL,
+    team_abbrev TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (email, team_abbrev)
+);
+CREATE TABLE IF NOT EXISTS favorite_players (
+    email TEXT NOT NULL,
+    player_id INTEGER NOT NULL,
+    is_goalie INTEGER NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (email, player_id)
+);

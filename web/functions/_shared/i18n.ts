@@ -26,7 +26,7 @@ const en = {
   notFound: "Page not found.",
   privacy: "Privacy",
   privacyText: [
-    "xHockey stores your Google account identifier (not your email address or name), the username you choose and your settings.",
+    "xHockey stores your Google account identifier (not your email address or name), the username you choose, your settings and your favorite teams and players.",
     "Cookies keep you signed in and remember your language and theme. There is no tracking or advertising.",
     "To have your data deleted, contact the person who invited you.",
   ],
@@ -59,6 +59,15 @@ const en = {
     gsNote: "Luszczyszyn's single-game Game Score. Scoring: goals and assists. Shooting: shots and blocks. On-ice: 5v5 shot attempts and goals for and against. Discipline: penalties drawn and taken. Blue is positive, orange negative.",
   },
   noGames: "No games on this day.",
+  favorites: {
+    title: "Favorites", signIn: "Sign in to follow your teams and players.", manage: "Edit favorites",
+    teams: "Teams", players: "Players", goalies: "Goalies", search: "Player name", find: "Search", add: "Add", remove: "Remove",
+    noMatch: "No players found.", empty: "No favorites yet. Pick teams and players below.", lastNight: "Last night", next: "Next up",
+    limit: (n: number) => `You can follow at most ${n} players. Remove one first.`,
+    teamColumns: ["Team", "GP", "W-L-OTL", "PTS", "Last 5", "GF–GA", "Next"],
+    skaterColumns: ["Player", "GP", "G", "A", "PTS", "+/-", "Last 5", ""],
+    goalieColumns: ["Goalie", "GP", "W", "SV%", "GAA", "SV% L5", ""],
+  },
   standings: {
     views: { wildcard: "Wild Card", division: "Division", conference: "Conference", league: "League", form: "Form" },
     venues: { all: "All", home: "Home", away: "Away" },
@@ -100,7 +109,7 @@ const fi: Dict = {
   notFound: "Sivua ei löytynyt.",
   privacy: "Tietosuoja",
   privacyText: [
-    "xHockey tallentaa Google-tilisi tunnisteen (ei sähköpostiosoitetta eikä nimeä), valitsemasi käyttäjänimen ja asetuksesi.",
+    "xHockey tallentaa Google-tilisi tunnisteen (ei sähköpostiosoitetta eikä nimeä), valitsemasi käyttäjänimen, asetuksesi sekä suosikkijoukkueesi ja -pelaajasi.",
     "Evästeet pitävät sinut kirjautuneena ja muistavat kielen ja teeman. Seurantaa tai mainoksia ei ole.",
     "Jos haluat tietosi poistettavaksi, ota yhteyttä kutsujaasi.",
   ],
@@ -133,6 +142,15 @@ const fi: Dict = {
     gsNote: "Luszczyszynin Game Score, yhden pelin arvosana. Pisteet: maalit ja syötöt. Lauk.: laukaukset ja blokit. Kentällä: 5v5-laukaisuyritykset ja -maalit puolesta ja vastaan. Kuri: ansaitut ja otetut jäähyt. Sininen on plussaa, oranssi miinusta.",
   },
   noGames: "Ei otteluita tänä päivänä.",
+  favorites: {
+    title: "Suosikit", signIn: "Kirjaudu sisään seurataksesi joukkueita ja pelaajia.", manage: "Muokkaa suosikkeja",
+    teams: "Joukkueet", players: "Pelaajat", goalies: "Maalivahdit", search: "Pelaajan nimi", find: "Hae", add: "Lisää", remove: "Poista",
+    noMatch: "Pelaajia ei löytynyt.", empty: "Ei vielä suosikkeja. Valitse joukkueet ja pelaajat alta.", lastNight: "Viime yö", next: "Seuraavaksi",
+    limit: (n: number) => `Voit seurata enintään ${n} pelaajaa. Poista ensin yksi.`,
+    teamColumns: ["Joukkue", "O", "V-H-JH", "P", "Viim. 5", "TM–PM", "Seuraava"],
+    skaterColumns: ["Pelaaja", "O", "M", "S", "P", "+/-", "Viim. 5", ""],
+    goalieColumns: ["Maalivahti", "O", "V", "T%", "PMKA", "T% viim. 5", ""],
+  },
   standings: {
     views: { wildcard: "Wild Card", division: "Divisioona", conference: "Konferenssi", league: "Liiga", form: "Kunto" },
     venues: { all: "Kaikki", home: "Koti", away: "Vieras" },
