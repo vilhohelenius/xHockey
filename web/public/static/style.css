@@ -153,3 +153,33 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 .players.wide-table th:first-child, .players.wide-table td:first-child { position: sticky; left: 0; max-width: none; min-width: 150px; background: var(--card-bg); }
 .wide-table .player span { white-space: nowrap; }
 #players { max-width: 900px; margin: 0 auto; }
+
+/* Game page charts */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.chips button { border: 1px solid var(--border); background: none; color: inherit; border-radius: 99px; padding: 6px 12px; font: inherit; font-size: .85rem; cursor: pointer; }
+.chips button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.shotmap select { max-width: 100%; margin-bottom: 8px; padding: 6px 10px; border: 1px solid var(--border); border-radius: 99px; background: var(--card-bg); color: inherit; font: inherit; font-size: .85rem; }
+.rink, .xg-flow { display: block; width: 100%; height: auto; }
+.rink-board { fill: #f4f7fb; stroke: #8a929e; } /* ice stays light in dark mode too */
+.rink-line { fill: none; stroke: #9aa3af; stroke-width: .6; }
+.rink-red { fill: none; stroke: #c0392b; stroke-width: .7; }
+.rink-blue { fill: none; stroke: #2e6fd6; stroke-width: 1.2; }
+.shot { opacity: .75; stroke: rgba(0, 0, 0, .4); stroke-width: .4; }
+.shot-m { opacity: .35; }
+.shot-g { fill: #F5C84C; stroke: #111; stroke-width: .8; opacity: 1; }
+.flow-totals { display: flex; justify-content: space-between; margin-bottom: 12px; }
+.flow-totals span { padding-bottom: 4px; border-bottom: 3px solid; }
+.flow-totals strong { margin-left: 6px; font-size: 1.4rem; }
+.flow-grid { fill: none; stroke: var(--border); }
+.flow-periods { display: flex; text-align: center; font-size: .7rem; color: var(--muted); }
+.note { margin: 8px 0 0; color: var(--muted); font-size: .8rem; }
+.xgshare-plot { position: relative; height: 340px; margin: 24px 18px 18px 52px; border-left: 1px solid var(--border);
+  background: linear-gradient(var(--border), var(--border)) center / 1px 100% no-repeat, linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat; }
+.xgshare-plot[hidden] { display: none; }
+.xgshare-plot .y { position: absolute; right: calc(100% + 18px); transform: translateY(-50%); font-size: .7rem; color: var(--muted); }
+.xgshare-dot { position: absolute; width: 30px; height: 30px; padding: 0; transform: translate(-50%, -50%); border: 2px solid; border-radius: 50%; overflow: hidden; background: var(--card-bg); cursor: pointer; }
+.xgshare-dot:focus { z-index: 1; transform: translate(-50%, -50%) scale(1.4); }
+.xgshare-dot img { display: block; width: 100%; height: 100%; }
+.xgshare-teams { display: flex; justify-content: space-around; margin: 0 18px 0 52px; font-weight: 700; }
+#players h3 { margin: 18px 0 0; font-family: var(--font-display); }
+.wide-table th { white-space: nowrap; }
