@@ -8,20 +8,19 @@ import type { GameRow, StandingsRow, TeamRosterSkaterRow } from "./mh/types.ts";
 
 const MH = "https://morning-hockey.pages.dev";
 
-function hero(abbrev: string): string {
-  const dots = "radial-gradient(circle, rgba(0,0,0,0.28) 1.6px, transparent 2.2px)";
-  return `background-color:${TEAM_COLORS[abbrev] ?? "#444444"};background-image:${dots},${dots},linear-gradient(rgba(0,0,0,0.38),rgba(0,0,0,0.38));background-size:10px 10px,10px 10px,auto;background-position:0 0,5px 5px,0 0;background-repeat:repeat,repeat,no-repeat`;
-}
+// Logo for each theme (static/xh.css shows one of them).
+const logo = (src: string, cls: string) =>
+  img(src, `${cls} sc-logo-light`) + img(src.replace("_light.svg", "_dark.svg"), `${cls} sc-logo-dark`);
 
 export function favoriteCard(team: StandingsRow, recent: GameRow | null, next: GameRow | null, top: TeamRosterSkaterRow | null, lang: Lang, t: Dict): string {
   const line = (game: GameRow, played: boolean) => {
     const home = game.home_abbrev === team.abbrev;
     const opponent = home ? game.away_abbrev : game.home_abbrev;
     const mine = home ? game.home_score : game.away_score, theirs = home ? game.away_score : game.home_score;
-    return `<div class="fav-team-card-game"><span>${esc(shortDate(game.date, lang))}</span><span>${home ? "vs" : "@"}</span>${img(home ? game.away_logo : game.home_logo, "fav-team-card-game-logo")}${played ? "" : `<span>${esc(opponent)}</span>`}<span class="fav-row-meta">${played ? `${mine}–${theirs} ${mine > theirs ? "W" : "L"}` : timeLabel(game.start_time_utc, lang)}</span></div>`;
+    return `<div class="fav-team-card-game"><span>${esc(shortDate(game.date, lang))}</span><span>${home ? "vs" : "@"}</span>${logo(home ? game.away_logo : game.home_logo, "fav-team-card-game-logo")}${played ? "" : `<span>${esc(opponent)}</span>`}<span class="fav-row-meta">${played ? `${mine}–${theirs} ${mine > theirs ? "W" : "L"}` : timeLabel(game.start_time_utc, lang)}</span></div>`;
   };
-  return `<a class="fav-team-card hero-tinted" href="${MH}/joukkueet/${esc(team.abbrev.toLowerCase())}" style="${hero(team.abbrev)}">
-<div class="fav-team-card-top">${img(team.logo, "fav-team-card-logo")}<div><span class="fav-team-card-name">${esc(team.name)}</span><span class="fav-row-meta">${esc(t.favorites.place(team.division, team.division_rank))}</span></div></div>
+  return `<a class="fav-team-card team-tint" href="${MH}/joukkueet/${esc(team.abbrev.toLowerCase())}" style="--team:${TEAM_COLORS[team.abbrev] ?? "#444444"}">
+<div class="fav-team-card-top">${logo(team.logo, "fav-team-card-logo")}<div><span class="fav-team-card-name">${esc(team.name)}</span><span class="fav-row-meta">${esc(t.favorites.place(team.division, team.division_rank))}</span></div></div>
 <div class="fav-team-card-schedule">${recent ? line(recent, true) : ""}${next ? line(next, false) : ""}</div>
 ${top ? `<div class="fav-team-card-scorer">${img(top.headshot, "fav-team-card-photo")}<div class="fav-team-card-scorer-info"><span>${nationalityFlag(top.nationality)} ${esc(top.name)}</span><span class="fav-row-meta">${top.points} p (${top.goals}+${top.assists})</span></div></div>` : ""}</a>`;
 }

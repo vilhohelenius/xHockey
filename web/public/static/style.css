@@ -37,6 +37,7 @@ h2 { font-size: 1.4rem; }
 .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .drumbar { display: none; }
 #sidebar { position: fixed; inset: 0 auto 0 0; width: 260px; max-width: 80vw; height: 100%; max-height: 100%; margin: 0; padding: 12px; overflow-y: auto; overflow-x: hidden; border-width: 0 1px 0 0; border-radius: 0; }
+#sidebar:focus { outline: none; }
 #sidebar::backdrop { background: rgba(0,0,0,.45); }
 .side-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
 #sidebar nav { display: flex; flex-direction: column; gap: 4px; }
@@ -306,7 +307,7 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 
 /* Game page and player card */
 .mh#game { padding: 0 0 32px; }
-.mh .jersey-card .game-card-youtube { color: #f5c84c; }
+.mh .jersey-card .game-card-youtube, .mh#game .jersey-card .game-card-youtube { color: #f5c84c; }
 .mh section.game-card:not(.jersey-card) { color: var(--text); }
 .mh#game .shotmap-player { max-width: 100%; }
 .mh#game a.team { color: inherit; text-decoration: none; }
@@ -326,7 +327,16 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 /* Favorite team cards: Morning Hockey's, in a wider grid. */
 .mh.favs { display: block; width: 100%; max-width: none; margin: 0; padding: 0; }
 @media (min-width: 860px) { .mh.favs .fav-team-grid { grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); } }
-.mh.favs .fav-team-card { color: #fff; }
+.mh.favs .fav-team-grid { grid-auto-rows: 1fr; }
+.mh.favs .fav-team-card { color: var(--text); border: 1px solid var(--border); border-top: 5px solid var(--team); background: linear-gradient(160deg, color-mix(in srgb, var(--team) 16%, var(--card-bg)), var(--card-bg) 65%); }
+.mh.favs .fav-team-card-name { text-shadow: none; }
+.mh.favs .fav-team-card-logo { filter: none; }
+.mh.favs .fav-team-card-schedule { margin: 0; padding: 0; background: none; }
+.mh.favs .fav-team-card-game, .mh.favs .fav-team-card-game .fav-row-meta { color: var(--text); }
+.mh.favs .fav-team-card-scorer { border-top-color: var(--border); gap: 6px; }
+.mh.favs .fav-team-card-photo { width: 26px; height: 26px; border-color: var(--team); }
+/* The scorer's name wraps instead of being cut. */
+.mh.favs .fav-team-card-scorer-info { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
 .mh .stats-table tbody tr.country-row { background: color-mix(in srgb, var(--flag-color, #003580) 16%, transparent); }
 @media (max-width: 600px) {
   .mh#game .stats-table { font-size: .72rem; }
@@ -343,3 +353,13 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 .mh .stats-table.no-rank :is(th, td):nth-child(2) { text-align: right; white-space: nowrap; min-width: 0; }
 .mh .game-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .mh .game-head span { color: var(--muted); font: 600 1.15rem var(--font-display); text-transform: uppercase; }
+
+/* Game Score: short headings and no headshots on phones, so the whole table fits; the name stays put if it does not. */
+.mh .gs-table .short { display: none; }
+.mh .gs-table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); }
+.mh .gs-table tr.country-row td:first-child { background: color-mix(in srgb, var(--flag-color, #003580) 16%, var(--bg)); }
+@media (max-width: 599px) {
+  .mh .gs-table .long, .mh .gs-table .player-cell > img { display: none; }
+  .mh .gs-table .short { display: inline; }
+  .mh#game .gs-table :is(th, td) { padding-inline: 2px; letter-spacing: 0; }
+}
