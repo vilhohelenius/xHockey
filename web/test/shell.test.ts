@@ -7,8 +7,8 @@ const request = (cookie: string) => new Request("https://x.test/", { headers: { 
 
 test("English by default, Finnish from the cookie, junk ignored", async () => {
   const page = { path: "/", title: "t", content: "" };
-  assert.match(await render(request(""), page).text(), /<html lang="en">[\s\S]*Standings/);
-  assert.match(await render(request("lang=fi; theme=dark"), page).text(), /<html lang="fi" data-theme="dark">[\s\S]*Sarjataulukko/);
+  assert.match(await render(request(""), page).text(), /<html lang="en"[^>]*>[\s\S]*Standings/);
+  assert.match(await render(request("lang=fi; theme=dark"), page).text(), /<html lang="fi" data-theme="dark"[^>]*>[\s\S]*Sarjataulukko/);
   assert.deepEqual(toPrefs('"><script>', "neon"), { lang: "en", theme: "system" });
 });
 

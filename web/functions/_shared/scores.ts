@@ -1,4 +1,5 @@
 // Rendering for the front page: game cards (also in spoiler mode), country players, next game day.
+import type { Country } from "./country.ts";
 import { timeLabel } from "./dates.ts";
 import type { Dict, Lang } from "./i18n.ts";
 import { escapeHtml as esc } from "./layout.ts";
@@ -7,8 +8,6 @@ import { isGameLive, isStartingSoon } from "./mh/dayGames.ts";
 import { jerseyColors } from "./mh/teamColors.ts";
 import type { GameRow } from "./mh/types.ts";
 
-// ponytail: fixed to Finland until the country setting lands (phase 2, step 5).
-export const COUNTRY = "FIN";
 const OLD = "https://morning-hockey.pages.dev";
 
 export interface GameData {
@@ -28,7 +27,7 @@ export function liveLabel(live: LiveStatus | null, t: Dict["scores"]): string {
 const signed = (n: number, digits = 0): string => `${n > 0 ? "+" : ""}${n.toFixed(digits)}`;
 const played = (toi: string): boolean => !["", "00:00", "0:00"].includes(toi);
 
-export function countryPlayers({ game, box }: GameData) {
+export function countryPlayers({ game, box }: GameData, country: Country) {
   const sides = box
     ? [
         { team: game.away_abbrev, skaters: box.awaySkaters, goalies: box.awayGoalies },
@@ -36,17 +35,17 @@ export function countryPlayers({ game, box }: GameData) {
       ]
     : [];
   return {
-    skaters: sides.flatMap((s) => s.skaters.filter((p) => p.nationality === COUNTRY && played(p.toi)).map((p) => ({ ...p, team: s.team }))),
-    goalies: sides.flatMap((s) => s.goalies.filter((p) => p.nationality === COUNTRY && played(p.toi)).map((p) => ({ ...p, team: s.team }))),
+    skaters: sides.flatMap((s) => s.skaters.filter((p) => p.nationality === country && played(p.toi)).map((p) => ({ ...p, team: s.team }))),
+    goalies: sides.flatMap((s) => s.goalies.filter((p) => p.nationality === country && played(p.toi)).map((p) => ({ ...p, team: s.team }))),
   };
 }
 
-export function gameCard(data: GameData, lang: Lang, t: Dict, spoiler = false): string {
+export function gameCard(data: GameData, lang: Lang, t: Dict, country: Country, spoiler = false): string {
   const { game, box, gsax } = data;
   const s = t.scores;
   const live = !game.is_finished && isGameLive(game);
   const started = !!game.is_finished || live;
-  const { skaters, goalies } = countryPlayers(data);
+  const { skaters, goalies } = countryPlayers(data, country);
   const line = (name: string, team: string, value: string) =>
     `<p class="stat-line"><span class="flag-dot"></span><strong>${esc(name)}</strong><span class="team-tag">${esc(team)}</span><span class="value">${value}</span></p>`;
   const lines = [
@@ -83,10 +82,10 @@ ${data.youtube ? `<a class="card-line youtube" href="${esc(data.youtube)}" targe
   return `<a class="game-card" ${colors} href="/games/${game.game_id}">${row}${liveTag}${soon}${stats}</a>`;
 }
 
-export function countrySection(games: GameData[], t: Dict): string {
+export function countrySection(games: GameData[], t: Dict, country: Country, title: string): string {
   if (!games.length) return "";
   const s = t.scores;
-  const all = games.map((g) => ({ ...countryPlayers(g), game: g.game }));
+  const all = games.map((g) => ({ ...countryPlayers(g, country), game: g.game }));
   const skaters = all.flatMap((g) => g.skaters).sort((a, b) => b.points - a.points || b.goals - a.goals || a.name.localeCompare(b.name));
   const goalies = all.flatMap((g) => g.goalies).sort((a, b) => a.name.localeCompare(b.name));
   const name = (p: { player_id: number; name: string; headshot: string; team: string }) =>
@@ -96,7 +95,7 @@ export function countrySection(games: GameData[], t: Dict): string {
   const body =
     table([s.skater, "G", "A", "PTS", "TOI"], skaters.slice(0, 5).map((p) => `<tr>${name(p)}<td>${p.goals}</td><td>${p.assists}</td><td><b>${p.points}</b></td><td>${esc(p.toi)}</td></tr>`)) +
     table([s.goalie, "SV", "SV%", "TOI"], goalies.slice(0, 5).map((p) => `<tr>${name(p)}<td>${p.saves}/${p.shots_against}</td><td><b>${p.shots_against ? p.save_pct.toFixed(3) : "–"}</b></td><td>${esc(p.toi)}</td></tr>`));
-  return `<section class="panel"><h2 class="country-head">${s.countryNight}</h2>${body || `<p class="empty">${s.countryNone}</p>`}</section>`;
+  return `<section class="panel"><h2 class="country-head">${esc(title)}</h2>${body || `<p class="empty">${s.countryNone}</p>`}</section>`;
 }
 
 export function nextRoundSection(games: GameRow[], title: string, lang: Lang): string {

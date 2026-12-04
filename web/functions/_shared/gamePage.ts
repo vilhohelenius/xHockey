@@ -73,9 +73,9 @@ export function statBars(rows: TeamStatRow[], lang: Lang, colors: [string, strin
 
 const signed = (n: number, digits = 0) => `${n > 0 ? "+" : ""}${n.toFixed(digits)}`;
 
-export function playerTables(skaters: PlayerGameStat[], goalies: GoalieGameStat[], ixg: Map<number, number>, gsax: Map<number, number>, t: Dict): string {
+export function playerTables(skaters: PlayerGameStat[], goalies: GoalieGameStat[], ixg: Map<number, number>, gsax: Map<number, number>, t: Dict, country: string): string {
   const who = (p: { name: string; headshot: string; nationality: string; player_id: number }) =>
-    `<td><a class="player" href="https://morning-hockey.pages.dev/pelaajat/${p.player_id}"><img src="${esc(p.headshot)}" alt="" loading="lazy"><span>${esc(p.name)}${p.nationality === "FIN" ? ' <span class="flag-dot"></span>' : ""}</span></a></td>`;
+    `<td><a class="player" href="https://morning-hockey.pages.dev/pelaajat/${p.player_id}"><img src="${esc(p.headshot)}" alt="" loading="lazy"><span>${esc(p.name)}${p.nationality === country ? ' <span class="flag-dot"></span>' : ""}</span></a></td>`;
   const table = (head: string[], rows: string[]) =>
     `<div class="table-scroll"><table class="players wide-table"><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
   const cells = (values: (string | number)[]) => values.map((v) => `<td>${v}</td>`).join("");

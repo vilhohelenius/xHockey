@@ -15,6 +15,7 @@ import type { GameRow, TeamStatRow } from "../_shared/mh/types.ts";
 import { readPrefs } from "../_shared/prefs.ts";
 import type { GameScoreCounts } from "../_shared/mh/gameScore.ts";
 import { preview } from "../_shared/preview.ts";
+import { readCountry } from "../_shared/country.ts";
 import { gameCard } from "../_shared/scores.ts";
 import { highlightLinks } from "../_shared/youtube.ts";
 
@@ -75,15 +76,15 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
     const totals: [number, number] | null = xgRow.length ? [away!, home!] : null;
     const charts = (shots.length ? shotMap(shots, homeId, a, h, t) + xgFlow(shots, homeId, a, h, totals, t) : "") + (onice.size ? xgShare(a, h, onice, t) : "");
     body = `<div class="game-cols">
-<section class="panel"><h2>${t.game.timeline}</h2>${timeline(periods, game.away_abbrev, prefs.lang, t, PENALTY_REASONS_FI)}</section>
+<section class="panel"><h2>${t.game.timeline}</h2>${timeline(periods, game.away_abbrev, prefs.lang, t, PENALTY_REASONS_FI).replaceAll(readCountry(request) === "FIN" ? "\0" : ' <span class="flag-dot"></span>', "")}</section>
 <section class="panel"><h2>${t.game.teamStats}</h2><div class="stat-row heads"><b>${escapeHtml(game.away_abbrev)}</b><span></span><b>${escapeHtml(game.home_abbrev)}</b></div>${statBars([...box.teamStats, ...xgRow], prefs.lang, colors)}</section>
 </div>
-<section class="panel" id="players"><h2>${t.game.players}</h2>${teams}${playerTables(box[`${side}Skaters`], box[`${side}Goalies`], map(ixg), map(gsax), t)}${onIceTable(box[`${side}Skaters`], onice, t)}${gameScoreTable(box[`${side}Skaters`], counts, t)}</section>
+<section class="panel" id="players"><h2>${t.game.players}</h2>${teams}${playerTables(box[`${side}Skaters`], box[`${side}Goalies`], map(ixg), map(gsax), t, readCountry(request))}${onIceTable(box[`${side}Skaters`], onice, t)}${gameScoreTable(box[`${side}Skaters`], counts, t)}</section>
 ${charts && `<div class="game-cols">${charts}</div>`}<script src="/static/charts.js" defer></script>`;
   }
 
   // The front page card, without its link or country lines.
-  const card = gameCard({ game, box: box && { ...box, awaySkaters: [], homeSkaters: [], awayGoalies: [], homeGoalies: [] } }, prefs.lang, t)
+  const card = gameCard({ game, box: box && { ...box, awaySkaters: [], homeSkaters: [], awayGoalies: [], homeGoalies: [] } }, prefs.lang, t, readCountry(request))
     .replace(/^<a class="game-card"([^>]*?) href="[^"]*">/, '<div class="game-card"$1>').replace(/<\/a>$/, "</div>");
   const youtube = links.get(id);
   const live = game.is_finished ? "" : isGameLive(game) ? ' data-live="1"' : "";
