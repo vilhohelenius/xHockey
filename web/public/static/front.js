@@ -1,7 +1,34 @@
 (function () {
   var day = document.getElementById("day");
   if (day && day.dataset.live === "1") {
-    setInterval(function () { if (!document.hidden) location.reload(); }, 60000);
+    setInterval(function () { if (!document.hidden && !day.querySelector(".expand")) location.reload(); }, 60000);
+  }
+
+  // A click on a card opens the timeline and team stats under its row; a second click closes.
+  if (day && day.dataset.open) {
+    day.addEventListener("click", function (event) {
+      var card = event.target.closest("a.game-card");
+      if (!card || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      var old = day.querySelector(".expand"), same = old && old.dataset.href === card.getAttribute("href");
+      if (old) old.remove();
+      if (same) return;
+      fetch(card.href).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
+        var details = new DOMParser().parseFromString(html, "text/html").querySelector(".game-cols");
+        if (!details) return Promise.reject();
+        var box = document.createElement("div");
+        box.className = "expand";
+        box.dataset.href = card.getAttribute("href");
+        var link = document.createElement("a");
+        link.className = "btn";
+        link.href = card.href;
+        link.textContent = day.dataset.open;
+        box.append(link, details);
+        var last = [].filter.call(card.parentNode.querySelectorAll("a.game-card"), function (c) { return c.offsetTop === card.offsetTop; }).pop();
+        day.querySelectorAll(".expand").forEach(function (e) { e.remove(); });
+        last.after(box);
+      }).catch(function () { location.href = card.href; });
+    });
   }
 
   var root = document.getElementById("spoiler");

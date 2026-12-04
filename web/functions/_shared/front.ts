@@ -1,6 +1,6 @@
 // Front page: one day's games, country players of the latest round, next game day.
 // With the spoiler shield on, only the latest round is shown, scores hidden until marked seen.
-import type { Env } from "./auth.ts";
+import { getSession, type Env } from "./auth.ts";
 import { countryTitle, readCountry } from "./country.ts";
 import { addDays, dayLabel, helsinkiToday } from "./dates.ts";
 import { escapeHtml, render } from "./layout.ts";
@@ -95,6 +95,16 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const next = await db.prepare("SELECT date FROM games WHERE is_finished = 0 AND date > ? ORDER BY date LIMIT 1").bind(today).first<{ date: string }>();
   const nextGames = next ? (await db.prepare("SELECT * FROM games WHERE date = ? ORDER BY start_time_utc").bind(next.date).all<GameRow>()).results : [];
 
+  // Next game of each favorite team.
+  const user = (await getSession(request, env))?.username;
+  const favNext = user
+    ? (await db.prepare(
+        `SELECT g.* FROM favorite_teams f JOIN games g ON g.game_id =
+           (SELECT game_id FROM games WHERE is_finished = 0 AND date >= ? AND (away_abbrev = f.team_abbrev OR home_abbrev = f.team_abbrev) ORDER BY start_time_utc LIMIT 1)
+         WHERE f.username = ? GROUP BY g.game_id ORDER BY g.start_time_utc`,
+      ).bind(today, user).all<GameRow>()).results
+    : [];
+
   const live = day.data.filter((d) => offset === 0 && !d.game.is_finished && isGameLive(d.game));
   const rest = day.data.filter((d) => !live.includes(d));
   const list = (games: GameData[]) => (games.length ? `<div class="game-list">${games.map((d) => gameCard(d, prefs.lang, t, country)).join("")}</div>` : "");
@@ -103,13 +113,16 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const heading = offset === 0 ? s.today : offset === 1 ? s.tomorrow : offset === -1 ? s.yesterday : dayLabel(date, prefs.lang);
   const sub = Math.abs(offset) <= 1 ? `${dayLabel(date, prefs.lang)} · ${s.games(day.data.length)}` : s.games(day.data.length);
 
-  return page(`<div class="day-nav">${arrow(offset - 1, s.prevDay, "‹")}<h2>${escapeHtml(heading)}<small>${escapeHtml(sub)}</small></h2>${arrow(offset + 1, s.nextDay, "›")}</div>
-<div id="day" data-live="${day.data.some((d) => !d.game.is_finished && isGameLive(d.game)) ? 1 : 0}">
+  const strip = day.data.length ? `<div class="strip">${day.data.map((d) => gameCard({ game: d.game, box: null }, prefs.lang, t, country)).join("")}</div>` : "";
+
+  return render(request, { path: "/", title: t.nav.scores, prefs, content: `${strip}${word}<div class="day-nav">${arrow(offset - 1, s.prevDay, "‹")}<h2>${escapeHtml(heading)}<small>${escapeHtml(sub)}</small></h2>${arrow(offset + 1, s.nextDay, "›")}</div>
+<div id="day" data-open="${s.openGame}" data-live="${day.data.some((d) => !d.game.is_finished && isGameLive(d.game)) ? 1 : 0}">
 ${day.data.length ? "" : `<p class="empty">${s.none}</p>`}
 ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list(rest)}
 </div>
 <div class="below">
 ${nobodyYet && running.length ? `<section class="panel"><h2 class="country-head">${escapeHtml(title)}</h2><p class="empty">${s.countryPlaying} ${escapeHtml(running.flatMap((d) => [...(d.box?.awaySkaters ?? []), ...(d.box?.homeSkaters ?? [])]).filter((p) => p.nationality === country).map((p) => p.name).join(", ") || "–")}</p></section>` : countrySection(round.data, t, country, title)}
 ${nextRoundSection(nextGames, s.nextRound, prefs.lang)}
-</div>${missingBoxRetryScript(day.missing + round.missing)}`);
+${nextRoundSection(favNext, t.favorites.title, prefs.lang, true)}
+</div>${missingBoxRetryScript(day.missing + round.missing)}${script}` });
 };
