@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dicts } from "../functions/_shared/i18n.ts";
+import { periodName, reasonLabel, statLabel } from "../functions/_shared/gamePage.ts";
+import { PENALTY_REASONS_FI } from "../functions/_shared/mh/boxscore.ts";
 import { latestRound, selectDayGames } from "../functions/_shared/mh/dayGames.ts";
 import type { GameRow } from "../functions/_shared/mh/types.ts";
 import { gameCard } from "../functions/_shared/scores.ts";
@@ -19,4 +21,10 @@ test("a running game is carried over to today, and rounds split on a 6 h gap", (
   const running = game(2, "2026-12-02T23:00:00Z", { is_finished: 0, game_state: "LIVE" });
   assert.equal(selectDayGames([running], "2026-12-03", true, now).length, 1);
   assert.deepEqual(latestRound([game(1, "2026-12-02T15:00:00Z"), running], now).map((g) => g.game_id), [2]);
+});
+
+test("cached Finnish labels are translated for English", () => {
+  assert.equal(reasonLabel("Korkea maila", "en", PENALTY_REASONS_FI), "High sticking");
+  assert.equal(periodName("2. erä", dicts.en), "Period 2");
+  assert.equal(statLabel("Maalit", "en"), "Goals");
 });

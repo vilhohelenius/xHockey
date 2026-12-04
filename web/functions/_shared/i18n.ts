@@ -44,6 +44,12 @@ const en = {
     exitSpoiler: "Show the normal front page", exitConfirm: "Results may show elsewhere on the site. Leave anyway?",
     stay: "Stay", leave: "Leave", noRound: "No finished games in the latest round yet.",
   },
+  game: {
+    back: "Back to scores", highlights: "Highlights (YouTube)", final: "Final", notPlayed: "This game has not been played yet.",
+    preview: "Preview in Morning Hockey", unavailable: "Game details are not available right now. Try again later.",
+    timeline: "Timeline", noEvents: "No events.", teamStats: "Team stats", players: "Player stats", player: "Player",
+    overtime: "Overtime", shootout: "Shootout", saved: "Saved", missed: "Missed", goalieChange: "Goalie change", team: "Team",
+  },
   disclaimer: "Non-commercial hobby project. Not affiliated with the NHL.",
 };
 
@@ -93,6 +99,12 @@ const fi: Dict = {
     markLive: "Merkitse nähdyksi, jos haluat nähdä tilanteen", checkAll: "Valitse kaikki", highlights: "Highlightit (YouTube)",
     exitSpoiler: "Näytä tavallinen etusivu", exitConfirm: "Tulokset saattavat näkyä muualla sivustolla. Poistutaanko silti?",
     stay: "Pysy", leave: "Poistu", noRound: "Viimeisimmältä kierrokselta ei ole vielä valmiita otteluita.",
+  },
+  game: {
+    back: "Takaisin tuloksiin", highlights: "Highlightit (YouTube)", final: "Lopputulos", notPlayed: "Ottelua ei ole vielä pelattu.",
+    preview: "Ennakko Morning Hockeyssa", unavailable: "Ottelun tarkkoja tietoja ei juuri nyt saatu. Yritä myöhemmin uudelleen.",
+    timeline: "Ottelun kulku", noEvents: "Ei tapahtumia.", teamStats: "Ottelun tilastot", players: "Pelaajatilastot", player: "Pelaaja",
+    overtime: "Jatkoaika", shootout: "Voittolaukaukset", saved: "Torjuttu", missed: "Ohi", goalieChange: "Maalivahdinvaihto", team: "Joukkue",
   },
   disclaimer: "Ei-kaupallinen harrasteprojekti. Ei yhteyttä NHL:ään.",
 };

@@ -128,3 +128,28 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 .next-game { position: relative; overflow: hidden; display: grid; justify-items: center; gap: 4px; padding: 10px 10px 14px; text-decoration: none; border: 1px solid var(--border); border-radius: 10px; }
 .next-game::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: linear-gradient(90deg, var(--ca) 50%, var(--ch) 50%); }
 .next-game img { width: 32px; height: 32px; vertical-align: middle; }
+
+/* Game page */
+.game-head { max-width: 520px; margin: 0 auto 16px; }
+.game-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); align-items: start; gap: 16px; margin-bottom: 16px; }
+.band { display: flex; justify-content: space-between; margin: 12px 0 4px; padding: 6px 10px; font: 600 1rem var(--font-display); background: var(--bg); border-radius: 6px; }
+.events { list-style: none; margin: 0; padding: 0; }
+.ev { display: flex; align-items: center; gap: 8px; padding: 6px 4px; }
+.ev.home { flex-direction: row-reverse; text-align: right; }
+.ev-time { flex: none; width: 42px; color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.ev-mark { flex: none; min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+.ev-who { display: flex; flex-direction: column; min-width: 0; }
+.ev-who small { color: var(--muted); }
+.ev-who em { color: var(--accent); font-style: normal; font-size: .8rem; }
+.pim { display: inline-block; min-width: 22px; border: 1px solid var(--border); border-radius: 4px; font-size: .8rem; }
+.miss { color: #e03e3e; }
+.stat { margin-bottom: 12px; }
+.stat-row { display: grid; grid-template-columns: 96px 1fr 96px; white-space: nowrap; text-align: center; font-variant-numeric: tabular-nums; }
+.stat-row b:first-child { text-align: left; }
+.stat-row b:last-child { text-align: right; }
+.stat-row.heads { margin-bottom: 8px; font-family: var(--font-display); font-size: 1.2rem; }
+.bar { display: flex; gap: 2px; height: 6px; margin-top: 4px; border-radius: 3px; overflow: hidden; }
+.table-scroll { overflow-x: auto; margin-top: 12px; }
+.players.wide-table th:first-child, .players.wide-table td:first-child { position: sticky; left: 0; max-width: none; min-width: 150px; background: var(--card-bg); }
+.wide-table .player span { white-space: nowrap; }
+#players { max-width: 900px; margin: 0 auto; }
