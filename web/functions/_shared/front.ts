@@ -53,7 +53,7 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const country = readCountry(request);
   const title = countryTitle(country, prefs.lang);
   const word = `<h1 class="word" aria-label="xHockey"><span>x</span>HOCKEY</h1>`;
-  const script = `<script src="/static/front.js" defer></script>`;
+  const script = `<link rel="stylesheet" href="/static/mh.css"><script src="/static/front.js" defer></script>`;
   const page = (content: string) => render(request, { path: "/", title: t.nav.scores, content: word + content + script, prefs });
 
   if (spoilerOn(request) && url.searchParams.get("spoiler") !== "off") {

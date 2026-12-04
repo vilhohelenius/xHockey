@@ -1,22 +1,22 @@
-// Game page: score card, timeline, team stats, player stats and xG charts. One team's players per view (?team=home).
-// Unplayed games show a preview instead.
+// Game page, ported from Morning Hockey: matchup card, timeline, team stats, shot map, xG flow and
+// player stats (basic / on-ice xG / Game Score switch client-side). Unplayed games show a preview.
 import type { Env } from "../_shared/auth.ts";
-import { dayLabel } from "../_shared/dates.ts";
+import { readCountry } from "../_shared/country.ts";
+import { dayLabel, timeLabel } from "../_shared/dates.ts";
 import { gameScoreTable, onIceTable, shotMap, xgFlow, xgShare, type OnIce, type Shot } from "../_shared/gameCharts.ts";
-import { playerTables, statBars, timeline } from "../_shared/gamePage.ts";
+import { img, playerTables, statBars, statHeader, timeline } from "../_shared/gamePage.ts";
 import { dicts } from "../_shared/i18n.ts";
-import { escapeHtml, render, segmented } from "../_shared/layout.ts";
+import { escapeHtml as esc, render } from "../_shared/layout.ts";
 import { buildTimeline, PENALTY_REASONS_FI } from "../_shared/mh/boxscore.ts";
 import { getBoxScore } from "../_shared/mh/boxScoreCache.ts";
 import { isGameLive } from "../_shared/mh/dayGames.ts";
+import type { GameScoreCounts } from "../_shared/mh/gameScore.ts";
 import { jerseyColors } from "../_shared/mh/teamColors.ts";
 import { TEAM_IDS } from "../_shared/mh/teamIds.ts";
 import type { GameRow, TeamStatRow } from "../_shared/mh/types.ts";
-import { readPrefs } from "../_shared/prefs.ts";
-import type { GameScoreCounts } from "../_shared/mh/gameScore.ts";
-import { preview } from "../_shared/preview.ts";
-import { readCountry } from "../_shared/country.ts";
-import { gameCard } from "../_shared/scores.ts";
+import { readPrefs, spoilerOn } from "../_shared/prefs.ts";
+import { preview, teamPicker } from "../_shared/preview.ts";
+import { liveLabel } from "../_shared/scores.ts";
 import { highlightLinks } from "../_shared/youtube.ts";
 
 type Row = { player_id: number; v: number };
@@ -35,21 +35,27 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const db = env.MH;
   const prefs = readPrefs(request);
   const t = dicts[prefs.lang];
+  const country = readCountry(request);
   const id = Number(params.id);
   const game = Number.isInteger(id) ? await db.prepare("SELECT * FROM games WHERE game_id = ?").bind(id).first<GameRow>() : null;
   const path = `/games/${params.id}`;
   if (!game) return render(request, { path, title: t.notFound, status: 404, content: `<h1>${t.notFound}</h1>`, prefs });
 
-  const started = !!game.is_finished || isGameLive(game);
-  const { box, fetchError } = started ? await getBoxScore(db, game) : { box: null, fetchError: false };
+  const live = !game.is_finished && isGameLive(game);
+  const started = !!game.is_finished || live;
+  // Spoiler shield: no score or report until asked for.
+  const hidden = started && spoilerOn(request) && new URL(request.url).searchParams.get("show") !== "1";
+  const { box, fetchError } = started && !hidden ? await getBoxScore(db, game) : { box: null, fetchError: false };
   const links = game.is_finished ? await highlightLinks(db, [game]) : new Map<number, string>();
-  const colors = jerseyColors(game.away_abbrev, game.home_abbrev);
+  const [ca, ch] = jerseyColors(game.away_abbrev, game.home_abbrev);
 
   let body = "";
-  if (!started) {
-    body = await preview(db, game, prefs.lang, t, colors);
+  if (hidden) {
+    body = `<p class="empty-note"><a class="btn" href="${path}?show=1">${t.game.showScore}</a></p>`;
+  } else if (!started) {
+    body = await preview(db, game, prefs.lang, t, country);
   } else if (!box || fetchError) {
-    body = `<p class="empty">${t.game.unavailable}</p>`;
+    body = `<p class="empty-note">${t.game.unavailable}</p>`;
   } else {
     const [teamXg, ixg, gsax, onIceRows, shotRows, scoreRows] = await Promise.all([
       rows<{ team_id: number; xgf: number }>(db, "SELECT team_id, xgf FROM team_game_xg WHERE game_id = ?", id),
@@ -59,41 +65,62 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
       rows<{ data: string }>(db, "SELECT data FROM game_shot_maps WHERE game_id = ?", id),
       rows<{ data: string }>(db, "SELECT data FROM game_score_stats WHERE game_id = ?", id),
     ]);
-    const away = teamXg.find((r) => r.team_id === TEAM_IDS[game.away_abbrev])?.xgf;
-    const home = teamXg.find((r) => r.team_id === TEAM_IDS[game.home_abbrev])?.xgf;
-    const xgRow: TeamStatRow[] = away === undefined || home === undefined || away + home <= 0 ? [] :
-      [{ label: "xG", away_value: away.toFixed(2), home_value: home.toFixed(2), away_pct: (100 * away) / (away + home), home_pct: (100 * home) / (away + home) }];
-    const side = new URL(request.url).searchParams.get("team") === "home" ? "home" : "away";
+    const awayXg = teamXg.find((r) => r.team_id === TEAM_IDS[game.away_abbrev])?.xgf;
+    const homeXg = teamXg.find((r) => r.team_id === TEAM_IDS[game.home_abbrev])?.xgf;
+    const totals: [number, number] | null = awayXg === undefined || homeXg === undefined || awayXg + homeXg <= 0 ? null : [awayXg, homeXg];
+    const xgRow: TeamStatRow[] = totals
+      ? [{ label: "xG", away_value: totals[0].toFixed(2), home_value: totals[1].toFixed(2), away_pct: (100 * totals[0]) / (totals[0] + totals[1]), home_pct: (100 * totals[1]) / (totals[0] + totals[1]) }]
+      : [];
     const map = (list: Row[]) => new Map(list.map((r) => [r.player_id, r.v]));
-    const periods = buildTimeline(box.goals, box.penalties, game.away_abbrev, box.shootout, box.goalieChanges);
-    const teams = segmented(t.game.team, (["away", "home"] as const).map((s) => ({ label: game[`${s}_abbrev`], on: s === side, href: `${path}?team=${s}#players` })));
     const shots: Shot[] = shotRows[0] ? JSON.parse(shotRows[0].data) : [];
     const counts: Record<string, GameScoreCounts> | null = scoreRows[0] ? JSON.parse(scoreRows[0].data) : null;
     const onice = new Map(onIceRows.map((r) => [r.player_id, r]));
     const sideOf = (s: "away" | "home", color: string) => ({ abbrev: game[`${s}_abbrev`], color, logo: game[`${s}_logo`], skaters: box[`${s}Skaters`] });
-    const a = sideOf("away", colors[0]), h = sideOf("home", colors[1]);
+    const away = sideOf("away", ca), home = sideOf("home", ch);
     const homeId = TEAM_IDS[game.home_abbrev];
-    const totals: [number, number] | null = xgRow.length ? [away!, home!] : null;
-    const charts = (shots.length ? shotMap(shots, homeId, a, h, t) + xgFlow(shots, homeId, a, h, totals, t) : "") + (onice.size ? xgShare(a, h, onice, t) : "");
-    body = `<div class="game-cols">
-<section class="panel"><h2>${t.game.timeline}</h2>${timeline(periods, game.away_abbrev, prefs.lang, t, PENALTY_REASONS_FI).replaceAll(readCountry(request) === "FIN" ? "\0" : ' <span class="flag-dot"></span>', "")}</section>
-<section class="panel"><h2>${t.game.teamStats}</h2><div class="stat-row heads"><b>${escapeHtml(game.away_abbrev)}</b><span></span><b>${escapeHtml(game.home_abbrev)}</b></div>${statBars([...box.teamStats, ...xgRow], prefs.lang, colors)}</section>
-</div>
-<section class="panel" id="players"><h2>${t.game.players}</h2>${teams}${playerTables(box[`${side}Skaters`], box[`${side}Goalies`], map(ixg), map(gsax), t, readCountry(request))}${onIceTable(box[`${side}Skaters`], onice, t)}${gameScoreTable(box[`${side}Skaters`], counts, t)}</section>
-${charts && `<div class="game-cols">${charts}</div>`}<script src="/static/charts.js" defer></script>`;
+
+    let events = timeline(buildTimeline(box.goals, box.penalties, game.away_abbrev, box.shootout, box.goalieChanges), game.away_abbrev, prefs.lang, t, PENALTY_REASONS_FI);
+    if (country !== "FIN") events = events.replaceAll('<img src="/static/flags/fi.svg" alt="" class="flag-img" loading="lazy">', "");
+
+    const views = [
+      { key: "own", label: t.game.statsView, html: (s: "away" | "home") => playerTables(box[`${s}Skaters`], box[`${s}Goalies`], map(ixg), map(gsax), t, country) },
+      ...(onice.size ? [{ key: "onice", label: t.game.onIce, html: (s: "away" | "home") => onIceTable(box[`${s}Skaters`], onice, t) }] : []),
+      ...(counts ? [{ key: "gs", label: "Game Score", html: (s: "away" | "home") => gameScoreTable(box[`${s}Skaters`], counts, t) }] : []),
+    ];
+    const picker = views.length > 1
+      ? `<div class="player-view-picker">${views.map((v, i) => `<button type="button" class="day-pill${i ? "" : " active"}" aria-pressed="${!i}" data-pview="${v.key}">${v.label}</button>`).join("")}</div>`
+      : "";
+    const players = (["away", "home"] as const).map((s) => `<div class="roster-team-section${s === "home" ? " is-hidden" : ""}" data-team="${s}"><section>
+<h3 class="section-title">${img(game[`${s}_logo`], "nav-icon")}${esc(game[`${s}_name`])}</h3>
+${views.map((v, i) => `<div class="player-view-section${i ? " is-hidden" : ""}" data-pview="${v.key}">${v.html(s)}</div>`).join("")}</section></div>`).join("");
+
+    body = `<section class="team-detail game-report"><div class="team-detail-body">
+<div class="tp-section"><p class="tp-section-title">${t.game.timeline}</p>${events}</div>
+<div class="tp-section"><p class="tp-section-title">${t.game.teamStats}</p>${statHeader(game.away_abbrev, game.home_abbrev)}${statBars([...box.teamStats, ...xgRow], prefs.lang, game.away_abbrev, game.home_abbrev)}</div>
+</div></section>
+${shots.length ? `<div class="game-duo">${shotMap(shots, homeId, away, home, t)}${xgFlow(shots, homeId, away, home, totals, t)}</div>` : ""}
+<h2 class="section-title">${t.game.players}</h2>
+${teamPicker(game)}${picker}${players}
+${onice.size ? xgShare(away, home, onice, t) : ""}`;
   }
 
-  // The front page card, without its link or country lines.
-  const card = gameCard({ game, box: box && { ...box, awaySkaters: [], homeSkaters: [], awayGoalies: [], homeGoalies: [] } }, prefs.lang, t, readCountry(request))
-    .replace(/^<a class="game-card"([^>]*?) href="[^"]*">/, '<div class="game-card"$1>').replace(/<\/a>$/, "</div>");
-  const youtube = links.get(id);
-  const live = game.is_finished ? "" : isGameLive(game) ? ' data-live="1"' : "";
-  return render(request, {
-    path: "/", prefs,
-    title: `${game.away_abbrev} – ${game.home_abbrev}`,
-    content: `<div id="day"${live} class="game-head"><a href="/">← ${t.game.back}</a>
-<p class="empty">${escapeHtml(dayLabel(game.date, prefs.lang))}${game.is_finished ? ` · ${t.game.final}` : ""}</p>${card}
-${youtube ? `<p class="bulk"><a class="btn" href="${escapeHtml(youtube)}" target="_blank" rel="noopener">▶ ${t.game.highlights}</a></p>` : ""}</div>
-${body}<script src="/static/front.js" defer></script>`,
-  });
+  const note = !hidden && game.is_finished && game.final_type !== "REG" ? (game.final_type === "OT" ? t.scores.ot : t.scores.so) : "";
+  const score = hidden ? "?–?" : started
+    ? `<span>${game.away_score}</span><span class="dash">–</span><span>${game.home_score}</span>`
+    : `<span class="score-time">${timeLabel(game.start_time_utc, prefs.lang)}</span>`;
+  const team = (s: "away" | "home") => {
+    const logo = img(game[`${s}_logo`], "logo"), name = `<span class="abbrev">${esc(game[`${s}_abbrev`])}</span>`;
+    return `<div class="team ${s}">${s === "away" ? logo + name : name + logo}</div>`;
+  };
+  const youtube = hidden ? undefined : links.get(id);
+  const content = `<link rel="stylesheet" href="/static/mh.css"><div class="mh" id="game"${live && !hidden ? " data-live" : ""}>
+<a class="back-link" href="/">← ${t.game.back}</a>
+<header class="page-header"><p class="subtitle">${esc(dayLabel(game.date, prefs.lang))}</p></header>
+<section class="game-card jersey-card" style="--ca:${ca};--ch:${ch}">
+<div class="score-row${note ? " has-note" : ""}"><span class="jc-half jc-away" data-abbr="${esc(game.away_abbrev)}" aria-hidden="true"></span><span class="jc-half jc-home" data-abbr="${esc(game.home_abbrev)}" aria-hidden="true"></span>${team("away")}<div class="score">${score}</div>${team("home")}${note ? `<span class="score-note">${note}</span>` : ""}</div>
+${hidden ? "" : game.is_finished ? `<p class="mt-final-label">${t.game.final}</p>` : live ? `<p class="live-tag"><span class="live-dot"></span>${esc(liveLabel(box?.live ?? null, t.scores))}</p>` : ""}
+${youtube ? `<a class="game-card-youtube" href="${esc(youtube)}" target="_blank" rel="noopener">▶ ${t.game.highlights}</a>` : ""}
+</section>
+${body}</div><script src="/static/game.js" defer></script>`;
+  return render(request, { path: "/", prefs, title: `${game.away_abbrev} – ${game.home_abbrev}`, content });
 };
