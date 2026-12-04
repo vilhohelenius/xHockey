@@ -14,7 +14,7 @@
       if (old) old.remove();
       if (same) return;
       fetch(card.href).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
-        var details = new DOMParser().parseFromString(html, "text/html").querySelector(".game-cols");
+        var details = new DOMParser().parseFromString(html, "text/html").querySelector("#game .team-detail");
         if (!details) return Promise.reject();
         var box = document.createElement("div");
         box.className = "expand";
@@ -23,7 +23,10 @@
         link.className = "btn";
         link.href = card.href;
         link.textContent = day.dataset.open;
-        box.append(link, details);
+        var wrap = document.createElement("div");
+        wrap.className = "mh";
+        wrap.append(details);
+        box.append(link, wrap);
         var last = [].filter.call(card.parentNode.querySelectorAll("a.game-card"), function (c) { return c.offsetTop === card.offsetTop; }).pop();
         day.querySelectorAll(".expand").forEach(function (e) { e.remove(); });
         last.after(box);
