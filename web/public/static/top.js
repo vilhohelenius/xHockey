@@ -2,11 +2,6 @@
 (function () {
   var root = document.documentElement;
   // ponytail: sets the cookie only; the saved account preference changes on the settings page.
-  document.querySelector(".top .mode").addEventListener("click", function () {
-    var dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-    root.dataset.theme = dark ? "light" : "dark";
-    document.cookie = "theme=" + root.dataset.theme + "; path=/; max-age=31536000; samesite=lax";
-  });
 
   var form = document.querySelector(".top .find"), input = form.querySelector("input"), results = form.querySelector(".results"), latest = 0, timer;
   input.addEventListener("input", function () {

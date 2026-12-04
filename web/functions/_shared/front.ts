@@ -55,9 +55,21 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const title = countryTitle(country, prefs.lang);
   const word = `<h1 class="word" aria-label="xHockey"><span><b>x</b>HOCKEY</span></h1>`;
   // Score rows only, under the top bar (wide screens).
-  const strip = (games: GameRow[], hidden = false) => (games.length ? `<div class="strip">${games.map((game) => gameCard({ game, box: null }, prefs.lang, t, country, hidden, true)).join("")}</div>` : "");
+  // The next game day follows, after its date.
+  const strip = (games: GameRow[], hidden = false) => {
+    const cell = (game: GameRow, hide = false) => gameCard({ game, box: null }, prefs.lang, t, country, hide, true);
+    const later = nextGames.filter((g) => !games.some((x) => x.game_id === g.game_id));
+    const html = games.map((g) => cell(g, hidden)).join("") + (later.length ? `<span class="strip-day">${escapeHtml(dayLabel(later[0].date, prefs.lang))}</span>${later.map((g) => cell(g)).join("")}` : "");
+    return html && `<div class="strip">${html}</div>`;
+  };
   const script = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css"><script src="/static/front.js" defer></script><script src="/static/card.js" defer></script>`;
   const page = (content: string, before: string) => render(request, { path: "/", title: t.nav.scores, content: word + content + script, before, prefs });
+
+  const today = helsinkiToday();
+  const next = await db.prepare("SELECT date FROM games WHERE is_finished = 0 AND date > ? ORDER BY date LIMIT 1").bind(today).first<{ date: string }>();
+  const nextGames = next ? (await db.prepare("SELECT * FROM games WHERE date = ? ORDER BY start_time_utc").bind(next.date).all<GameRow>()).results : [];
+  const panelLabels = `data-full="${s.fullStats}" data-close="${s.close}"`;
+  const refresh = `<button type="button" class="arrow refresh" aria-label="${s.refresh}" title="${s.refresh}"><svg aria-hidden="true"><use href="/static/icons.svg#i-refresh"></use></svg></button>`;
 
   if (spoilerOn(request) && url.searchParams.get("spoiler") !== "off") {
     const candidates = await loadRoundCandidates(db);
@@ -70,8 +82,8 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
       const { data, missing } = await loadGames(db, round);
       const links = await highlightLinks(db, round.filter((g) => g.is_finished));
       for (const d of data) d.youtube = links.get(d.game.game_id);
-      return page(`<div id="spoiler" data-round="${escapeHtml(key)}">
-<div class="day-nav"><h2>${s.latestResults}<small>${escapeHtml(dayLabel(round[0].date, prefs.lang))} · ${s.games(round.length)}</small></h2></div>
+      return page(`<div id="spoiler" data-round="${escapeHtml(key)}" ${panelLabels}>
+<div class="day-nav"><h2>${s.latestResults}<small>${escapeHtml(dayLabel(round[0].date, prefs.lang))} · ${s.games(round.length)}</small></h2>${refresh}</div>
 <p class="bulk"><button type="button" class="btn" id="check-all">${s.checkAll}</button></p>
 <div class="game-list">${data.map((d) => gameCard(d, prefs.lang, t, country, true)).join("")}</div>
 <p class="bulk"><a class="btn" href="/?spoiler=off">${s.exitSpoiler}</a></p>
@@ -81,7 +93,6 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   const offset = clampDayOffset(url.searchParams.get("day"));
-  const today = helsinkiToday();
   const date = addDays(today, offset);
   // Today also carries over games still running from yesterday.
   const { results } = await db
@@ -94,9 +105,6 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const round = await loadGames(db, latestRound(await loadRoundCandidates(db)));
   const running = round.data.filter((d) => !d.game.is_finished);
   const nobodyYet = round.data.every((d) => !countryPlayers(d, country).skaters.length && !countryPlayers(d, country).goalies.length);
-
-  const next = await db.prepare("SELECT date FROM games WHERE is_finished = 0 AND date > ? ORDER BY date LIMIT 1").bind(today).first<{ date: string }>();
-  const nextGames = next ? (await db.prepare("SELECT * FROM games WHERE date = ? ORDER BY start_time_utc").bind(next.date).all<GameRow>()).results : [];
 
   // Next game of each favorite team.
   const user = (await getSession(request, env))?.username;
@@ -121,8 +129,8 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   // The spoiler shield's "show normal page" keeps scores here too.
   const [potd, stats] = await Promise.all([playerOfTheDay(env.XH, db, round.data, t), seasonStats(env.XH, db, t)]);
 
-  return page(`<div class="day-nav">${arrow(offset - 1, s.prevDay, "‹")}<h2>${escapeHtml(heading)}<small>${escapeHtml(sub)}</small></h2>${arrow(offset + 1, s.nextDay, "›")}</div>
-<div id="day" data-open="${s.openGame}" data-live="${day.data.some((d) => !d.game.is_finished && isGameLive(d.game)) ? 1 : 0}">
+  return page(`<div class="day-nav">${arrow(offset - 1, s.prevDay, "‹")}<h2>${escapeHtml(heading)}<small>${escapeHtml(sub)}</small></h2>${arrow(offset + 1, s.nextDay, "›")}${refresh}</div>
+<div id="day" ${panelLabels} data-live="${day.data.some((d) => !d.game.is_finished && isGameLive(d.game)) ? 1 : 0}">
 ${day.data.length ? "" : `<p class="empty">${s.none}</p>`}
 ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list(rest)}
 </div>

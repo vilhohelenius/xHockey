@@ -1,6 +1,6 @@
 // Pre-game preview of an unplayed game, ported from Morning Hockey. Reads only the two teams' rows
 // (no season-wide scans beyond the 32-row team_season_stats used for league ranks).
-import { countryMark, img, logoUrl, nationalityFlag, playerCell, playerHref, sortTable, statBars, statHeader, type Head } from "./gamePage.ts";
+import { img, logoUrl, nationalityFlag, own, playerCell, playerHref, sortTable, statBars, statHeader, type Head } from "./gamePage.ts";
 import type { Dict, Lang } from "./i18n.ts";
 import { escapeHtml as esc } from "./layout.ts";
 import { buildPreviewTeamStats } from "./mh/boxscore.ts";
@@ -73,13 +73,13 @@ function rosters(game: GameRow, skaters: TeamRosterSkaterRow[], goalies: TeamRos
     const abbrev = game[`${side}_abbrev`], name = esc(game[`${side}_name`]);
     const mine = skaters.filter((p) => p.team_abbrev === abbrev);
     const showPim = mine.some((p) => p.penalty_minutes !== undefined);
-    const rows = mine.map((p, i) => `<tr ${attrs({ rank: i + 1, name: p.name, gp: p.games_played, g: p.goals, a: p.assists, pts: p.points, pm: p.plus_minus, pim: p.penalty_minutes ?? 0, toi: p.avg_toi_seconds })}><td class="col-rank">${i + 1}</td>${
-      playerCell(p, meta(p, p.position), countryMark(p.nationality, country))}${tds([p.games_played, p.goals, p.assists])}<td class="stat-strong">${p.points}</td>${tds([signed(p.plus_minus), ...(showPim ? [p.penalty_minutes ?? 0] : []), toi(p.avg_toi_seconds)])}</tr>`).join("");
+    const rows = mine.map((p, i) => `<tr${own(p.nationality, country)} ${attrs({ rank: i + 1, name: p.name, gp: p.games_played, g: p.goals, a: p.assists, pts: p.points, pm: p.plus_minus, pim: p.penalty_minutes ?? 0, toi: p.avg_toi_seconds })}><td class="col-rank">${i + 1}</td>${
+      playerCell(p, meta(p, p.position))}${tds([p.games_played, p.goals, p.assists])}<td class="stat-strong">${p.points}</td>${tds([signed(p.plus_minus), ...(showPim ? [p.penalty_minutes ?? 0] : []), toi(p.avg_toi_seconds)])}</tr>`).join("");
     const keepers = goalies.filter((p) => p.team_abbrev === abbrev);
     const goalieRows = keepers.map((p, i) => {
       const v = gsax.get(p.player_id);
-      return `<tr ${attrs({ rank: i + 1, name: p.name, gp: p.games_played, w: p.wins, so: p.shutouts, gaa: p.goals_against_average, svp: p.save_pct, gsax: v ?? -1000 })}><td class="col-rank">${i + 1}</td>${
-        playerCell(p, meta(p), countryMark(p.nationality, country))}${tds([p.games_played, p.wins, p.shutouts, p.goals_against_average.toFixed(2)])}<td class="stat-strong">${p.save_pct.toFixed(3)}</td>${tds(gsax.size ? [v == null ? "–" : v.toFixed(2)] : [])}</tr>`;
+      return `<tr${own(p.nationality, country)} ${attrs({ rank: i + 1, name: p.name, gp: p.games_played, w: p.wins, so: p.shutouts, gaa: p.goals_against_average, svp: p.save_pct, gsax: v ?? -1000 })}><td class="col-rank">${i + 1}</td>${
+        playerCell(p, meta(p))}${tds([p.games_played, p.wins, p.shutouts, p.goals_against_average.toFixed(2)])}<td class="stat-strong">${p.save_pct.toFixed(3)}</td>${tds(gsax.size ? [v == null ? "–" : v.toFixed(2)] : [])}</tr>`;
     }).join("");
     const head: Head = [t.game.player, "name"];
     const title = (suffix: string) => `<h2 class="section-title">${img(game[`${side}_logo`], "nav-icon")} ${name} – ${suffix}</h2>`;

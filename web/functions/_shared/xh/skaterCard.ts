@@ -94,7 +94,7 @@ function frame(row: Row, three: boolean, facts: string[], nav: string, headline:
     ${body}
     <p class="sc-note">${note}</p>
   </article>
-  <p class="sc-actions"><button type="button" class="btn sc-share" hidden>Share image</button></p>`;
+  <p class="sc-actions"><button type="button" class="sc-share" hidden>Share image</button></p>`;
 }
 
 /** Ice time behind the view: the season's, or all of the three seasons weighted. */
