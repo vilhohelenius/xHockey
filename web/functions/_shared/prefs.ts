@@ -31,3 +31,6 @@ export function setPrefCookies(headers: Headers, prefs: Prefs): void {
 // `next` is attacker-controllable: only ever redirect within this site.
 export const safeNext = (value: string | null): string =>
   value && value.startsWith("/") && !value.startsWith("//") && !value.includes("\\") ? value : "/";
+
+// Spoiler shield is a per-browser cookie, like in Morning Hockey (no schema change).
+export const spoilerOn = (request: Request): boolean => readCookie(request, "spoiler") === "on";

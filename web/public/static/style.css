@@ -51,3 +51,80 @@ footer { padding: 24px 16px; text-align: center; font-size: .85rem; color: var(-
 .fields { display: grid; gap: 12px; justify-items: start; }
 .fields label { display: grid; gap: 4px; width: 100%; }
 .fields input { font: 1rem var(--font-body); padding: 10px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
+
+/* Front page */
+.word { margin: 0 0 8px; text-align: center; font: 700 3.4rem/1 var(--font-display); letter-spacing: .02em; }
+.word span { color: var(--accent); }
+.day-nav { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 12px; }
+.day-nav h2 { flex: 0 1 360px; margin: 0; text-align: center; }
+.day-nav small { display: block; font: 500 .85rem var(--font-body); color: var(--muted); }
+.arrow { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; font-size: 1.8rem; text-decoration: none; border: 1px solid var(--border); border-radius: 10px; }
+span.arrow { opacity: .3; }
+.empty { color: var(--muted); text-align: center; }
+.live-title { color: #e03e3e; font: 600 1.2rem var(--font-display); margin: 0 0 8px; }
+.game-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); align-items: start; gap: 12px; margin-bottom: 16px; }
+.game-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border-radius: 12px; background: #0a0a0c; color: #fff; text-decoration: none; }
+.score-row { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 104px; padding: 0 12px; }
+.jc-half { position: absolute; inset: 0; background-color: var(--c); background-image: radial-gradient(circle, rgba(0,0,0,.28) 1.6px, transparent 2.2px), radial-gradient(circle, rgba(0,0,0,.28) 1.6px, transparent 2.2px); background-size: 10px 10px; background-position: 0 0, 5px 5px; }
+.jc-away { --c: var(--ca); clip-path: polygon(0 0, 58% 0, 42% 100%, 0 100%); }
+.jc-home { --c: var(--ch); clip-path: polygon(58% 0, 100% 0, 100% 100%, 42% 100%); }
+.jc-half::before { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.38); }
+.jc-half::after { content: attr(data-abbr); position: absolute; top: 50%; transform: translateY(-50%); font: 700 80px/1 var(--font-display); color: transparent; -webkit-text-stroke: 2px rgba(255,255,255,.22); }
+.jc-away::after { left: -6px; }
+.jc-home::after { right: -6px; }
+.team { position: relative; display: flex; align-items: center; gap: 6px; font: 600 1.4rem/1 var(--font-display); text-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.team.home { justify-content: flex-end; }
+.logo { width: 34px; height: 34px; filter: drop-shadow(0 1px 3px rgba(0,0,0,.6)); }
+.game-card img[src$="/TBL_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg"); }
+.game-card img[src$="/TOR_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/TOR_dark.svg"); }
+.game-card img[src$="/NSH_light.svg"] { content: url("https://assets.nhle.com/logos/nhl/svg/NSH_dark.svg"); }
+.score { position: relative; display: flex; align-items: center; gap: 5px; font: 700 3rem/1 var(--font-display); text-shadow: 0 2px 8px rgba(0,0,0,.6); }
+.dash { opacity: .6; }
+.score-time { font-size: 2.6rem; font-weight: 600; }
+.score-note { position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); font: 600 1.2rem/1 var(--font-display); }
+.has-note .score { transform: translateY(-9px); }
+.live-tag, .finn-stats, .card-line { margin: 0; padding: 8px 14px; }
+.live-tag { display: flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600; color: #ff5c5c; }
+.live-tag.soon { color: #f5c84c; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.finn-stats { display: grid; gap: 4px; border-top: 1px solid rgba(255,255,255,.1); }
+.stat-line { display: flex; align-items: center; gap: 6px; margin: 0; white-space: nowrap; font-weight: 500; }
+.stat-line strong { overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+.stat-line .team-tag { color: #b8b8c0; font-size: .75rem; }
+.stat-line .value { margin-left: auto; color: #f5c84c; font: 600 1.35rem/1 var(--font-display); }
+/* Country marker: Finland's blue cross on white. */
+.flag-dot, .country-head::before { flex: none; width: 16px; height: 11px; border-radius: 2px; background: linear-gradient(#003580 0 0) 5px 0 / 3px 100% no-repeat, linear-gradient(#003580 0 0) 0 4px / 100% 3px no-repeat, #fff; }
+
+/* Spoiler shield */
+.seen-toggle { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.spoiler-body .score-note, .spoiler-body .finn-stats, .spoiler-game .reveal { display: none; }
+.spoiler-game.shown .score-note { display: block; }
+.spoiler-game.shown .finn-stats { display: grid; }
+.card-line { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 500 .85rem var(--font-body); color: #b8b8c0; text-align: left; background: none; border: 0; border-top: 1px solid rgba(255,255,255,.1); cursor: pointer; text-decoration: none; }
+.seen-toggle:checked ~ .reveal { display: flex; color: #f5c84c; font-weight: 700; }
+.shown .seen-toggle:checked ~ .reveal { display: none; }
+.check-box { flex: none; width: 22px; height: 22px; border: 2px solid rgba(255,255,255,.45); border-radius: 6px; }
+.seen-toggle:checked ~ .seen-label .check-box { background: #f5c84c; border-color: #f5c84c; box-shadow: inset 0 0 0 4px #0a0a0c; }
+.seen-toggle:focus-visible ~ .seen-label .check-box { outline: 2px solid #f5c84c; outline-offset: 2px; }
+.card-line.youtube { color: #f5c84c; }
+.bulk { text-align: center; }
+dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; }
+
+/* Sections below the games */
+.below { display: grid; gap: 16px; margin-top: 24px; }
+.panel { min-width: 0; padding: 16px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; }
+.below > .panel:first-child { width: 100%; max-width: 760px; justify-self: center; box-sizing: border-box; }
+.country-head { display: flex; align-items: center; gap: 8px; }
+.country-head::before { content: ""; width: 24px; height: 16px; outline: 1px solid var(--border); background-position: 7px 0, 0 6px, 0 0; background-size: 4px 100%, 100% 4px, auto; }
+.players { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-bottom: 12px; }
+.players th { font: 600 .8rem var(--font-body); color: var(--muted); text-align: right; padding: 4px; }
+.players td { text-align: right; padding: 6px 4px; border-top: 1px solid var(--border); white-space: nowrap; }
+.players th:first-child, .players td:first-child { text-align: left; width: 100%; max-width: 0; }
+.player { display: flex; align-items: center; gap: 8px; text-decoration: none; }
+.player img { width: 32px; height: 32px; border-radius: 50%; background: var(--bg); }
+.player span { overflow: hidden; text-overflow: ellipsis; }
+.player small { color: var(--muted); }
+.next-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
+.next-game { position: relative; overflow: hidden; display: grid; justify-items: center; gap: 4px; padding: 10px 10px 14px; text-decoration: none; border: 1px solid var(--border); border-radius: 10px; }
+.next-game::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: linear-gradient(90deg, var(--ca) 50%, var(--ch) 50%); }
+.next-game img { width: 32px; height: 32px; vertical-align: middle; }

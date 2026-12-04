@@ -1,7 +1,7 @@
 import { getSession, type Env } from "./_shared/auth.ts";
 import { dicts } from "./_shared/i18n.ts";
 import { escapeHtml, render, segmented } from "./_shared/layout.ts";
-import { LANGS, readPrefs, setPrefCookies, THEMES, toPrefs } from "./_shared/prefs.ts";
+import { LANGS, readPrefs, setPrefCookies, spoilerOn, THEMES, toPrefs } from "./_shared/prefs.ts";
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const prefs = readPrefs(request);
@@ -20,6 +20,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   ${segmented(t.language, LANGS.map((l) => ({ label: l === "en" ? "English" : "Suomi", name: "lang", value: l, on: prefs.lang === l })))}
   <h2>${t.theme}</h2>
   ${segmented(t.theme, THEMES.map((v) => ({ label: themeLabel[v], name: "theme", value: v, on: prefs.theme === v })))}
+  <h2>${t.spoiler}</h2>
+  ${segmented(t.spoiler, ["on", "off"].map((v) => ({ label: v === "on" ? t.on : t.off, name: "spoiler", value: v, on: spoilerOn(request) === (v === "on") })))}
 </form>
 <section class="card"><h2>${t.account}</h2>${account}</section>`,
   });
@@ -37,5 +39,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
   const headers = new Headers({ Location: "/settings" });
   setPrefCookies(headers, prefs);
+  const spoiler = form.get("spoiler");
+  if (spoiler === "on" || spoiler === "off") headers.append("Set-Cookie", `spoiler=${spoiler}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`);
   return new Response(null, { status: 303, headers });
 };

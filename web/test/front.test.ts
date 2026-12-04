@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { dicts } from "../functions/_shared/i18n.ts";
+import { latestRound, selectDayGames } from "../functions/_shared/mh/dayGames.ts";
+import type { GameRow } from "../functions/_shared/mh/types.ts";
+import { gameCard } from "../functions/_shared/scores.ts";
+
+const game = (id: number, start: string, over: Partial<GameRow> = {}): GameRow =>
+  ({ game_id: id, date: start.slice(0, 10), start_time_utc: start, away_abbrev: "BOS", home_abbrev: "TOR", away_logo: "a.svg", home_logo: "h.svg", away_score: 7, home_score: 6, game_state: "OFF", is_finished: 1, final_type: "OT", ...over }) as GameRow;
+
+test("spoiler card shows no score or overtime note before reveal", () => {
+  const html = gameCard({ game: game(1, "2026-12-03T00:00:00Z"), box: null }, "en", dicts.en, true);
+  assert.match(html, /class="score">\?–\?</);
+  assert.match(html, /data-score="7–6"/);
+});
+
+test("a running game is carried over to today, and rounds split on a 6 h gap", () => {
+  const now = Date.parse("2026-12-03T00:30:00Z");
+  const running = game(2, "2026-12-02T23:00:00Z", { is_finished: 0, game_state: "LIVE" });
+  assert.equal(selectDayGames([running], "2026-12-03", true, now).length, 1);
+  assert.deepEqual(latestRound([game(1, "2026-12-02T15:00:00Z"), running], now).map((g) => g.game_id), [2]);
+});
