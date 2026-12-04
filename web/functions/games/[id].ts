@@ -121,8 +121,7 @@ ${onice.size ? xgShare(away, home, onice, t) : ""}`;
   };
   const youtube = hidden ? undefined : links.get(id);
   const content = `<link rel="stylesheet" href="/static/mh.css"><div class="mh" id="game"${live && !hidden ? " data-live" : ""}>
-<a class="back-link" href="/">← ${t.game.back}</a>
-<header class="page-header"><p class="subtitle">${esc(dayLabel(game.date, prefs.lang))}</p></header>
+<div class="game-head"><a class="back-link" href="/">← ${t.game.back}</a><span>${esc(dayLabel(game.date, prefs.lang))}</span></div>
 <section class="game-card jersey-card" style="--ca:${ca};--ch:${ch}">
 <div class="score-row${note ? " has-note" : ""}"><span class="jc-half jc-away" data-abbr="${esc(game.away_abbrev)}" aria-hidden="true"></span><span class="jc-half jc-home" data-abbr="${esc(game.home_abbrev)}" aria-hidden="true"></span>${team("away")}<div class="score">${score}</div>${team("home")}${note ? `<span class="score-note">${note}</span>` : ""}</div>
 ${hidden ? "" : game.is_finished ? `<p class="mt-final-label">${t.game.final}</p>` : live ? `<p class="live-tag"><span class="live-dot"></span>${esc(liveLabel(box?.live ?? null, t.scores))}</p>` : ""}

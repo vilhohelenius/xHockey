@@ -29,7 +29,7 @@ export function segmented(label: string, items: { label: string; on: boolean; hr
 }
 
 // xHockey mark: hexagon around crossed sticks and a puck.
-const MARK = `<svg class="mark" viewBox="0 0 200 230" aria-hidden="true"><polygon points="100,5 195,60 195,170 100,225 5,170 5,60" stroke-width="9"/><polygon points="100,24 179,70 179,160 100,206 21,160 21,70" stroke-width="3"/><g transform="translate(20 27) scale(1.45)"><path d="M28 24L47.8 51.4M62.1 71.1L70 82H86M82 24L40 82H24" stroke-width="9"/><ellipse class="puck" cx="55" cy="92" rx="11" ry="5.5"/></g></svg>`;
+const MARK = `<span class="wordmark"><b>x</b>HOCKEY</span>`;
 
 export interface Page {
   title: string;

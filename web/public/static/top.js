@@ -40,6 +40,11 @@
     [].forEach.call(strip.children, function (item) {
       var t = (item.offsetLeft + item.offsetWidth / 2 - strip.scrollLeft - half) / half;
       var k = Math.min(1, Math.max(0, Math.abs(t) - 0.3) / 0.7);
+      // The wide strip has no end padding: curve a side only while there is more to scroll that way.
+      if (strip.classList.contains("strip")) {
+        var left = t < 0 ? strip.scrollLeft : strip.scrollWidth - strip.clientWidth - strip.scrollLeft;
+        k *= Math.min(1, Math.max(0, left) / 200);
+      }
       item.style.transform = k ? "perspective(260px) rotateY(" + (t > 0 ? 1 : -1) * 50 * k + "deg) scale(" + (1 - 0.2 * k) + ")" : "";
       item.style.opacity = 1 - 0.55 * k;
     });
@@ -63,7 +68,7 @@
   var wanted = 0;
   window.swap = function (url) {
     var id = ++wanted;
-    return fetch(url).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
+    return fetch(url, { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
       if (id !== wanted) return;
       var next = new DOMParser().parseFromString(html, "text/html").querySelectorAll("[data-swap]");
       var here = document.querySelectorAll("[data-swap]");

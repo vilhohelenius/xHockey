@@ -116,6 +116,7 @@
 .x-stats { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .x-heading { margin: 0; text-align: center; font: 600 1.8rem var(--font-display); }
 .x-tiles, .x-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 599px) { .x-pair { grid-template-columns: minmax(0, 1fr); } }
 .x-stats .ov-tile { align-items: center; justify-content: space-between; gap: 6px; padding: 12px; text-align: center; min-width: 0;
   background: linear-gradient(160deg, color-mix(in srgb, var(--team) 14%, var(--card-bg)), var(--card-bg) 65%);
   border: 1px solid var(--border); border-top: 4px solid var(--team); border-radius: 14px; color: var(--text); }
@@ -147,4 +148,3 @@
 .x-stats .ov-card h2 { font: 600 1.3rem var(--font-display); text-align: center; text-transform: uppercase; }
 .x-stats .card-note { text-align: center; margin: 0 0 6px; }
 /* As in the mockup, phones skip Season Stats. */
-@media (max-width: 859px) { .x-stats { display: none; } }

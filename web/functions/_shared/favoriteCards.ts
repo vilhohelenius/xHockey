@@ -1,5 +1,5 @@
 // Favorite team mini cards, content as on Morning Hockey's front page (styles: static/mh.css).
-import { dayLabel, timeLabel } from "./dates.ts";
+import { shortDate, timeLabel } from "./dates.ts";
 import { img, nationalityFlag } from "./gamePage.ts";
 import type { Dict, Lang } from "./i18n.ts";
 import { escapeHtml as esc } from "./layout.ts";
@@ -18,7 +18,7 @@ export function favoriteCard(team: StandingsRow, recent: GameRow | null, next: G
     const home = game.home_abbrev === team.abbrev;
     const opponent = home ? game.away_abbrev : game.home_abbrev;
     const mine = home ? game.home_score : game.away_score, theirs = home ? game.away_score : game.home_score;
-    return `<div class="fav-team-card-game"><span>${esc(dayLabel(game.date, lang))}</span><span>${home ? "vs" : "@"}</span>${img(home ? game.away_logo : game.home_logo, "fav-team-card-game-logo")}${played ? "" : `<span>${esc(opponent)}</span>`}<span class="fav-row-meta">${played ? `${mine}–${theirs} ${mine > theirs ? "W" : "L"}` : timeLabel(game.start_time_utc, lang)}</span></div>`;
+    return `<div class="fav-team-card-game"><span>${esc(shortDate(game.date, lang))}</span><span>${home ? "vs" : "@"}</span>${img(home ? game.away_logo : game.home_logo, "fav-team-card-game-logo")}${played ? "" : `<span>${esc(opponent)}</span>`}<span class="fav-row-meta">${played ? `${mine}–${theirs} ${mine > theirs ? "W" : "L"}` : timeLabel(game.start_time_utc, lang)}</span></div>`;
   };
   return `<a class="fav-team-card hero-tinted" href="${MH}/joukkueet/${esc(team.abbrev.toLowerCase())}" style="${hero(team.abbrev)}">
 <div class="fav-team-card-top">${img(team.logo, "fav-team-card-logo")}<div><span class="fav-team-card-name">${esc(team.name)}</span><span class="fav-row-meta">${esc(t.favorites.place(team.division, team.division_rank))}</span></div></div>
