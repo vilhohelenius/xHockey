@@ -59,6 +59,15 @@ const en = {
     gsNote: "Luszczyszyn's single-game Game Score. Scoring: goals and assists. Shooting: shots and blocks. On-ice: 5v5 shot attempts and goals for and against. Discipline: penalties drawn and taken. Blue is positive, orange negative.",
   },
   noGames: "No games on this day.",
+  standings: {
+    views: { wildcard: "Wild Card", division: "Division", conference: "Conference", league: "League", form: "Form" },
+    venues: { all: "All", home: "Home", away: "Away" },
+    columns: ["GP", "W", "L", "OTL", "PTS", "PTS%", "+/-"],
+    result: { W: "W", L: "L", OTL: "OT" },
+    games: (n: number) => `Last ${n}`,
+    league: "League", wildcard: "Wild card race", inPlayoffs: "In a playoff spot today", asOf: "As of",
+    window: "Games", scope: "Group", venue: "Venue", none: "No standings yet.",
+  },
   disclaimer: "Non-commercial hobby project. Not affiliated with the NHL.",
 };
 
@@ -124,6 +133,15 @@ const fi: Dict = {
     gsNote: "Luszczyszynin Game Score, yhden pelin arvosana. Pisteet: maalit ja syötöt. Lauk.: laukaukset ja blokit. Kentällä: 5v5-laukaisuyritykset ja -maalit puolesta ja vastaan. Kuri: ansaitut ja otetut jäähyt. Sininen on plussaa, oranssi miinusta.",
   },
   noGames: "Ei otteluita tänä päivänä.",
+  standings: {
+    views: { wildcard: "Wild Card", division: "Divisioona", conference: "Konferenssi", league: "Liiga", form: "Kunto" },
+    venues: { all: "Kaikki", home: "Koti", away: "Vieras" },
+    columns: ["O", "V", "H", "JH", "P", "P%", "+/-"],
+    result: { W: "V", L: "H", OTL: "JH" },
+    games: (n: number) => `${n} ottelua`,
+    league: "Liiga", wildcard: "Villi kortti -taisto", inPlayoffs: "Mahtuisi pudotuspeleihin tänään", asOf: "Tilanne",
+    window: "Ottelut", scope: "Ryhmä", venue: "Pelipaikka", none: "Sarjataulukkoa ei vielä ole.",
+  },
   disclaimer: "Ei-kaupallinen harrasteprojekti. Ei yhteyttä NHL:ään.",
 };
 

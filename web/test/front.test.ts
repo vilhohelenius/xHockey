@@ -4,6 +4,7 @@ import { dicts } from "../functions/_shared/i18n.ts";
 import { strengthOf } from "../functions/_shared/gameCharts.ts";
 import { watchPlayers } from "../functions/_shared/preview.ts";
 import { dayOffset } from "../functions/_shared/schedule.ts";
+import { venueRows } from "../functions/_shared/standings.ts";
 import { periodName, reasonLabel, statLabel } from "../functions/_shared/gamePage.ts";
 import { PENALTY_REASONS_FI } from "../functions/_shared/mh/boxscore.ts";
 import { latestRound, selectDayGames } from "../functions/_shared/mh/dayGames.ts";
@@ -43,4 +44,14 @@ test("players to watch never repeats the best scorer", () => {
 
 test("schedule day stays inside the 8-day window", () => {
   assert.deepEqual([null, "3", "7", "8", "-1", "x"].map(dayOffset), [0, 3, 7, 0, 0, 0]);
+});
+
+test("home table counts only home games, OT loss gets a point", () => {
+  const rows = [{ abbrev: "A" }, { abbrev: "B" }] as any;
+  const games = [
+    { home_abbrev: "A", away_abbrev: "B", home_score: 2, away_score: 3, final_type: "OT" },
+    { home_abbrev: "B", away_abbrev: "A", home_score: 1, away_score: 4, final_type: "REG" },
+  ];
+  const [a] = venueRows(rows, games, "home");
+  assert.deepEqual([a.games_played, a.points, a.ot_losses, a.goal_differential], [1, 1, 1, -1]);
 });
