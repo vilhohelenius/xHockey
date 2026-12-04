@@ -1,0 +1,133 @@
+// Front page: Player of the Day (best single-game Game Score of the latest round, on the xHockey
+// classic player card) and Season Stats (classic overview tiles, leader cards, Team finishing).
+import type { Dict } from "./i18n.ts";
+import { escapeHtml as esc } from "./layout.ts";
+import { gameScore, type GameScoreCounts } from "./mh/gameScore.ts";
+import type { StandingsRow } from "./mh/types.ts";
+import type { GameData } from "./scores.ts";
+import { goalieCard, role, skaterCard, type Row } from "./xh/skaterCard.ts";
+import { TEAM_COLORS, TEAM_NAMES } from "./xh/teamColors.ts";
+
+const MH = "https://morning-hockey.pages.dev";
+const signed = (n: number, digits = 0) => `${n > 0 ? "+" : ""}${n.toFixed(digits)}`;
+
+export interface Candidate { id: number; score: number; tiles: [string, string][] }
+
+/** Every skater and goalie of the games, best Game Score first. Goalie Game Score: 0.1 × saves − 0.75 × goals against. */
+export function candidates(games: GameData[], counts: Map<number, Record<string, GameScoreCounts>>, t: Dict): Candidate[] {
+  const f = t.front;
+  return games.flatMap(({ game, box, gsax }) => {
+    if (!box) return [];
+    const skaters = [...box.awaySkaters, ...box.homeSkaters].flatMap((p) => {
+      const c = counts.get(game.game_id)?.[p.player_id];
+      if (!c) return [];
+      const score = gameScore(c).total;
+      return [{ id: p.player_id, score, tiles: [[f.gameScore, score.toFixed(2)], ["G+A", `${p.goals}+${p.assists}`], ["+/-", signed(p.plus_minus)], [f.shots, String(p.shots)], ["TOI", p.toi]] as [string, string][] }];
+    });
+    const goalies = [...box.awayGoalies, ...box.homeGoalies].filter((p) => p.shots_against > 0).map((p) => {
+      const score = 0.1 * p.saves - 0.75 * (p.shots_against - p.saves);
+      const above = gsax?.get(p.player_id);
+      return { id: p.player_id, score, tiles: [[f.gameScore, score.toFixed(2)], ["SV%", p.save_pct.toFixed(3).replace(/^0/, "")], ["GSAx", above === undefined ? "–" : signed(above, 2)], [f.saves, `${p.saves}/${p.shots_against}`], ["TOI", p.toi]] as [string, string][] };
+    });
+    return [...skaters, ...goalies];
+  }).sort((a, b) => b.score - a.score);
+}
+
+export async function playerOfTheDay(xh: D1Database, mh: D1Database, games: GameData[], t: Dict): Promise<string> {
+  const ids = games.filter((d) => d.box).map((d) => d.game.game_id);
+  if (!ids.length) return "";
+  try {
+    const { results } = await mh.prepare(`SELECT game_id, data FROM game_score_stats WHERE game_id IN (${ids.map(() => "?").join(",")})`)
+      .bind(...ids).all<{ game_id: number; data: string }>();
+    const counts = new Map(results.map((r) => [r.game_id, JSON.parse(r.data) as Record<string, GameScoreCounts>]));
+    // A player the card data does not know yet (debut) is passed over.
+    for (const best of candidates(games, counts, t).slice(0, 3)) {
+      // Each season is a primary key lookup; the recursive part jumps along the key.
+      const { results: stored } = await xh.prepare(`WITH RECURSIVE s(season) AS (
+          SELECT MAX(season) FROM war_rows
+          UNION ALL SELECT (SELECT MAX(season) FROM war_rows WHERE season < s.season) FROM s WHERE season IS NOT NULL
+        ) SELECT w.season, id, name, team, headshot, position, gp, json_extract(data, '$.all') AS stats
+          FROM s CROSS JOIN war_rows w ON w.season = s.season AND w."window" = 'season' AND w.id = ?
+          ORDER BY w.season DESC`).bind(best.id).all<Row>();
+      if (!stored.length) continue;
+      const rows: Row[] = stored.map(({ stats, ...row }) => ({ ...row, ...JSON.parse(String(stats)) }));
+      const night = `<h2>${t.front.potd}</h2><div class="sc-tiles sc-game" data-cols="5">${best.tiles
+        .map(([label, value], i) => `<div class="sc-tile${i ? "" : " sc-total"}"><span>${label}</span><b>${esc(value)}</b></div>`).join("")}</div>`;
+      const card = rows[0].position === "G" ? goalieCard(rows, rows[0], false, "", night) : skaterCard(rows, rows[0], false, role(rows[0]), "", night);
+      return `<div class="potd">${card}</div>`;
+    }
+  } catch (error) {
+    console.error("Player of the Day failed:", error);
+  }
+  return "";
+}
+
+interface Highlight { title: string; team: string; name: string; value: string; detail: string; player: number; headshot: string }
+interface Leader { full: string; short: string; team: string; face?: string; href: string; value: string }
+
+const color = (team: string) => TEAM_COLORS[team] ?? "var(--accent)";
+const logo = (team: string, size: number) => ["light", "dark"].map((theme) =>
+  `<img class="sc-logo-${theme}" src="https://assets.nhle.com/logos/nhl/svg/${esc(team)}_${theme}.svg" alt="" width="${size}" height="${size}" loading="lazy">`).join("");
+const face = (src: string, team: string, size: number) =>
+  `<img class="face ov-face" style="--team:${color(team)}" src="${esc(src)}" alt="" width="${size}" height="${size}" loading="lazy">`;
+const short = (name: string) => name.replace(/^(\S)\S+ /, "$1. ");
+const person = (id: number, name: string, team: string, headshot: string, value: string): Leader =>
+  ({ full: name, short: short(name), team, face: headshot, href: `${MH}/pelaajat/${Number(id)}`, value });
+const club = (team: string, value: string): Leader =>
+  ({ full: TEAM_NAMES[team] ?? team, short: team, team, href: `${MH}/joukkueet/${team.toLowerCase()}`, value });
+
+function leaderCard([title, unit]: string[], rows: Leader[]): string {
+  return `<section class="x-card"><h2>${title}</h2><ol>${rows.map((r, i) => {
+    const image = r.face ? face(r.face, r.team, i ? 28 : 64) : logo(r.team, i ? 28 : 64);
+    const open = `<li${i ? "" : ' class="lead"'} style="--team:${color(r.team)}"><a href="${r.href}">`;
+    return i
+      ? `${open}<em>${i + 1}</em>${image}<span>${esc(r.short)}</span><b>${r.value}</b></a></li>`
+      : `${open}${image}<span>${esc(r.full)}</span><b>${r.value}</b><small>${unit}</small></a></li>`;
+  }).join("")}</ol></section>`;
+}
+
+export async function seasonStats(xh: D1Database, mh: D1Database, t: Dict): Promise<string> {
+  const f = t.front;
+  try {
+    // ponytail: ~1000 rows read per front page view; cache the HTML per sync if D1 reads ever matter.
+    const [highlights, war, teams, standings] = await Promise.all([
+      xh.prepare(`SELECT * FROM highlights WHERE title IN ('Best Game Score', 'Goalies above expected', 'Best expected goal share', 'Trending up', 'Points', 'PDO') ORDER BY title, position`).all<Highlight>(),
+      xh.prepare(`SELECT id, name, team, headshot, json_extract(data, '$.all.box_war') AS v FROM skater_rows
+          WHERE season = (SELECT MAX(season) FROM skater_rows) AND "window" = 'season' ORDER BY v DESC LIMIT 5`).all<{ id: number; name: string; team: string; headshot: string; v: number | null }>(),
+      xh.prepare(`SELECT abbrev, json_extract(data, '$.all.goals_for') AS goals, json_extract(data, '$.all.xg_for') AS xg FROM team_rows
+          WHERE season = (SELECT MAX(season) FROM team_rows) AND "window" = 'season'`).all<{ abbrev: string; goals: number | null; xg: number | null }>(),
+      mh.prepare("SELECT * FROM standings_rows ORDER BY points DESC, games_played, goal_differential DESC LIMIT 5").all<StandingsRow>(),
+    ]);
+    const list = (title: string) => highlights.results.filter((r) => r.title === title);
+    if (!highlights.results.length) return "";
+
+    const tiles = ["Best Game Score", "Goalies above expected", "Best expected goal share", "Trending up"].flatMap((title, i) =>
+      list(title).slice(0, 1).map((r) => {
+        const [label, note] = f.tiles[i];
+        const who = r.player ? r.name : TEAM_NAMES[r.team] ?? r.team;
+        return `<div class="ov-tile" style="--team:${color(r.team)}"><small>${label}</small><span class="ov-who">${r.headshot ? face(r.headshot, r.team, 44) : logo(r.team, 44)}<b>${esc(who)}</b></span><strong>${esc(r.value)}</strong><small>${note}</small></div>`;
+      })).join("");
+
+    const points = list("Points").slice(0, 5).map((r) => {
+      const [, goals, assists] = /(\d+) G, (\d+) A/.exec(r.detail) ?? [];
+      return person(r.player, r.name, r.team, r.headshot, `${goals ? `<small>${goals}+${assists}=</small>` : ""}${esc(r.value)}`);
+    });
+    const cards = [
+      leaderCard(f.points, points),
+      leaderCard(f.war, war.results.filter((r) => r.v !== null).map((r) => person(r.id, r.name, r.team, r.headshot, r.v!.toFixed(2)))),
+      leaderCard(f.teamPoints, standings.results.map((r) => club(r.abbrev, `<small>${r.wins}-${r.losses}-${r.ot_losses} ${f.pts}</small>${r.points}`))),
+      leaderCard(f.pdo, list("PDO").slice(0, 5).map((r) => club(r.team, esc(r.value)))),
+    ].join("");
+
+    const finishing = teams.results.map((r) => ({ abbrev: r.abbrev, goals: r.goals ?? 0, xg: r.xg ?? 0 }))
+      .sort((a, b) => b.goals - b.xg - (a.goals - a.xg));
+    const rows = (title: string, items: typeof finishing) => `<tbody><tr><th colspan="4">${title}</th></tr>${items.map((r) =>
+      `<tr><td><a href="${MH}/joukkueet/${esc(r.abbrev.toLowerCase())}">${logo(r.abbrev, 22)}${esc(TEAM_NAMES[r.abbrev] ?? r.abbrev)}</a></td><td>${r.goals}</td><td>${r.xg.toFixed(1)}</td><td><b>${signed(r.goals - r.xg, 1)}</b></td></tr>`).join("")}</tbody>`;
+    const table = finishing.length ? `<section class="ov-card"><h2>${f.finishing}</h2><p class="card-note">${f.finishingNote}</p><table class="ov-table"><thead><tr>${f.finishingHead.map((h) => `<th>${h}</th>`).join("")}</tr></thead>${rows(f.hot, finishing.slice(0, 5))}${rows(f.cold, finishing.slice(-5).reverse())}</table><a class="ov-more" href="https://xhockey.pages.dev/teams?strength=all&amp;tab=shooting&amp;sort=gax">${f.fullList}</a></section>` : "";
+
+    return `<section class="x-stats"><h2 class="x-heading">${f.seasonStats}</h2><div class="x-tiles">${tiles}</div><div class="x-pair">${cards}</div>${table}</section>`;
+  } catch (error) {
+    console.error("Season stats failed:", error);
+    return "";
+  }
+}

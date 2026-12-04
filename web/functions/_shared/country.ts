@@ -58,5 +58,5 @@ export function htmlStyle(request: Request): string {
   const accent = readAccent(request);
   const team = readCookie(request, "accent_team") ?? "";
   const color = accent === "country" ? country.color : accent === "team" && Object.hasOwn(TEAM_COLORS, team) ? TEAM_COLORS[team] : "";
-  return `--flag:${country.flag}${color ? `;--accent-l:${readable(color, "#F2F2F4", 0)};--accent-d:${readable(color, "#19191D", 255)}` : ""}`;
+  return `--flag-color:${country.color};--flag:${country.flag}${color ? `;--accent-l:${readable(color, "#F2F2F4", 0)};--accent-d:${readable(color, "#19191D", 255)}` : ""}`;
 }

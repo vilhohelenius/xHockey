@@ -34,6 +34,21 @@
     });
   }
 
+  // Column sorting of the country tables: first click descending (names ascending), then reversed.
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest(".yf th button");
+    if (!button) return;
+    var th = button.parentNode, table = th.closest("table"), body = table.tBodies[0], key = th.cellIndex;
+    var now = th.getAttribute("aria-sort");
+    var dir = now ? (now === "descending" ? "ascending" : "descending") : key ? "descending" : "ascending";
+    var value = function (row) { var c = row.cells[key]; return c.dataset.v || c.textContent.trim(); };
+    [].slice.call(body.rows).sort(function (a, b) {
+      return value(a).localeCompare(value(b), undefined, { numeric: true }) * (dir === "ascending" ? 1 : -1);
+    }).forEach(function (row) { body.appendChild(row); });
+    table.querySelectorAll("th").forEach(function (h) { h.removeAttribute("aria-sort"); });
+    th.setAttribute("aria-sort", dir);
+  });
+
   var root = document.getElementById("spoiler");
   if (!root) return;
   var boxes = [].slice.call(root.querySelectorAll(".seen-toggle"));

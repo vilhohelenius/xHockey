@@ -1,0 +1,149 @@
+/* Ported from xHockey classic style.css (player card, overview tiles and finishing table), then the front page mockup. */
+/* Skater summary card */
+.sc { max-width: 720px; background: var(--card-bg); border: 1px solid var(--border); border-top: 6px solid var(--team, var(--accent)); border-radius: 0 0 24px 0; padding: 14px; }
+.sc h1, .sc h2, .sc figcaption, .sc b { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; line-height: 1; }
+.sc-head { display: flex; align-items: center; gap: 12px; }
+.sc-mug { width: 96px; height: 96px; border-radius: 50%; background: var(--bg); border: 3px solid var(--team, var(--accent)); }
+.sc-who { flex: 1; min-width: 0; }
+.sc-who h1 { margin: 0 0 4px; font-size: clamp(1.7rem, 7vw, 2.6rem); }
+.sc-who p { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
+.sc-logo { object-fit: contain; align-self: flex-start; width: 56px; height: 40px; }
+.sc-logo-dark { display: none; }
+:root[data-theme="dark"] .sc-logo-dark { display: block; }
+:root[data-theme="dark"] .sc-logo-light { display: none; }
+.sc h2 { margin: 14px 0 8px; font-size: 1.15rem; color: var(--muted); }
+.sc-hero, .sc-tiles { display: grid; gap: 6px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sc-hero { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
+.sc-tiles[data-cols="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sc .season-picker { margin: 12px 0 0; }
+.sc-team .sc-logo { align-self: center; width: 108px; height: 76px; }
+.sc-hero[data-cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sc-forecast { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 28px; }
+.sc-forecast svg { width: 180px; flex: none; }
+.sc-forecast circle { fill: none; stroke-width: 8; stroke: var(--slice); }
+.sc-forecast ul { flex: 1; min-width: 240px; margin: 0; padding: 0; list-style: none; }
+.sc-forecast li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+.sc-forecast li::before { content: ""; width: 14px; height: 14px; flex: none; background: var(--slice); }
+.sc-forecast li span { flex: 1; font-size: 0.85rem; }
+.sc-forecast li b { font-size: 1.3rem; font-family: var(--font-display); font-weight: 600; }
+.forecast { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; align-items: center; }
+.forecast .sc-forecast { flex-direction: column; }
+.forecast .sc-forecast ul { flex: none; width: 100%; max-width: 320px; }
+.matchups h3 { margin: 0 0 10px; font-family: var(--font-display); font-weight: 600; text-transform: uppercase; }
+.matchups ul { margin: 0; padding: 0; list-style: none; }
+.matchups li { display: flex; align-items: center; gap: 10px; min-height: 40px; }
+.matchups li > a, .matchups li > em { width: 48px; flex: none; text-align: center; font-style: normal; font-size: 0.8rem; color: var(--muted); }
+.matchups svg { vertical-align: middle; }
+.matchups img { width: 48px; height: 32px; object-fit: contain; }
+.matchups li span { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.matchups li i { height: 24px; max-width: calc(100% - 3.5rem); min-width: 4px; border-radius: 0 0 8px 0; outline: 1px solid var(--border); }
+.matchups li b { font-family: var(--font-display); font-weight: 600; font-size: 1.3rem; }
+.matchups .sc-logo-dark { display: none; }
+:root[data-theme="dark"] .matchups .sc-logo-dark { display: inline; }
+:root[data-theme="dark"] .matchups .sc-logo-light { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .matchups .sc-logo-dark { display: inline; } :root:not([data-theme="light"]) .matchups .sc-logo-light { display: none; } }
+.sc-s0 { --slice: #9a9aa4; } .sc-s1 { --slice: #e8908c; } .sc-s2 { --slice: #e8c4a0; }
+.sc-s3 { --slice: #f0d98c; } .sc-s4 { --slice: #f5c84c; } .sc-s5 { --slice: #a97400; }
+@media (max-width: 480px) { .sc-hero[data-cols="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sc-team .sc-who h1 { font-size: clamp(1.5rem, 6vw, 2.3rem); }
+.sc-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.card-table tfoot > tr > * { font-weight: 700; border-top: 2px solid var(--border); }
+.sc-usage { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.sc-hero div, .sc-tile { display: flex; flex-direction: column; justify-content: space-between; gap: 6px; padding: 8px 10px; background: var(--bg); border-radius: 0 0 14px 0; }
+.sc span { font-size: 0.75rem; line-height: 1.2; }
+.sc b { font-size: 2rem; }
+.sc-hero div:first-child { background: #f5c84c; color: #141417; }
+.sc { --tile-mid: #e4e4e8; --tile-hi: #f5c84c; --tile-lo: #e8908c; }
+.sc-hi { background: color-mix(in srgb, var(--tile-hi) var(--t), var(--tile-mid)); color: #141417; }
+.sc-lo { background: color-mix(in srgb, var(--tile-lo) var(--t), var(--tile-mid)); color: #141417; }
+:root[data-theme="dark"] .sc { --tile-mid: #34343c; --tile-lo: #b04442; }
+:root[data-theme="dark"] .sc-hi, :root[data-theme="dark"] .sc-lo { color: #fff; }
+:root[data-theme="dark"] .sc-hi.sc-strong { color: #141417; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .sc-logo-dark { display: block; }
+  :root:not([data-theme="light"]) .sc-logo-light { display: none; }
+  :root:not([data-theme="light"]) .sc { --tile-mid: #34343c; --tile-lo: #b04442; }
+  :root:not([data-theme="light"]) .sc-hi, :root:not([data-theme="light"]) .sc-lo { color: #fff; }
+  :root:not([data-theme="light"]) .sc-hi.sc-strong { color: #141417; }
+}
+.sc-charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-top: 14px; }
+.sc-chart { margin: 0; }
+.sc-chart figcaption { font-size: 1.15rem; margin-bottom: 4px; }
+.sc-chart svg { display: block; width: 100%; }
+.sc-chart line { stroke: var(--border); }
+.sc-chart text { fill: var(--muted); font-size: 15px; }
+.sc-chart polyline { fill: none; stroke-width: 3; }
+.sc-chart .sc-a { stroke: var(--accent); fill: none; }
+.sc-chart .sc-b { stroke: var(--text); fill: none; stroke-dasharray: 8 6; }
+.sc-chart .sc-c { stroke: #3d8fd1; fill: none; stroke-dasharray: 2 5; }
+.sc-chart circle { stroke-dasharray: none !important; stroke-width: 2; }
+.sc-key { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 0.75rem; }
+.sc-key li::before { content: ""; display: inline-block; width: 24px; margin-right: 6px; vertical-align: middle; border-top: 3px solid var(--accent); }
+.sc-key li.sc-b::before { border-top: 3px dashed var(--text); }
+.sc-key li.sc-c::before { border-top: 3px dotted #3d8fd1; }
+.sc-note { margin: 10px 0 0; font-size: 0.75rem; color: var(--muted); }
+.sc-actions { display: flex; gap: 14px; align-items: center; margin: 10px 0 14px; font-size: 0.85rem; }
+@media (max-width: 480px) { .sc-tiles:not(.sc-usage) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sc-mug { width: 72px; height: 72px; } .sc b { font-size: 1.7rem; } .sc-logo { width: 40px; } .sc-team .sc-logo { width: 76px; height: 56px; } .sc-tiles.sc-five { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(5, auto); grid-auto-flow: column; } }
+.ov-tile { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border: 1px solid var(--border); border-top: 4px solid var(--team); border-radius: 10px; color: inherit; text-decoration: none; }
+.ov-tile small { color: var(--muted); }
+.ov-tile strong { font-family: var(--font-display); font-size: 2.4rem; line-height: 1; }
+.ov-who { display: flex; align-items: center; gap: 8px; }
+.ov-face { border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 2px var(--team); }
+.ov-card { margin: 0; min-width: 0; }
+.ov-card h2, .ov-card h3 { font-family: var(--font-display); text-transform: uppercase; margin: 0 0 4px; }
+.ov-more { display: block; text-align: right; margin-top: 8px; font-size: 0.85rem; font-weight: 600; color: var(--accent); text-decoration: none; }
+.ov-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.ov-table td, .ov-table th { padding: 5px 4px; text-align: right; border-bottom: 1px solid var(--border); }
+.ov-table td:first-child, .ov-table th:first-child { text-align: left; }
+.ov-table a { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+.ov-table tbody th { color: var(--muted); text-transform: uppercase; font-size: 0.75rem; }
+.card-note { color: var(--muted); font-size: .8rem; }
+
+/* Player of the Day */
+.potd { display: flex; flex-direction: column; min-width: 0; }
+.potd .sc { margin: 0; max-width: none; }
+.potd .sc .sc-charts { grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 8px; }
+.potd .sc .sc-tiles.sc-game { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.potd .sc .sc-game .sc-tile { padding-left: 6px; padding-right: 4px; }
+.potd .sc .sc-game b { font-size: 1.6rem; }
+.potd .sc .sc-total { background: #f5c84c; color: #141417; }
+.potd .sc .sc-chart svg { overflow: visible; }
+.potd .sc .sc-chart text { font-size: 18px; }
+.potd .sc-actions { margin: 10px 0 0; justify-content: center; }
+
+/* Season Stats */
+.x-stats { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.x-heading { margin: 0; text-align: center; font: 600 1.8rem var(--font-display); }
+.x-tiles, .x-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.x-stats .ov-tile { align-items: center; justify-content: space-between; gap: 6px; padding: 12px; text-align: center; min-width: 0;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--team) 14%, var(--card-bg)), var(--card-bg) 65%);
+  border: 1px solid var(--border); border-top: 4px solid var(--team); border-radius: 14px; color: var(--text); }
+.x-stats .ov-tile strong { font: 600 2.2rem/1 var(--font-display); }
+.x-stats small { color: var(--muted); font-size: .75rem; }
+.x-stats .ov-who { flex-direction: column; gap: 4px; font-weight: 600; }
+.x-stats .ov-who img { height: 40px; width: auto; }
+.x-stats .sc-logo-dark { display: none; }
+:root[data-theme="dark"] .x-stats .sc-logo-dark { display: inline; }
+:root[data-theme="dark"] .x-stats .sc-logo-light { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .x-stats .sc-logo-dark { display: inline; } :root:not([data-theme="light"]) .x-stats .sc-logo-light { display: none; } }
+.x-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; min-width: 0; }
+.x-card h2 { margin: 0; padding: 10px 8px 6px; text-align: center; font: 600 1.3rem var(--font-display); }
+.x-card ol { list-style: none; margin: 0; padding: 0 0 6px; }
+.x-card a { display: grid; grid-template-columns: 12px 28px minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 5px 10px; color: var(--text); text-decoration: none; }
+.x-card em { font: normal .75rem var(--font-body); color: var(--muted); }
+.x-card img { width: 28px; height: 28px; }
+.x-card img.face { border-radius: 50%; border: 2px solid var(--team); background: var(--bg); object-fit: cover; }
+.x-card span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .85rem; }
+.x-card b { font: 600 1.25rem/1 var(--font-display); }
+.x-card b small { font: normal .85rem var(--font-body); color: var(--text); margin-right: 2px; }
+.x-card li.lead { border-top: 3px solid var(--team); background: linear-gradient(170deg, color-mix(in srgb, var(--team) 22%, var(--card-bg)), var(--card-bg) 85%); margin-bottom: 4px; }
+.x-card li.lead a { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px 8px; text-align: center; }
+.x-card li.lead img { width: 64px; height: 64px; }
+.x-card li.lead span { max-width: 100%; font-weight: 600; }
+.x-card li.lead b { font-size: 2.2rem; }
+.x-card li.lead b small { font-size: 1.15rem; margin-right: 4px; }
+.x-stats .ov-card { margin: 0; padding: 12px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; }
+.x-stats .ov-card h2 { font: 600 1.3rem var(--font-display); text-align: center; text-transform: uppercase; }
+.x-stats .card-note { text-align: center; margin: 0 0 6px; }
+/* As in the mockup, phones skip Season Stats. */
+@media (max-width: 859px) { .x-stats { display: none; } }

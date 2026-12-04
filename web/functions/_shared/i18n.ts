@@ -2,6 +2,13 @@
 const en = {
   nav: { scores: "Scores", games: "Games", standings: "Standings", stats: "Stats", teams: "Teams", forecasts: "Forecasts" },
   settings: "Settings",
+  top: { schedule: "Schedule", primetime: "Prime time", bingo: "Bingo", archive: "Archive", overview: "Overview", points: "Points", goalies: "Goalies", countries: "Countries", expected: "Expected", analytics: "Analytics", search: "Search players or teams", noMatch: "No matches.", mode: "Light or dark" },
+  front: {
+    potd: "Player of the Day", seasonStats: "Season Stats", gameScore: "Game Score", saves: "Saves", shots: "Shots",
+    tiles: [["Best Game Score", "Per game"], ["Top goalie", "Goals saved above expected"], ["Best team, 5on5", "Expected goal share"], ["Hottest, last 10", "Change in xG share"]],
+    points: ["Points", "points"], war: ["Box WAR", "wins above replacement"], teamPoints: ["Team points", "points"], pdo: ["PDO", "shooting % + save %"], pts: "pts",
+    finishing: "Team finishing", finishingNote: "Goals minus expected goals, all strengths.", finishingHead: ["Team", "Goals", "Expected", "Diff"], hot: "Hot", cold: "Cold", fullList: "Full list →",
+  },
   menu: "Menu",
   language: "Language",
   theme: "Theme",
@@ -95,6 +102,13 @@ export type Dict = typeof en;
 const fi: Dict = {
   nav: { scores: "Tulokset", games: "Pelit", standings: "Sarjataulukko", stats: "Tilastot", teams: "Joukkueet", forecasts: "Ennusteet" },
   settings: "Asetukset",
+  top: { schedule: "Otteluohjelma", primetime: "Prime time", bingo: "Bingo", archive: "Arkisto", overview: "Yleiskatsaus", points: "Pistepörssi", goalies: "Maalivahdit", countries: "Maat", expected: "Odotetut", analytics: "Analytiikka", search: "Hae pelaajia tai joukkueita", noMatch: "Ei osumia.", mode: "Vaalea tai tumma" },
+  front: {
+    potd: "Päivän pelaaja", seasonStats: "Kauden tilastot", gameScore: "Game Score", saves: "Torjunnat", shots: "Laukaukset",
+    tiles: [["Paras Game Score", "Per ottelu"], ["Paras maalivahti", "Torjutut maalit yli odotuksen"], ["Paras joukkue, 5v5", "Odotettujen maalien osuus"], ["Kuumin, 10 viime", "Muutos xG-osuudessa"]],
+    points: ["Pisteet", "pistettä"], war: ["Box WAR", "voittoa yli korvaajatason"], teamPoints: ["Joukkuepisteet", "pistettä"], pdo: ["PDO", "laukaisu-% + torjunta-%"], pts: "p",
+    finishing: "Joukkueiden viimeistely", finishingNote: "Maalit miinus odotetut maalit, kaikki pelitilanteet.", finishingHead: ["Joukkue", "Maalit", "Odotetut", "Ero"], hot: "Kuumat", cold: "Kylmät", fullList: "Koko lista →",
+  },
   menu: "Valikko",
   language: "Kieli",
   theme: "Teema",
