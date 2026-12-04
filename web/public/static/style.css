@@ -250,3 +250,15 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 .search { display: flex; gap: 8px; margin-bottom: 8px; }
 .search input { flex: 1; min-width: 0; font: 1rem var(--font-body); padding: 10px; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; }
 .found li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; }
+
+/* Score strip (wide screens) and the details opened under a card row */
+.strip { display: none; }
+@media (min-width: 900px) {
+  .strip { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 12px; }
+  .strip .game-card { width: 250px; zoom: .55; }
+  .strip .live-tag { display: none; }
+}
+.expand { grid-column: 1 / -1; display: grid; gap: 10px; min-width: 0; }
+.expand > .btn { justify-self: center; }
+.expand .game-cols { margin: 0; }
+.strip .score-note { display: none; } .strip .has-note .score { transform: none; }

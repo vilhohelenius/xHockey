@@ -1,6 +1,6 @@
 // Rendering for the front page: game cards (also in spoiler mode), country players, next game day.
 import type { Country } from "./country.ts";
-import { timeLabel } from "./dates.ts";
+import { dayLabel, timeLabel } from "./dates.ts";
 import type { Dict, Lang } from "./i18n.ts";
 import { escapeHtml as esc } from "./layout.ts";
 import type { LiveStatus, ParsedBoxScore } from "./mh/boxScoreCache.ts";
@@ -98,10 +98,10 @@ export function countrySection(games: GameData[], t: Dict, country: Country, tit
   return `<section class="panel"><h2 class="country-head">${esc(title)}</h2>${body || `<p class="empty">${s.countryNone}</p>`}</section>`;
 }
 
-export function nextRoundSection(games: GameRow[], title: string, lang: Lang): string {
+export function nextRoundSection(games: GameRow[], title: string, lang: Lang, withDay = false): string {
   const cells = games.map((g) => {
     const [ca, ch] = jerseyColors(g.away_abbrev, g.home_abbrev);
-    return `<a class="next-game" style="--ca:${ca};--ch:${ch}" href="${OLD}/ottelut/${g.game_id}"><span><img src="${esc(g.away_logo)}" alt="" loading="lazy"> – <img src="${esc(g.home_logo)}" alt="" loading="lazy"></span><span>${esc(g.away_abbrev)} – ${esc(g.home_abbrev)}</span><b>${timeLabel(g.start_time_utc, lang)}</b></a>`;
+    return `<a class="next-game" style="--ca:${ca};--ch:${ch}" href="/games/${g.game_id}"><span><img src="${esc(g.away_logo)}" alt="" loading="lazy"> – <img src="${esc(g.home_logo)}" alt="" loading="lazy"></span><span>${esc(g.away_abbrev)} – ${esc(g.home_abbrev)}</span>${withDay ? `<small>${esc(dayLabel(g.date, lang))}</small>` : ""}<b>${timeLabel(g.start_time_utc, lang)}</b></a>`;
   });
   return games.length ? `<section class="panel"><h2>${title}</h2><div class="next-grid">${cells.join("")}</div></section>` : "";
 }
