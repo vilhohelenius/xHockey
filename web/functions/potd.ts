@@ -1,15 +1,15 @@
-// Archive of Players of the Day: the full cards, ten nights per numbered page, newest first.
+// Archive of Players of the Day: the full cards, twelve nights per numbered page, newest first.
 // Nothing extra is stored: winners follow from the saved box scores.
 import type { Env } from "./_shared/auth.ts";
 import { loadGames } from "./_shared/front.ts";
-import { playerOfTheDay } from "./_shared/frontStats.ts";
+import { archiveCard, savedCards } from "./_shared/frontStats.ts";
 import { dicts } from "./_shared/i18n.ts";
 import { render } from "./_shared/layout.ts";
 import { clusters, roundDone } from "./_shared/mh/dayGames.ts";
 import type { GameRow } from "./_shared/mh/types.ts";
 import { readPrefs, spoilerOn } from "./_shared/prefs.ts";
 
-const PER_PAGE = 10;
+const PER_PAGE = 12;
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const prefs = readPrefs(request);
@@ -35,13 +35,13 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const pages = Math.max(1, Math.ceil(nights.length / PER_PAGE));
   const current = Math.min(pages, Math.max(1, Math.trunc(Number(url.searchParams.get("page"))) || 1));
   const from = (current - 1) * PER_PAGE;
+  const shownNights = nights.slice(from, from + PER_PAGE);
+  const saved = await savedCards(env.MH, shownNights.map((n) => n[0].game_id));
   const cards: string[] = [];
   // One night at a time: a few dozen parameters per query, and no burst towards the NHL API.
-  for (const night of nights.slice(from, from + PER_PAGE)) {
-    const { data } = await loadGames(env.MH, night);
-    const card = await playerOfTheDay(env.XH, env.MH, data, t, prefs.lang, "");
-    const game = card && /data-game="(\d+)"/.exec(card)?.[1];
-    if (card) cards.push(game ? card.replace(/<\/div>$/, `<a class="potd-all" href="/games/${game}?show=1">${f.potdGame}</a></div>`) : card);
+  for (const night of shownNights) {
+    const card = await archiveCard(env.XH, env.MH, { date: night[0].date, saved: saved.get(night[0].game_id), load: async () => (await loadGames(env.MH, night)).data }, t, prefs.lang);
+    if (card) cards.push(card);
   }
   if (!cards.length) return page(`<p class="potd-title">${f.potdNone}</p>`);
 

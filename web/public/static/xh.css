@@ -100,7 +100,10 @@
 .card-note { color: var(--muted); font-size: .8rem; }
 
 /* Player of the Day */
-.potd { display: flex; flex-direction: column; min-width: 0; }
+.potd { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "card card" "link share" "now now"; align-items: center; align-content: start; min-width: 0; }
+.potd > .sc { grid-area: card; }
+.potd > .sc-actions { grid-area: share; }
+.potd-now { grid-area: now; color: var(--muted); font-size: .72rem; }
 .potd .sc { margin: 0; max-width: none; }
 .potd .sc .sc-charts { grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 8px; }
 .potd .sc .sc-tiles.sc-game { grid-template-columns: repeat(5, minmax(0, 1fr)); }
@@ -190,7 +193,7 @@
 }
 
 /* Players of the Day archive */
-.potd-all { align-self: center; padding: 6px; font-size: .8rem; font-weight: 600; }
+.potd-all { grid-area: link; justify-self: start; padding: 6px 0; font-size: .8rem; font-weight: 600; }
 .potd-title { text-align: center; }
 .potd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 20px; align-items: start; }
 .potd-pages { display: grid; justify-items: center; gap: 6px; margin: 12px 0; }

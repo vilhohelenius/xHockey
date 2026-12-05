@@ -42,31 +42,80 @@ async function gameCounts(mh: D1Database, ids: number[]): Promise<Map<number, Re
   return new Map(results.map((r) => [r.game_id, JSON.parse(r.data) as Record<string, GameScoreCounts>]));
 }
 
-export async function playerOfTheDay(xh: D1Database, mh: D1Database, games: GameData[], t: Dict, lang: Lang, after = `<a class="potd-all" href="/potd">${t.front.potdAll}</a>`): Promise<string> {
+interface Winner { game: number; tiles: [string, string][]; rows: Row[] }
+
+async function winner(xh: D1Database, mh: D1Database, games: GameData[], t: Dict): Promise<Winner | null> {
   const ids = games.filter((d) => d.box).map((d) => d.game.game_id);
-  if (!ids.length) return "";
+  if (!ids.length) return null;
+  const counts = await gameCounts(mh, ids);
+  // A player the card data does not know yet (debut) is passed over.
+  for (const best of candidates(games, counts, t).slice(0, 3)) {
+    // Each season is a primary key lookup; the recursive part jumps along the key.
+    const { results: stored } = await xh.prepare(`WITH RECURSIVE s(season) AS (
+        SELECT MAX(season) FROM war_rows
+        UNION ALL SELECT (SELECT MAX(season) FROM war_rows WHERE season < s.season) FROM s WHERE season IS NOT NULL
+      ) SELECT w.season, id, name, team, headshot, position, gp, json_extract(data, '$.all') AS stats
+        FROM s CROSS JOIN war_rows w ON w.season = s.season AND w."window" = 'season' AND w.id = ?
+        ORDER BY w.season DESC`).bind(best.id).all<Row>();
+    if (stored.length) return { game: best.game, tiles: best.tiles, rows: stored.map(({ stats, ...row }) => ({ ...row, ...JSON.parse(String(stats)) })) };
+  }
+  return null;
+}
+
+function nightCard(won: Winner, date: string, t: Dict, lang: Lang, after: string): string {
+  // Tile labels are stored as shown when saved; relabel by position so the viewer's language applies.
+  const { rows } = won;
+  const f = t.front;
+  const labels = rows[0].position === "G" ? [f.gameScore, "SV%", "GSAx", f.saves, "TOI"] : [f.gameScore, "G+A", "+/-", f.shots, "TOI"];
+  const night = `<h2>${f.potd} · ${esc(dayLabel(date, lang))}</h2><div class="sc-tiles sc-game" data-cols="5">${won.tiles
+    .map(([, value], i) => `<div class="sc-tile${i ? "" : " sc-total"}"><span>${labels[i]}</span><b>${esc(value)}</b></div>`).join("")}</div>`;
+  const card = rows[0].position === "G" ? goalieCard(rows, rows[0], false, "", night) : skaterCard(rows, rows[0], false, role(rows[0]), "", night);
+  return `<div class="potd">${card}${after}</div>`;
+}
+
+// potd_cards keeps each night's card as it was while that night was the current one. Missing table = nothing saved.
+export async function savedCards(mh: D1Database, keys: number[]): Promise<Map<number, string>> {
+  if (!keys.length) return new Map();
   try {
-    const counts = await gameCounts(mh, ids);
-    // A player the card data does not know yet (debut) is passed over.
-    for (const best of candidates(games, counts, t).slice(0, 3)) {
-      // Each season is a primary key lookup; the recursive part jumps along the key.
-      const { results: stored } = await xh.prepare(`WITH RECURSIVE s(season) AS (
-          SELECT MAX(season) FROM war_rows
-          UNION ALL SELECT (SELECT MAX(season) FROM war_rows WHERE season < s.season) FROM s WHERE season IS NOT NULL
-        ) SELECT w.season, id, name, team, headshot, position, gp, json_extract(data, '$.all') AS stats
-          FROM s CROSS JOIN war_rows w ON w.season = s.season AND w."window" = 'season' AND w.id = ?
-          ORDER BY w.season DESC`).bind(best.id).all<Row>();
-      if (!stored.length) continue;
-      const rows: Row[] = stored.map(({ stats, ...row }) => ({ ...row, ...JSON.parse(String(stats)) }));
-      const night = `<h2>${t.front.potd} · ${esc(dayLabel(games[0].game.date, lang))}</h2><div class="sc-tiles sc-game" data-cols="5">${best.tiles
-        .map(([label, value], i) => `<div class="sc-tile${i ? "" : " sc-total"}"><span>${label}</span><b>${esc(value)}</b></div>`).join("")}</div>`;
-      const card = rows[0].position === "G" ? goalieCard(rows, rows[0], false, "", night) : skaterCard(rows, rows[0], false, role(rows[0]), "", night);
-      return `<div class="potd" data-game="${best.game}">${card}${after}</div>`;
+    const { results } = await mh.prepare(`SELECT night_game_id AS id, data FROM potd_cards WHERE night_game_id IN (${keys.map(() => "?").join(",")})`)
+      .bind(...keys).all<{ id: number; data: string }>();
+    return new Map(results.map((r) => [r.id, r.data]));
+  } catch (error) {
+    console.error("Saved Player of the Day lookup failed:", error);
+    return new Map();
+  }
+}
+
+/** The front page: computed now, and saved for the archive when it changed. */
+export async function playerOfTheDay(xh: D1Database, mh: D1Database, games: GameData[], t: Dict, lang: Lang): Promise<string> {
+  try {
+    const won = await winner(xh, mh, games, t);
+    if (!won) return "";
+    try {
+      await mh.prepare(`INSERT INTO potd_cards (night_game_id, data, saved_at) VALUES (?, ?, datetime('now'))
+          ON CONFLICT(night_game_id) DO UPDATE SET data = excluded.data, saved_at = excluded.saved_at WHERE data <> excluded.data`)
+        .bind(games[0].game.game_id, JSON.stringify(won)).run();
+    } catch (error) {
+      console.error("Saving Player of the Day failed:", error);
     }
+    return nightCard(won, games[0].game.date, t, lang, `<a class="potd-all" href="/potd?show=1">${t.front.potdAll}</a>`);
   } catch (error) {
     console.error("Player of the Day failed:", error);
+    return "";
   }
-  return "";
+}
+
+/** The archive: the saved card; a night from before saving began is computed with today's season numbers. */
+export async function archiveCard(xh: D1Database, mh: D1Database, night: { date: string; saved?: string; load: () => Promise<GameData[]> }, t: Dict, lang: Lang): Promise<string> {
+  try {
+    const won: Winner | null = night.saved ? JSON.parse(night.saved) : await winner(xh, mh, await night.load(), t);
+    if (!won) return "";
+    const note = night.saved ? "" : `<small class="potd-now">${t.front.potdNow}</small>`;
+    return nightCard(won, night.date, t, lang, `<a class="potd-all" href="/games/${Number(won.game)}?show=1">${t.front.potdGame}</a>${note}`);
+  } catch (error) {
+    console.error("Player of the Day card failed:", error);
+    return "";
+  }
 }
 
 interface Highlight { title: string; team: string; name: string; value: string; detail: string; player: number; headshot: string }

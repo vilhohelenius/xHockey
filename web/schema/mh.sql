@@ -60,3 +60,6 @@ CREATE TABLE IF NOT EXISTS favorite_players (
     created_at TEXT NOT NULL,
     PRIMARY KEY (email, player_id)
 );
+
+-- Player of the Day card as it was on its night (new in xHockey).
+CREATE TABLE IF NOT EXISTS potd_cards (night_game_id INTEGER PRIMARY KEY, data TEXT NOT NULL, saved_at TEXT NOT NULL);
