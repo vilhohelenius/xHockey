@@ -5,7 +5,7 @@ import { countryTitle, readCountry } from "./country.ts";
 import { addDays, dayLabel, helsinkiToday } from "./dates.ts";
 import { escapeHtml, render } from "./layout.ts";
 import { getBoxScore, loadBoxScoreRows, missingBoxRetryScript } from "./mh/boxScoreCache.ts";
-import { isGameLive, latestRound, loadRoundCandidates, MAX_DAY_OFFSET, MIN_DAY_OFFSET, roundDone, roundKey, selectDayGames } from "./mh/dayGames.ts";
+import { clusters, isGameLive, latestRound, loadRoundCandidates, MAX_DAY_OFFSET, MIN_DAY_OFFSET, roundDone, roundKey, selectDayGames } from "./mh/dayGames.ts";
 import type { GameRow } from "./mh/types.ts";
 import { dayOffset } from "./dayOffset.ts";
 import { readCookie, readPrefs, spoilerOn } from "./prefs.ts";
@@ -66,9 +66,12 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   for (const g of candidates.filter((g) => !g.is_finished && isGameLive(g))) await getBoxScore(db, g);
   const current = latestRound(candidates);
   const last = current.at(-1)?.start_time_utc ?? new Date().toISOString();
-  const after = (await db.prepare("SELECT * FROM games WHERE date >= ? AND start_time_utc > ? AND is_finished = 0 ORDER BY start_time_utc LIMIT 20").bind(addDays(today, -3), last).all<GameRow>()).results;
-  const upcoming = after.filter((g) => g.date === after[0].date);
-  const strip = (hidden: boolean) => scoreStrips(current, upcoming, hidden, prefs.lang, t, country);
+  const after = (await db.prepare("SELECT * FROM games WHERE date >= ? AND start_time_utc > ? AND is_finished = 0 ORDER BY start_time_utc LIMIT 40").bind(addDays(today, -3), last).all<GameRow>()).results;
+  // The running night stays whole (started and not yet started); the round after it follows under its own day.
+  const rounds = clusters([...current.slice(-1), ...after]);
+  const tonight = current.length ? (rounds.shift() ?? []).slice(1) : [];
+  const upcoming = rounds[0] ?? [];
+  const strip = (hidden: boolean) => scoreStrips([...current, ...tonight], upcoming, hidden, prefs.lang, t, country);
 
   const next = await db.prepare("SELECT date FROM games WHERE is_finished = 0 AND date > ? ORDER BY date LIMIT 1").bind(today).first<{ date: string }>();
   const nextGames = next ? (await db.prepare("SELECT * FROM games WHERE date = ? ORDER BY start_time_utc").bind(next.date).all<GameRow>()).results : [];
@@ -121,15 +124,15 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   // The spoiler shield's "show normal page" keeps scores here too.
   // Player of the Day changes when a night is over; until then (and until its numbers sync) the previous one stays.
   const night = async () => {
-    const own = roundDone(current, upcoming[0]?.start_time_utc) ? await playerOfTheDay(env.XH, db, round.data, t) : "";
+    const own = roundDone(current, after[0]?.start_time_utc) ? await playerOfTheDay(env.XH, db, round.data, t, prefs.lang) : "";
     if (own || !current.length) return own;
     const earlier = latestRound(candidates.filter((g) => g.start_time_utc < current[0].start_time_utc));
-    return playerOfTheDay(env.XH, db, (await loadGames(db, earlier)).data, t);
+    return playerOfTheDay(env.XH, db, (await loadGames(db, earlier)).data, t, prefs.lang);
   };
   const [potd, stats] = await Promise.all([night(), seasonStats(env.XH, db, t)]);
   // static/front.js refreshes while something is live, and from the next puck drop on.
   const anyLive = [...day.data, ...round.data].some((d) => !d.game.is_finished && isGameLive(d.game));
-  const nextStart = [...day.data.map((d) => d.game), ...upcoming].filter((g) => !g.is_finished && !isGameLive(g)).map((g) => g.start_time_utc).sort()[0] ?? "";
+  const nextStart = [...day.data.map((d) => d.game), ...after].filter((g) => !g.is_finished && !isGameLive(g)).map((g) => g.start_time_utc).sort()[0] ?? "";
 
   return page(`<div data-swap><div class="day-nav">${arrow(offset - 1, s.prevDay, "‹")}<h2>${escapeHtml(heading)}<small>${escapeHtml(sub)}</small></h2>${arrow(offset + 1, s.nextDay, "›")}${refresh}</div>
 <div id="day" data-day="${offset ? date : ""}" ${panelLabels} data-live="${anyLive ? 1 : 0}" data-next="${nextStart}">

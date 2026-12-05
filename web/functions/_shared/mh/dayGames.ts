@@ -91,3 +91,14 @@ export function roundDone(round: GameRow[], nextStart: string | undefined): bool
   if (!last) return false;
   return round.every((g) => !!g.is_finished) && !(nextStart && Date.parse(nextStart) - Date.parse(last.start_time_utc) <= ROUND_GAP_MS);
 }
+
+// Games sorted by start time, split into rounds at the same gap latestRound uses.
+export function clusters(games: GameRow[]): GameRow[][] {
+  const out: GameRow[][] = [];
+  for (const g of games) {
+    const last = out.at(-1)?.at(-1);
+    if (last && Date.parse(g.start_time_utc) - Date.parse(last.start_time_utc) <= ROUND_GAP_MS) out.at(-1)!.push(g);
+    else out.push([g]);
+  }
+  return out;
+}

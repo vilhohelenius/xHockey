@@ -371,5 +371,7 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 .live-dot { background: #e5484d; animation: live-pulse 1.4s ease-in-out infinite; }
 @keyframes live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
 .mini-game, .strip .game-card { position: relative; }
-.mini-game > .live-dot, .strip-live { position: absolute; top: 2px; right: 2px; box-shadow: 0 0 0 2px rgba(255,255,255,.85); }
+.mini-game > .live-dot, .strip-live { position: absolute; left: 50%; transform: translateX(-50%); box-shadow: 0 0 0 1px rgba(255,255,255,.85); }
+.mini-game > .live-dot { top: 3px; width: 5px; height: 5px; }
+.strip-live { top: 12px; width: 12px; height: 12px; }
 .card-hint { margin: 0; padding: 6px 0 8px; text-align: center; font-size: .75rem; opacity: .7; }
