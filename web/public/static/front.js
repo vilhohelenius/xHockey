@@ -1,6 +1,19 @@
 (function () {
-  var live = function () { var d = document.getElementById("day"); return d && d.dataset.live === "1"; };
-  setInterval(function () { if (live() && !document.hidden && !open) window.swap(location.href); }, 60000);
+  // As in Morning Hockey: every 30 s while something is live, and at once when the page is reopened.
+  var fetched = Date.now();
+  function due() {
+    var d = document.getElementById("day");
+    return d && (d.dataset.live === "1" || Date.now() >= Date.parse(d.dataset.next));
+  }
+  function update() {
+    if (document.hidden) return;
+    fetched = Date.now();
+    window.swap(location.href, true);
+  }
+  setInterval(function () { if (due()) update(); }, 30000);
+  function back() { if (document.getElementById("day") && Date.now() - fetched > 15000) update(); }
+  document.addEventListener("visibilitychange", back);
+  addEventListener("pageshow", function (event) { if (event.persisted) { fetched = 0; back(); } });
 
   // Morning Hockey's game panel: opens after the tapped card, a second tap, × or Escape closes it.
   var open = null; // { id, el, trigger }
@@ -57,7 +70,20 @@
     event.preventDefault();
     toggle(card.getAttribute("href").split("/").pop(), card, card.closest("#day").dataset, card, function (box) { card.after(box); });
   });
-  document.addEventListener("swapped", close);
+  // An open panel stays where it is (no height jump, so no scroll jump); its numbers are then renewed.
+  document.addEventListener("swapped", function () {
+    if (!open) return;
+    var mine = open, card = document.querySelector('#day a.game-card[href^="/games/' + mine.id + '"]');
+    if (!card) return close();
+    card.after(mine.el);
+    mine.trigger = card;
+    card.setAttribute("aria-expanded", "true");
+    fetch("/games/" + mine.id + "?show=1", { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
+      var body = new DOMParser().parseFromString(html, "text/html").querySelector("#game .team-detail-body");
+      var old = mine.el.querySelector(".team-detail-body");
+      if (open === mine && body && old) old.replaceWith(body);
+    }).catch(function () {});
+  });
   document.addEventListener("click", function (event) {
     if (!event.target.closest(".refresh")) return;
     // The spoiler view binds its checkboxes once, so it reloads.

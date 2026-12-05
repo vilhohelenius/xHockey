@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { roundDone } from "../functions/_shared/mh/dayGames.ts";
+import type { GameRow } from "../functions/_shared/mh/types.ts";
+
+const game = (start: string, done: number) => ({ start_time_utc: start, is_finished: done }) as GameRow;
+
+test("a round is done only after its last game", () => {
+  const first = game("2026-12-05T00:00:00Z", 1);
+  assert.equal(roundDone([first], "2026-12-05T01:00:00Z"), false);
+  assert.equal(roundDone([game("2026-12-05T00:00:00Z", 0)], undefined), false);
+  assert.equal(roundDone([first], "2026-12-05T18:00:00Z"), true);
+  assert.equal(roundDone([], undefined), false);
+});

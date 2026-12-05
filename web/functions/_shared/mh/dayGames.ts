@@ -84,3 +84,10 @@ export async function loadRoundCandidates(db: D1Database): Promise<GameRow[]> {
     .all<GameRow>();
   return results;
 }
+
+// A night is over when its started games have finished and no further game starts within the same round.
+export function roundDone(round: GameRow[], nextStart: string | undefined): boolean {
+  const last = round.at(-1);
+  if (!last) return false;
+  return round.every((g) => !!g.is_finished) && !(nextStart && Date.parse(nextStart) - Date.parse(last.start_time_utc) <= ROUND_GAP_MS);
+}

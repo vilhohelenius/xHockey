@@ -67,7 +67,7 @@ export function gameCard(data: GameData, lang: Lang, t: Dict, country: Country, 
   const row = `<div class="score-row${note ? " has-note" : ""}"><span class="jc-half jc-away" data-abbr="${esc(game.away_abbrev)}" aria-hidden="true"></span><span class="jc-half jc-home" data-abbr="${esc(game.home_abbrev)}" aria-hidden="true"></span>${team(game.away_abbrev, game.away_logo, "away")}<div class="score">${score}</div>${team(game.home_abbrev, game.home_logo, "home")}${note ? `<span class="score-note">${note}</span>` : ""}</div>`;
   const colors = `style="--ca:${ca};--ch:${ch}"`;
   // A strip that shows the score opens the report directly, not the spoiler gate.
-  if (strip) return `<a class="game-card" ${colors} href="/games/${game.game_id}${started && !spoiler ? "?show=1" : ""}">${row}</a>`;
+  if (strip) return `<a class="game-card" ${colors} href="/games/${game.game_id}${started && !spoiler ? "?show=1" : ""}">${row}${live ? '<span class="live-dot strip-live"></span>' : ""}</a>`;
   const liveTag = live ? `<p class="live-tag"><span class="live-dot"></span>${esc(liveLabel(box?.live ?? null, s))}</p>` : "";
 
   if (spoiler) {
@@ -81,7 +81,7 @@ ${data.youtube ? `<a class="card-line youtube" href="${esc(data.youtube)}" targe
 </div>`;
   }
   const soon = !started && isStartingSoon(game) ? `<p class="live-tag soon">${s.soon}</p>` : "";
-  return `<a class="game-card" ${colors} href="/games/${game.game_id}">${row}${liveTag}${soon}${stats}</a>`;
+  return `<a class="game-card" ${colors} href="/games/${game.game_id}">${row}${liveTag}${soon}${stats}<p class="card-hint">${started ? s.showDetails : s.openPreview}</p></a>`;
 }
 
 // Morning Hockey's "Yön suomalaiset" table (finnishNight.ts), in the selected country's color.
@@ -131,7 +131,7 @@ export function scoreStrips(current: GameRow[], upcoming: GameRow[], hidden: boo
     const started = !!game.is_finished || isGameLive(game);
     const [ca, ch] = jerseyColors(game.away_abbrev, game.home_abbrev);
     const middle = !started ? timeLabel(game.start_time_utc, lang) : hide ? "?–?" : `${game.away_score}–${game.home_score}`;
-    return `<a class="mini-game" style="--ca:${ca};--ch:${ch}" href="/games/${game.game_id}${started && !hide ? "?show=1" : ""}" aria-label="${esc(game.away_abbrev)} – ${esc(game.home_abbrev)}"><img src="${esc(game.away_logo)}" alt=""><b${started ? "" : ' class="soon"'}>${middle}</b><img src="${esc(game.home_logo)}" alt=""></a>`;
+    return `<a class="mini-game" style="--ca:${ca};--ch:${ch}" href="/games/${game.game_id}${started && !hide ? "?show=1" : ""}" aria-label="${esc(game.away_abbrev)} – ${esc(game.home_abbrev)}"><img src="${esc(game.away_logo)}" alt=""><b${started ? "" : ' class="soon"'}>${middle}</b><img src="${esc(game.home_logo)}" alt="">${!game.is_finished && started ? '<span class="live-dot"></span>' : ""}</a>`;
   };
   const row = (cell: (g: GameRow, hide: boolean) => string) => {
     const later = upcoming.length ? drum(`<span class="strip-day">${esc(dayLabel(upcoming[0].date, lang))}</span>`) : "";
