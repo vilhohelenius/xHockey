@@ -42,20 +42,7 @@ async function gameCounts(mh: D1Database, ids: number[]): Promise<Map<number, Re
   return new Map(results.map((r) => [r.game_id, JSON.parse(r.data) as Record<string, GameScoreCounts>]));
 }
 
-/** Each night's best, newest first. Nothing extra is stored: it follows from the saved box scores. */
-export async function pastBest(mh: D1Database, nights: GameData[][], t: Dict): Promise<{ date: string; best: Candidate }[]> {
-  const ids = nights.flat().map((d) => d.game.game_id);
-  if (!ids.length) return [];
-  const counts = await gameCounts(mh, ids);
-  return nights.flatMap((games) => {
-    // A night without Game Score data would crown a goalie by default.
-    if (!games.some((d) => counts.has(d.game.game_id))) return [];
-    const best = candidates(games, counts, t)[0];
-    return best ? [{ date: games[0].game.date, best }] : [];
-  }).reverse();
-}
-
-export async function playerOfTheDay(xh: D1Database, mh: D1Database, games: GameData[], t: Dict, lang: Lang): Promise<string> {
+export async function playerOfTheDay(xh: D1Database, mh: D1Database, games: GameData[], t: Dict, lang: Lang, after = `<a class="potd-all" href="/potd">${t.front.potdAll}</a>`): Promise<string> {
   const ids = games.filter((d) => d.box).map((d) => d.game.game_id);
   if (!ids.length) return "";
   try {
@@ -74,7 +61,7 @@ export async function playerOfTheDay(xh: D1Database, mh: D1Database, games: Game
       const night = `<h2>${t.front.potd} · ${esc(dayLabel(games[0].game.date, lang))}</h2><div class="sc-tiles sc-game" data-cols="5">${best.tiles
         .map(([label, value], i) => `<div class="sc-tile${i ? "" : " sc-total"}"><span>${label}</span><b>${esc(value)}</b></div>`).join("")}</div>`;
       const card = rows[0].position === "G" ? goalieCard(rows, rows[0], false, "", night) : skaterCard(rows, rows[0], false, role(rows[0]), "", night);
-      return `<div class="potd">${card}<a class="potd-all" href="/potd">${t.front.potdAll}</a></div>`;
+      return `<div class="potd" data-game="${best.game}">${card}${after}</div>`;
     }
   } catch (error) {
     console.error("Player of the Day failed:", error);

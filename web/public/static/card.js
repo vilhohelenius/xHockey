@@ -1,8 +1,8 @@
 // Share image of the player card, from xHockey classic app.js (taller: room for the Game Score row).
+// Every card on the page, also the ones an in-place update brings in.
 {
-const card = document.querySelector(".sc");
-const share = document.querySelector(".sc-share");
-if (card && share) {
+const init = () => document.querySelectorAll(".sc-share[hidden]").forEach((share) => setup(share.parentElement.previousElementSibling, share));
+function setup(card, share) {
   const loaded = new Map(); // fetched up front: sharing must follow the click without waiting
   const load = (img) => {
     const src = img.dataset.share;
@@ -161,4 +161,6 @@ if (card && share) {
     return canvas;
   }
 }
+init();
+document.addEventListener("swapped", init);
 }

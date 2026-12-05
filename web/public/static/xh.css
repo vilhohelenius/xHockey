@@ -191,12 +191,9 @@
 
 /* Players of the Day archive */
 .potd-all { align-self: center; padding: 6px; font-size: .8rem; font-weight: 600; }
-.potd-list { list-style: none; margin: 0 auto; padding: 0; max-width: 640px; display: grid; gap: 8px; }
-.potd-list a { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 4px 10px; padding: 8px 10px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; color: var(--text); text-decoration: none; }
-.potd-list a > small { grid-column: 1 / -1; font-weight: 600; color: var(--muted); }
-.potd-list img { border-radius: 50%; background: var(--bg); }
-.potd-list b { display: flex; flex-direction: column; }
-.potd-list small { font: 500 .72rem var(--font-body); color: var(--muted); }
-.potd-tiles { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
-.potd-tiles > span { display: flex; flex-direction: column; font: 600 1.15rem var(--font-display); }
-.potd-nav { display: flex; justify-content: space-between; max-width: 640px; margin: 12px auto; }
+.potd-title { text-align: center; }
+.potd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); gap: 20px; align-items: start; }
+.potd-pages { display: grid; justify-items: center; gap: 6px; margin: 12px 0; }
+.potd-pages div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.potd-pages a { min-width: 38px; padding: 8px; text-align: center; border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg); color: var(--text); font-weight: 600; text-decoration: none; }
+.potd-pages a[aria-current] { background: var(--accent); border-color: var(--accent); color: #fff; }

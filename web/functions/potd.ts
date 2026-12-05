@@ -1,42 +1,52 @@
-// Archive of Players of the Day, two weeks per page, newest first.
+// Archive of Players of the Day: the full cards, ten nights per numbered page, newest first.
+// Nothing extra is stored: winners follow from the saved box scores.
 import type { Env } from "./_shared/auth.ts";
-import { addDays, dayLabel, helsinkiToday } from "./_shared/dates.ts";
-import { pastBest } from "./_shared/frontStats.ts";
+import { loadGames } from "./_shared/front.ts";
+import { playerOfTheDay } from "./_shared/frontStats.ts";
 import { dicts } from "./_shared/i18n.ts";
-import { escapeHtml as esc, render } from "./_shared/layout.ts";
-import { getCachedBoxScores } from "./_shared/mh/boxScoreCache.ts";
+import { render } from "./_shared/layout.ts";
 import { clusters, roundDone } from "./_shared/mh/dayGames.ts";
 import type { GameRow } from "./_shared/mh/types.ts";
 import { readPrefs, spoilerOn } from "./_shared/prefs.ts";
 
-const DAYS = 14;
+const PER_PAGE = 10;
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const prefs = readPrefs(request);
   const t = dicts[prefs.lang];
   const f = t.front;
   const url = new URL(request.url);
-  const page = (content: string) => render(request, { path: "/potd", prefs, title: f.potdPast, content: `<link rel="stylesheet" href="/static/xh.css"><h1>${f.potdPast}</h1>${content}` });
+  const page = (content: string) => render(request, { path: "/potd", prefs, title: f.potdPast, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css"><script src="/static/card.js" defer></script><h1 class="potd-title">${f.potdPast}</h1>${content}` });
   // Spoiler shield: results only when asked for.
-  if (spoilerOn(request) && url.searchParams.get("show") !== "1") return page(`<p><a class="btn" href="/potd?show=1">${t.game.showScore}</a></p>`);
+  const shown = url.searchParams.get("show") === "1";
+  if (spoilerOn(request) && !shown) return page(`<p class="potd-title"><a class="btn" href="/potd?show=1">${t.game.showScore}</a></p>`);
 
-  const today = helsinkiToday();
-  const asked = url.searchParams.get("before") ?? "";
-  const before = /^\d{4}-\d\d-\d\d$/.test(asked) && !Number.isNaN(Date.parse(asked)) && asked <= today ? asked : addDays(today, 1);
-  // ponytail: a night crossing the page edge is judged in two halves; widen the query and trim if it ever shows.
-  const { results } = await env.MH.prepare("SELECT * FROM games WHERE date >= ? AND date < ? ORDER BY start_time_utc")
-    .bind(addDays(before, -DAYS), before).all<GameRow>();
-  const started = results.filter((g) => Date.parse(g.start_time_utc) <= Date.now());
-  const next = results.find((g) => !g.is_finished && Date.parse(g.start_time_utc) > Date.now());
-  const rounds = clusters(started).filter((r) => roundDone(r, next?.start_time_utc));
-  // D1 allows 100 bound parameters per query.
-  const ids = rounds.flat().map((g) => g.game_id);
-  const boxes = new Map((await Promise.all(Array.from({ length: Math.ceil(ids.length / 90) }, (_, i) => getCachedBoxScores(env.MH, ids.slice(i * 90, i * 90 + 90))))).flatMap((m) => [...m]));
-  const nights = rounds.map((r) => r.map((game) => ({ game, box: boxes.get(game.game_id) ?? null })));
-  const best = (await Promise.all(Array.from({ length: Math.ceil(nights.length / 5) }, (_, i) => pastBest(env.MH, nights.slice(i * 5, i * 5 + 5), t)))).reverse().flat();
+  // ponytail: reads every game of the season (~1300 rows) per view; store the winners if D1 reads ever matter.
+  const [games, scored] = await Promise.all([
+    env.MH.prepare("SELECT * FROM games ORDER BY start_time_utc").all<GameRow>(),
+    env.MH.prepare("SELECT game_id FROM game_score_stats").all<{ game_id: number }>(),
+  ]);
+  const withData = new Set(scored.results.map((r) => r.game_id));
+  const started = games.results.filter((g) => Date.parse(g.start_time_utc) <= Date.now());
+  const next = games.results.find((g) => !g.is_finished && Date.parse(g.start_time_utc) > Date.now());
+  // A night without Game Score data would crown a goalie by default.
+  const nights = clusters(started).filter((r) => roundDone(r, next?.start_time_utc) && r.some((g) => withData.has(g.game_id))).reverse();
 
-  const show = url.searchParams.get("show") === "1" ? "&show=1" : "";
-  const rows = best.map(({ date, best: p }) => `<li><a href="/games/${p.game}?show=1"><small>${esc(dayLabel(date, prefs.lang))}</small><img src="${esc(p.headshot)}" alt="" width="48" height="48" loading="lazy"><b>${esc(p.name)}<small>${esc(p.team)}</small></b><span class="potd-tiles">${p.tiles.map(([label, value]) => `<span><small>${label}</small>${esc(value)}</span>`).join("")}</span></a></li>`).join("");
-  const nav = `<p class="potd-nav">${before <= today ? `<a class="btn" href="/potd?before=${addDays(before, DAYS)}${show}">${f.potdNewer}</a>` : "<span></span>"}<a class="btn" href="/potd?before=${addDays(before, -DAYS)}${show}">${f.potdOlder}</a></p>`;
-  return page(`${rows ? `<ul class="potd-list">${rows}</ul>` : `<p>${f.potdNone}</p>`}${nav}`);
+  const pages = Math.max(1, Math.ceil(nights.length / PER_PAGE));
+  const current = Math.min(pages, Math.max(1, Math.trunc(Number(url.searchParams.get("page"))) || 1));
+  const from = (current - 1) * PER_PAGE;
+  const cards: string[] = [];
+  // One night at a time: a few dozen parameters per query, and no burst towards the NHL API.
+  for (const night of nights.slice(from, from + PER_PAGE)) {
+    const { data } = await loadGames(env.MH, night);
+    const card = await playerOfTheDay(env.XH, env.MH, data, t, prefs.lang, "");
+    const game = card && /data-game="(\d+)"/.exec(card)?.[1];
+    if (card) cards.push(game ? card.replace(/<\/div>$/, `<a class="potd-all" href="/games/${game}?show=1">${f.potdGame}</a></div>`) : card);
+  }
+  if (!cards.length) return page(`<p class="potd-title">${f.potdNone}</p>`);
+
+  const keep = shown ? "&show=1" : "";
+  const numbers = Array.from({ length: pages }, (_, i) => `<a href="/potd?page=${i + 1}${keep}"${i + 1 === current ? ' aria-current="page"' : ""}>${i + 1}</a>`).join("");
+  const nav = `<nav class="potd-pages" aria-label="${f.potdPages}"><small>${from + 1}–${Math.min(from + PER_PAGE, nights.length)} / ${nights.length} ${f.potdNights}</small>${pages > 1 ? `<div>${numbers}</div>` : ""}</nav>`;
+  return page(`${nav}<div class="potd-grid">${cards.join("")}</div>${pages > 1 ? nav : ""}`);
 };
