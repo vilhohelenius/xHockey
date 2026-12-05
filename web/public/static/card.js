@@ -40,7 +40,9 @@ function setup(card, share) {
     const canvas = document.createElement("canvas");
     canvas.width = W;
     const charts = card.querySelectorAll(".sc-chart").length;
-    const H = (canvas.height = charts ? 1530 : 800); // the team card has no charts
+    const season = card.querySelector(".sc-season"); // Player of the Day: the game comes first, then the season
+    const shift = season ? 50 : 0;
+    const H = (canvas.height = charts ? 1530 + shift : 800); // the team card has no charts
     const c = canvas.getContext("2d");
     const css = (el) => getComputedStyle(el);
     const root = css(card), muted = css(card.querySelector(".sc-note")).color;
@@ -97,18 +99,27 @@ function setup(card, share) {
       });
     };
     const head = [...card.querySelectorAll(".sc-hero div")];
-    tiles(head, head.length, 232, 112, 66);
-    let y = 352; // below the headline tiles
-    card.querySelectorAll("h2").forEach((title) => {
+    let y;
+    const section = (title) => {
       const group = title.nextElementSibling, all = [...group.children];
       const columns = Number(group.dataset.cols), h = group.classList.contains("sc-usage") ? 108 : 116;
       write(title.textContent.toUpperCase(), pad, y + 44, display(30), muted);
       tiles(all, columns, y + 58, h, h === 108 ? 58 : 60);
       y += 58 + Math.ceil(all.length / columns) * (h + 12) - 12;
-    });
+    };
+    const titles = [...card.querySelectorAll("h2")];
+    if (season) {
+      y = 220;
+      section(titles.shift());
+      write(season.textContent.toUpperCase(), pad, y + 44, display(30), text, inner);
+      y += 60;
+    } else y = 232;
+    tiles(head, head.length, y, 112, 66);
+    y += 120; // below the headline tiles
+    titles.forEach(section);
 
     card.querySelectorAll(".sc-chart").forEach((figure, i) => {
-      const w = (inner - 24) / 2, x = pad + i * (w + 24), y = 1074, k = w / 480; // fits both cards
+      const w = (inner - 24) / 2, x = pad + i * (w + 24), y = 1074 + shift, k = w / 480; // fits both cards
       write(figure.querySelector("figcaption").textContent.toUpperCase(), x, y, display(30), text, w);
       c.save();
       c.translate(x, y + 14);

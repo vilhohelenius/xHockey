@@ -68,7 +68,7 @@ function nightCard(won: Winner, date: string, t: Dict, lang: Lang, after: string
   const f = t.front;
   const labels = rows[0].position === "G" ? [f.gameScore, "SV%", "GSAx", f.saves, "TOI"] : [f.gameScore, "G+A", "+/-", f.shots, "TOI"];
   const night = `<h2>${f.potd} · ${esc(dayLabel(date, lang))}</h2><div class="sc-tiles sc-game" data-cols="5">${won.tiles
-    .map(([, value], i) => `<div class="sc-tile${i ? "" : " sc-total"}"><span>${labels[i]}</span><b>${esc(value)}</b></div>`).join("")}</div>`;
+    .map(([, value], i) => `<div class="sc-tile${i ? "" : " sc-total"}"><span>${labels[i]}</span><b>${esc(value)}</b></div>`).join("")}</div><p class="sc-season">${f.potdSeason(`${String(rows[0].season).slice(0, 4)}-${String(rows[0].season).slice(6)}`)}</p>`;
   const card = rows[0].position === "G" ? goalieCard(rows, rows[0], false, "", night) : skaterCard(rows, rows[0], false, role(rows[0]), "", night);
   return `<div class="potd">${card}${after}</div>`;
 }
