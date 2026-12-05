@@ -1,6 +1,7 @@
 // Front page: Player of the Day (best single-game Game Score of the latest round, on the xHockey
 // classic player card) and Season Stats (classic overview tiles, leader cards, Team finishing).
-import type { Dict } from "./i18n.ts";
+import { dayLabel } from "./dates.ts";
+import type { Dict, Lang } from "./i18n.ts";
 import { escapeHtml as esc } from "./layout.ts";
 import { gameScore, type GameScoreCounts } from "./mh/gameScore.ts";
 import type { StandingsRow } from "./mh/types.ts";
@@ -11,35 +12,54 @@ import { TEAM_COLORS, TEAM_NAMES } from "./xh/teamColors.ts";
 const MH = "https://morning-hockey.pages.dev";
 const signed = (n: number, digits = 0) => `${n > 0 ? "+" : ""}${n.toFixed(digits)}`;
 
-export interface Candidate { id: number; score: number; tiles: [string, string][] }
+export interface Candidate { id: number; game: number; name: string; team: string; headshot: string; score: number; tiles: [string, string][] }
 
 /** Every skater and goalie of the games, best Game Score first. Goalie Game Score: 0.1 × saves − 0.75 × goals against. */
 export function candidates(games: GameData[], counts: Map<number, Record<string, GameScoreCounts>>, t: Dict): Candidate[] {
   const f = t.front;
   return games.flatMap(({ game, box, gsax }) => {
     if (!box) return [];
-    const skaters = [...box.awaySkaters, ...box.homeSkaters].flatMap((p) => {
+    const side = <T>(away: T[], home: T[]) => [...away.map((p) => ({ ...p, team: game.away_abbrev })), ...home.map((p) => ({ ...p, team: game.home_abbrev }))];
+    const who = (p: { player_id: number; name: string; headshot: string; team: string }) => ({ id: p.player_id, game: game.game_id, name: p.name, team: p.team, headshot: p.headshot });
+    const skaters = side(box.awaySkaters, box.homeSkaters).flatMap((p) => {
       const c = counts.get(game.game_id)?.[p.player_id];
       if (!c) return [];
       const score = gameScore(c).total;
-      return [{ id: p.player_id, score, tiles: [[f.gameScore, score.toFixed(2)], ["G+A", `${p.goals}+${p.assists}`], ["+/-", signed(p.plus_minus)], [f.shots, String(p.shots)], ["TOI", p.toi]] as [string, string][] }];
+      return [{ ...who(p), score, tiles: [[f.gameScore, score.toFixed(2)], ["G+A", `${p.goals}+${p.assists}`], ["+/-", signed(p.plus_minus)], [f.shots, String(p.shots)], ["TOI", p.toi]] as [string, string][] }];
     });
-    const goalies = [...box.awayGoalies, ...box.homeGoalies].filter((p) => p.shots_against > 0).map((p) => {
+    const goalies = side(box.awayGoalies, box.homeGoalies).filter((p) => p.shots_against > 0).map((p) => {
       const score = 0.1 * p.saves - 0.75 * (p.shots_against - p.saves);
       const above = gsax?.get(p.player_id);
-      return { id: p.player_id, score, tiles: [[f.gameScore, score.toFixed(2)], ["SV%", p.save_pct.toFixed(3).replace(/^0/, "")], ["GSAx", above === undefined ? "–" : signed(above, 2)], [f.saves, `${p.saves}/${p.shots_against}`], ["TOI", p.toi]] as [string, string][] };
+      return { ...who(p), score, tiles: [[f.gameScore, score.toFixed(2)], ["SV%", p.save_pct.toFixed(3).replace(/^0/, "")], ["GSAx", above === undefined ? "–" : signed(above, 2)], [f.saves, `${p.saves}/${p.shots_against}`], ["TOI", p.toi]] as [string, string][] };
     });
     return [...skaters, ...goalies];
   }).sort((a, b) => b.score - a.score);
 }
 
-export async function playerOfTheDay(xh: D1Database, mh: D1Database, games: GameData[], t: Dict): Promise<string> {
+async function gameCounts(mh: D1Database, ids: number[]): Promise<Map<number, Record<string, GameScoreCounts>>> {
+  const { results } = await mh.prepare(`SELECT game_id, data FROM game_score_stats WHERE game_id IN (${ids.map(() => "?").join(",")})`)
+    .bind(...ids).all<{ game_id: number; data: string }>();
+  return new Map(results.map((r) => [r.game_id, JSON.parse(r.data) as Record<string, GameScoreCounts>]));
+}
+
+/** Each night's best, newest first. Nothing extra is stored: it follows from the saved box scores. */
+export async function pastBest(mh: D1Database, nights: GameData[][], t: Dict): Promise<{ date: string; best: Candidate }[]> {
+  const ids = nights.flat().map((d) => d.game.game_id);
+  if (!ids.length) return [];
+  const counts = await gameCounts(mh, ids);
+  return nights.flatMap((games) => {
+    // A night without Game Score data would crown a goalie by default.
+    if (!games.some((d) => counts.has(d.game.game_id))) return [];
+    const best = candidates(games, counts, t)[0];
+    return best ? [{ date: games[0].game.date, best }] : [];
+  }).reverse();
+}
+
+export async function playerOfTheDay(xh: D1Database, mh: D1Database, games: GameData[], t: Dict, lang: Lang): Promise<string> {
   const ids = games.filter((d) => d.box).map((d) => d.game.game_id);
   if (!ids.length) return "";
   try {
-    const { results } = await mh.prepare(`SELECT game_id, data FROM game_score_stats WHERE game_id IN (${ids.map(() => "?").join(",")})`)
-      .bind(...ids).all<{ game_id: number; data: string }>();
-    const counts = new Map(results.map((r) => [r.game_id, JSON.parse(r.data) as Record<string, GameScoreCounts>]));
+    const counts = await gameCounts(mh, ids);
     // A player the card data does not know yet (debut) is passed over.
     for (const best of candidates(games, counts, t).slice(0, 3)) {
       // Each season is a primary key lookup; the recursive part jumps along the key.
@@ -51,10 +71,10 @@ export async function playerOfTheDay(xh: D1Database, mh: D1Database, games: Game
           ORDER BY w.season DESC`).bind(best.id).all<Row>();
       if (!stored.length) continue;
       const rows: Row[] = stored.map(({ stats, ...row }) => ({ ...row, ...JSON.parse(String(stats)) }));
-      const night = `<h2>${t.front.potd}</h2><div class="sc-tiles sc-game" data-cols="5">${best.tiles
+      const night = `<h2>${t.front.potd} · ${esc(dayLabel(games[0].game.date, lang))}</h2><div class="sc-tiles sc-game" data-cols="5">${best.tiles
         .map(([label, value], i) => `<div class="sc-tile${i ? "" : " sc-total"}"><span>${label}</span><b>${esc(value)}</b></div>`).join("")}</div>`;
       const card = rows[0].position === "G" ? goalieCard(rows, rows[0], false, "", night) : skaterCard(rows, rows[0], false, role(rows[0]), "", night);
-      return `<div class="potd">${card}</div>`;
+      return `<div class="potd">${card}<a class="potd-all" href="/potd">${t.front.potdAll}</a></div>`;
     }
   } catch (error) {
     console.error("Player of the Day failed:", error);
