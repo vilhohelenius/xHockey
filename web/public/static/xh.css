@@ -200,3 +200,4 @@
 .potd-pages div { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .potd-pages a { min-width: 38px; padding: 8px; text-align: center; border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg); color: var(--text); font-weight: 600; text-decoration: none; }
 .potd-pages a[aria-current] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sc .sc-season { margin: 12px 0 6px; padding-top: 10px; border-top: 2px solid var(--team, var(--accent)); font: 600 1.05rem/1.1 var(--font-display); text-transform: uppercase; color: var(--muted); }

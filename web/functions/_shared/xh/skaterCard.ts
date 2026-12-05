@@ -1,6 +1,6 @@
 // The summary cards of skaters and goalies: percentile tiles and two season charts. The same markup is read by
 // app.js to draw the shareable image.
-// Ported from xHockey classic (_shared/skaterCard.ts, role() from playerCard.ts); `extra` goes under the headline tiles.
+// Ported from xHockey classic (_shared/skaterCard.ts, role() from playerCard.ts); `extra` goes above the headline tiles.
 import { escapeHtml } from "../layout.ts";
 import { TEAM_COLORS, TEAM_NAMES } from "./teamColors.ts";
 
@@ -123,8 +123,8 @@ export function skaterCard(rows: Row[], row: Row, three: boolean, role: string, 
       ${chart("WAR percentile by season", rows, [percentileSeries("WAR", "war", "a")])}
       ${chart("Off vs def vs finishing", rows, [percentileSeries("EV offence", "ev_off", "a"), percentileSeries("EV defence", "ev_def", "b"), percentileSeries("Finishing", "shoot", "c")])}
     </div>`;
-  return frame(row, three, [String(row.position), age(row), role], nav,
-    hero(row, three, defense ? "WAR percentile, no finishing" : "WAR percentile"), extra + body,
+  return frame(row, three, [String(row.position), age(row), role], nav + extra,
+    hero(row, three, defense ? "WAR percentile, no finishing" : "WAR percentile"), body,
     comparison(row, defense ? "defensemen" : "forwards", "200+ minutes at 5on5", played(rows, row, three, "toi_5v5") <= 12000));
 }
 
@@ -150,7 +150,7 @@ export function goalieCard(rows: Row[], row: Row, three: boolean, nav = "", extr
       ${chart("Save % vs expected", rows, [{ label: "Save %", style: "a", value: all("g_sv") }, { label: "Expected", style: "b", value: all("g_xsv") }], range, "")}
     </div>`;
   const rank = num(row, "role_rank");
-  return frame(row, three, ["G", age(row), rank === 1 ? "Starter" : rank === 2 ? "Backup" : rank ? "Depth goalie" : ""], nav,
-    hero(row, three, "WAR percentile"), extra + body,
+  return frame(row, three, ["G", age(row), rank === 1 ? "Starter" : rank === 2 ? "Backup" : rank ? "Depth goalie" : ""], nav + extra,
+    hero(row, three, "WAR percentile"), body,
     comparison(row, "goalies", "1500+ minutes in net", played(rows, row, three, "toi") < 90000));
 }
