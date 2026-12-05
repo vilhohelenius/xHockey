@@ -7,7 +7,7 @@ import { dicts } from "./_shared/i18n.ts";
 import { render } from "./_shared/layout.ts";
 import { clusters, roundDone } from "./_shared/mh/dayGames.ts";
 import type { GameRow } from "./_shared/mh/types.ts";
-import { readPrefs, spoilerOn } from "./_shared/prefs.ts";
+import { readPrefs } from "./_shared/prefs.ts";
 
 const PER_PAGE = 12;
 
@@ -17,10 +17,6 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const f = t.front;
   const url = new URL(request.url);
   const page = (content: string) => render(request, { path: "/potd", prefs, title: f.potdPast, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css"><script src="/static/card.js" defer></script><h1 class="potd-title">${f.potdPast}</h1>${content}` });
-  // Spoiler shield: results only when asked for.
-  const shown = url.searchParams.get("show") === "1";
-  if (spoilerOn(request) && !shown) return page(`<p class="potd-title"><a class="btn" href="/potd?show=1">${t.game.showScore}</a></p>`);
-
   // ponytail: reads every game of the season (~1300 rows) per view; store the winners if D1 reads ever matter.
   const [games, scored] = await Promise.all([
     env.MH.prepare("SELECT * FROM games ORDER BY start_time_utc").all<GameRow>(),
@@ -45,8 +41,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   }
   if (!cards.length) return page(`<p class="potd-title">${f.potdNone}</p>`);
 
-  const keep = shown ? "&show=1" : "";
-  const numbers = Array.from({ length: pages }, (_, i) => `<a href="/potd?page=${i + 1}${keep}"${i + 1 === current ? ' aria-current="page"' : ""}>${i + 1}</a>`).join("");
+  const numbers = Array.from({ length: pages }, (_, i) => `<a href="/potd?page=${i + 1}"${i + 1 === current ? ' aria-current="page"' : ""}>${i + 1}</a>`).join("");
   const nav = `<nav class="potd-pages" aria-label="${f.potdPages}"><small>${from + 1}–${Math.min(from + PER_PAGE, nights.length)} / ${nights.length} ${f.potdNights}</small>${pages > 1 ? `<div>${numbers}</div>` : ""}</nav>`;
   return page(`${nav}<div class="potd-grid">${cards.join("")}</div>${pages > 1 ? nav : ""}`);
 };

@@ -98,7 +98,7 @@ export async function playerOfTheDay(xh: D1Database, mh: D1Database, games: Game
     } catch (error) {
       console.error("Saving Player of the Day failed:", error);
     }
-    return nightCard(won, games[0].game.date, t, lang, `<a class="potd-all" href="/potd?show=1">${t.front.potdAll}</a>`);
+    return nightCard(won, games[0].game.date, t, lang, `<a class="potd-all" href="/potd">${t.front.potdAll}</a>`);
   } catch (error) {
     console.error("Player of the Day failed:", error);
     return "";
