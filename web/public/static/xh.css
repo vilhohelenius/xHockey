@@ -169,3 +169,22 @@
   .potd .sc .sc-note { margin-top: 6px; font-size: .65rem; }
   .potd .sc-actions { margin: 4px 0 0; }
 }
+
+/* Phone: the four leader lists side by side in two columns, nothing left out. */
+@media (max-width: 599px) {
+  .x-stats .x-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .x-card h2 { padding: 7px 4px 4px; font-size: 1.05rem; }
+  .x-card a { grid-template-columns: 8px 22px minmax(0, 1fr) auto; gap: 4px; padding: 3px 5px; min-height: 34px; }
+  .x-card em { font-size: .65rem; }
+  .x-card img { width: 22px; height: 22px; }
+  .x-card span { font-size: .72rem; }
+  .x-card b { display: flex; flex-direction: column; align-items: flex-end; font-size: 1rem; }
+  .x-card b small { margin: 0; font-size: .62rem; line-height: 1; }
+  /* #1 keeps the team colour and gets a ring and a badge-sized number. */
+  .x-card li.lead a { gap: 1px; padding: 8px 4px 6px; }
+  .x-card li.lead img { width: 48px; height: 48px; }
+  .x-card li.lead span { font-size: .8rem; }
+  .x-card li.lead b { flex-direction: row; align-items: baseline; font-size: 1.7rem; }
+  .x-card li.lead b small { margin-right: 4px; font-size: .8rem; }
+  .x-stats .x-card li.lead small { font-size: .65rem; text-align: center; }
+}

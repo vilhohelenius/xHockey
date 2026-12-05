@@ -354,12 +354,15 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 .mh .game-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
 .mh .game-head span { color: var(--muted); font: 600 1.15rem var(--font-display); text-transform: uppercase; }
 
-/* Game Score: short headings and no headshots on phones, so the whole table fits; the name stays put if it does not. */
+/* Game Score: roomy rows with headshots; if a phone cannot show every column, the table scrolls and the name stays put. */
 .mh .gs-table .short { display: none; }
 .mh .gs-table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); }
 .mh .gs-table tr.country-row td:first-child { background: color-mix(in srgb, var(--flag-color, #003580) 16%, var(--bg)); }
 @media (max-width: 599px) {
-  .mh .gs-table .long, .mh .gs-table .player-cell > img { display: none; }
+  .mh .gs-table .long { display: none; }
   .mh .gs-table .short { display: inline; }
-  .mh#game .gs-table :is(th, td) { padding-inline: 2px; letter-spacing: 0; }
+  .mh#game .gs-table { font-size: .82rem; }
+  .mh#game .gs-table :is(th, td) { padding: 7px 4px; letter-spacing: 0; }
+  .mh#game .gs-table .player-cell > img { width: 28px; height: 28px; }
 }
+.mh#game .page-footnote { font-size: .75rem; }
