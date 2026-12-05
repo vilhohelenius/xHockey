@@ -5,7 +5,7 @@ import { countryTitle, readCountry } from "./country.ts";
 import { addDays, dayLabel, helsinkiToday } from "./dates.ts";
 import { escapeHtml, render } from "./layout.ts";
 import { getBoxScore, loadBoxScoreRows, missingBoxRetryScript } from "./mh/boxScoreCache.ts";
-import { isGameLive, latestRound, loadRoundCandidates, MAX_DAY_OFFSET, MIN_DAY_OFFSET, roundKey, selectDayGames } from "./mh/dayGames.ts";
+import { isGameLive, latestRound, loadRoundCandidates, MAX_DAY_OFFSET, MIN_DAY_OFFSET, roundDone, roundKey, selectDayGames } from "./mh/dayGames.ts";
 import type { GameRow } from "./mh/types.ts";
 import { dayOffset } from "./dayOffset.ts";
 import { readCookie, readPrefs, spoilerOn } from "./prefs.ts";
@@ -119,10 +119,20 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const sub = Math.abs(offset) <= 1 ? `${dayLabel(date, prefs.lang)} · ${s.games(day.data.length)}` : s.games(day.data.length);
 
   // The spoiler shield's "show normal page" keeps scores here too.
-  const [potd, stats] = await Promise.all([playerOfTheDay(env.XH, db, round.data, t), seasonStats(env.XH, db, t)]);
+  // Player of the Day changes when a night is over; until then (and until its numbers sync) the previous one stays.
+  const night = async () => {
+    const own = roundDone(current, upcoming[0]?.start_time_utc) ? await playerOfTheDay(env.XH, db, round.data, t) : "";
+    if (own || !current.length) return own;
+    const earlier = latestRound(candidates.filter((g) => g.start_time_utc < current[0].start_time_utc));
+    return playerOfTheDay(env.XH, db, (await loadGames(db, earlier)).data, t);
+  };
+  const [potd, stats] = await Promise.all([night(), seasonStats(env.XH, db, t)]);
+  // static/front.js refreshes while something is live, and from the next puck drop on.
+  const anyLive = [...day.data, ...round.data].some((d) => !d.game.is_finished && isGameLive(d.game));
+  const nextStart = [...day.data.map((d) => d.game), ...upcoming].filter((g) => !g.is_finished && !isGameLive(g)).map((g) => g.start_time_utc).sort()[0] ?? "";
 
   return page(`<div data-swap><div class="day-nav">${arrow(offset - 1, s.prevDay, "‹")}<h2>${escapeHtml(heading)}<small>${escapeHtml(sub)}</small></h2>${arrow(offset + 1, s.nextDay, "›")}${refresh}</div>
-<div id="day" data-day="${offset ? date : ""}" ${panelLabels} data-live="${day.data.some((d) => !d.game.is_finished && isGameLive(d.game)) ? 1 : 0}">
+<div id="day" data-day="${offset ? date : ""}" ${panelLabels} data-live="${anyLive ? 1 : 0}" data-next="${nextStart}">
 ${day.data.length ? "" : `<p class="empty">${s.none}</p>`}
 ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list(rest)}
 </div></div>

@@ -366,3 +366,10 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
   .mh#game .gs-table .player-cell > img { width: 28px; height: 28px; }
 }
 .mh#game .page-footnote { font-size: .75rem; }
+
+/* Live games: a pulsing red dot on cards, tables and the score strips. */
+.live-dot { background: #e5484d; animation: live-pulse 1.4s ease-in-out infinite; }
+@keyframes live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .25; } }
+.mini-game, .strip .game-card { position: relative; }
+.mini-game > .live-dot, .strip-live { position: absolute; top: 2px; right: 2px; box-shadow: 0 0 0 2px rgba(255,255,255,.85); }
+.card-hint { margin: 0; padding: 6px 0 8px; text-align: center; font-size: .75rem; opacity: .7; }

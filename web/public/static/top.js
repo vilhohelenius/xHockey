@@ -66,17 +66,22 @@
 
   // In-place updates: every [data-swap] block is replaced from the fetched page, no reload.
   var wanted = 0;
-  window.swap = function (url) {
+  // quiet: a background refresh that fails keeps the page as it is.
+  window.swap = function (url, quiet) {
     var id = ++wanted;
     return fetch(url, { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
       if (id !== wanted) return;
       var next = new DOMParser().parseFromString(html, "text/html").querySelectorAll("[data-swap]");
       var here = document.querySelectorAll("[data-swap]");
       if (next.length !== here.length) return Promise.reject(); // different view: load it
+      // Sideways scroll positions survive the replacement; the page itself does not move.
+      var scrollers = function () { return [].slice.call(document.querySelectorAll(".strip, .drumbar, .yf-scroll")); };
+      var left = scrollers().map(function (el) { return el.scrollLeft; });
       here.forEach(function (el, i) { el.innerHTML = next[i].innerHTML; });
+      scrollers().forEach(function (el, i) { el.scrollLeft = left[i] || 0; });
       turnAll();
       document.dispatchEvent(new Event("swapped"));
-    }).catch(function () { location.href = url; });
+    }).catch(function () { if (!quiet) location.href = url; });
   };
   document.addEventListener("click", function (event) {
     var link = event.target.closest("[data-swap] a[href]");
