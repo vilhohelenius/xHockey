@@ -1,9 +1,11 @@
 // A team's card: the classic xHockey card (profile with ranks, forecast, WAR by player).
-import { teamExtras } from "../_shared/cardExtras.ts";
+import { flipCard, teamFront, teamSections } from "../_shared/cardExtras.ts";
+import { CONFERENCES } from "../_shared/xh/divisions.ts";
 import type { Env } from "../_shared/auth.ts";
 import { cardPage } from "../player/[id].ts";
 import type { Row } from "../_shared/xh/stats.ts";
-import { teamCard, type Opponents } from "../_shared/xh/teamCard.ts";
+import { forecast, playoffShare, statsTable, summary, warSummary, type Opponents } from "../_shared/xh/teamCard.ts";
+import { seasonLabel } from "../_shared/xh/table.ts";
 import { TEAM_NAMES, teamColor } from "../_shared/xh/teamColors.ts";
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env, params }) => {
@@ -30,6 +32,13 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const odds = storedOdds ? { as_of: storedOdds.as_of, ...JSON.parse(String(storedOdds.data)) } as Row : undefined;
   const against = odds ? await env.XH.prepare("SELECT data FROM playoff_opponents WHERE abbrev = ? AND season = ?").bind(abbrev, selected).first<Row>().catch(() => null) : null;
   const opponents: Opponents = against ? JSON.parse(String(against.data)) : {};
+  const season = find("season")!;
+  const wars = new Map(players.map((p) => [Number(p.id), p]));
+  const { top, main } = await teamSections(env, request, abbrev, selected, season, wars);
+  const division = Object.values(CONFERENCES).flatMap(Object.entries).find(([, teams]) => (teams as string[]).includes(abbrev))?.[0] ?? "";
+  const nav = `<nav class="season-picker" aria-label="Season">${seasons.map((x) => `<a class="filter-btn${x === selected ? " active" : ""}" href="?season=${x}">${seasonLabel(x)}</a>`).join("")}</nav>`;
+  const color = teamColor(abbrev);
   return cardPage(request, "/teams", TEAM_NAMES[abbrev] ?? abbrev,
-    await teamExtras(env, request, abbrev) + teamCard(abbrev, selected, seasons, find("season")!, find("l10"), players, odds, opponents), 200, `--team:${teamColor(abbrev)}`);
+    flipCard(teamFront(abbrev, season, division, odds ? playoffShare(odds) : null), summary(abbrev, selected, season, nav, odds), color)
+      + top + (odds ? forecast(abbrev, odds, opponents) : "") + main + statsTable(season, find("l10")) + warSummary(season), 200, `--team:${color}`);
 };

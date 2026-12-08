@@ -68,7 +68,7 @@ const section = (title: string, body: string) => `<section class="stat-card"><h2
  * the 3-season weighted card.
  * goalie: that season's goalie_rows values at all strengths, for goalies.
  */
-export function playerCard(rows: Row[], selected: number, goalie?: Row): string {
+export function playerCard(rows: Row[], selected: number, goalie?: Row): { card: string; rest: string } {
   const row = rows.find((r) => num(r, "season") === selected) ?? rows[0];
   const isGoalie = row.position === "G";
   const three = selected === 0;
@@ -98,6 +98,6 @@ export function playerCard(rows: Row[], selected: number, goalie?: Row): string 
       ...(isGoalie ? [war(num(r, "gaa_gsax"))] : parts.map((c) => war(num(r, c.key))))]),
     ["Total", "", String(sum("gp")), war(sum("war")), ...(isGoalie ? [war(sum("gaa_gsax"))] : parts.map((c) => war(sum(c.key))))]);
 
-  return `${isGoalie ? goalieCard(rows, row, three, nav) : skaterCard(rows, row, three, role(row), nav)}${main}${section("By season", `${trend(rows)}<p class="card-note">Bars: WAR per 84 games. A season in progress is unstable. Several seasons say more than one.</p>${history}`)}
-    <p class="card-note">A card describes recent performance as this model estimates it, not who is the better player. </p>`;
+  return { card: isGoalie ? goalieCard(rows, row, three, nav) : skaterCard(rows, row, three, role(row), nav), rest: `${main}${section("By season", `${trend(rows)}<p class="card-note">Bars: WAR per 84 games. A season in progress is unstable. Several seasons say more than one.</p>${history}`)}
+    <p class="card-note">A card describes recent performance as this model estimates it, not who is the better player. </p>` };
 }

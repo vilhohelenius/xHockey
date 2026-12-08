@@ -15,6 +15,7 @@ function setup(card, share) {
   };
   card.querySelectorAll("img[data-share]").forEach((img) => img.offsetParent && load(img));
   share.hidden = false;
+  share.addEventListener("preload", () => card.querySelectorAll("img[data-share]").forEach((img) => img.offsetParent && load(img)));
   share.addEventListener("click", async () => {
     const images = await Promise.all([...card.querySelectorAll("img[data-share]")].filter((i) => i.offsetParent).map(async (i) => [i.className, await load(i)]));
     const canvas = drawCard(Object.fromEntries(images.map(([name, img]) => [name.includes("mug") ? "mug" : "logo", img])));
@@ -175,3 +176,15 @@ function setup(card, share) {
 init();
 document.addEventListener("swapped", init);
 }
+
+// Flip the player/team card between its front and the saveable stats card.
+document.addEventListener("click", (e) => {
+  const button = e.target.closest("[data-flip]");
+  if (!button) return;
+  const hero = button.closest(".hero"), front = hero.querySelector(".hero-front"), back = hero.querySelector(".hero-back");
+  const showBack = back.hidden;
+  front.hidden = showBack;
+  back.hidden = !showBack;
+  if (showBack) back.querySelector(".sc-share")?.dispatchEvent(new Event("preload"));
+  hero.scrollIntoView({ block: "nearest" });
+});

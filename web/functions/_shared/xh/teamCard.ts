@@ -68,7 +68,7 @@ function matchups(abbrev: string, odds: Row, opponents: Opponents): string {
     <p class="card-note">The ${likely.length} likeliest opponents, of all simulated seasons.</p></div>`;
 }
 
-function forecast(abbrev: string, odds: Row, opponents: Opponents): string {
+export function forecast(abbrev: string, odds: Row, opponents: Opponents): string {
   const reach = [1, num(odds, "p_playoffs"), num(odds, "p_round2"), num(odds, "p_conf_final"), num(odds, "p_final"), num(odds, "p_cup"), 0];
   let start = 0;
   const shares = STAGES.map((_, i) => Math.max(reach[i] - reach[i + 1], 0) * 100);
@@ -87,7 +87,7 @@ function forecast(abbrev: string, odds: Row, opponents: Opponents): string {
 }
 
 /** The card on top of the team page. Tiles show the value and are coloured by the league rank. */
-function summary(abbrev: string, selected: number, season: Row, nav: string, odds?: Row): string {
+export function summary(abbrev: string, selected: number, season: Row, nav: string, odds?: Row): string {
   const division = Object.values(CONFERENCES).flatMap(Object.entries).find(([, teams]) => (teams as string[]).includes(abbrev))?.[0];
   const rank = num(season, "r_ptspct"), place = num(season, "d_ptspct");
   const logo = (theme: string) => `<img class="sc-logo sc-logo-${theme}" src="https://assets.nhle.com/logos/nhl/svg/${abbrev}_${theme}.svg" data-share="/img/logo/${abbrev}_${theme}.svg" alt="" width="72" height="48">`;
@@ -128,21 +128,17 @@ function breakdown(selected: number, players: Row[]): string {
     rows, `<tr><th scope="row">Total</th><td></td><td></td><td>${sum("war")}</td>${PARTS.map(([key]) => `<td>${sum(key)}</td>`).join("")}</tr>`);
 }
 
-/** season, recent: the team's all strengths values for the season and the last 10 games; players: its war_rows. */
-export function teamCard(abbrev: string, selected: number, seasons: number[], season: Row, recent: Row | undefined, players: Row[], odds?: Row, opponents: Opponents = {}): string {
-  const picker = seasons.map((s) => `<a class="filter-btn${s === selected ? " active" : ""}" href="?season=${s}">${seasonLabel(s)}</a>`).join("");
-  const stats = GROUPS.map(([title, metrics]) => section(title, table(title,
-    th(["Measure", "Season", "NHL rank", "Div rank", "Last 10", "NHL rank", "Div rank"]),
-    metrics.map(([key, label, format]) => `<tr><th scope="row">${label}</th>${cell(season, key, format)}${cell(recent, key, format)}</tr>`).join("")))).join("");
+/** One table of every team measure: the season and the last 10 games, each with NHL and division rank. */
+export function statsTable(season: Row, recent: Row | undefined): string {
+  const rows = GROUPS.flatMap(([, metrics]) => metrics).map(([key, label, format]) =>
+    `<tr><th scope="row">${label}</th>${cell(season, key, format)}${cell(recent, key, format)}</tr>`).join("");
+  return section("Team stats", table("Team stats", th(["Measure", "Season", "NHL rank", "Div rank", "Last 10", "NHL rank", "Div rank"]), rows) +
+    `<p class="card-note">Rank 1 is best, also for the against columns. League ranks are out of 32, division ranks out of 8. Goals and xGoals are 5on5 per 60; finishing and goaltending cover all situations. <a href="https://xhockey.pages.dev/methodology">Methodology</a></p>`);
+}
 
+/** Team WAR split by position group and part. */
+export function warSummary(season: Row): string {
   const parts: [string, string][] = [["war", "Total"], ["war_f", "Forwards"], ["war_d", "Defense"], ["war_g", "Goalies"], ["war_ev_off", "EV Off"],
     ["war_ev_def", "EV Def"], ["war_pp_off", "PP"], ["war_pk_def", "PK"], ["war_pen", "Pen"], ["war_shoot", "Shooting"]];
-  const wins = `<dl class="card-values">${parts.map(([key, label]) => `<div><dt>${label}</dt><dd>${num(season, key).toFixed(1)}</dd></div>`).join("")}</dl>`;
-  const nav = `<nav class="season-picker" aria-label="Season">${picker}</nav>`;
-  return `${summary(abbrev, selected, season, nav, odds)}
-    ${stats}
-    ${section("Wins above replacement", `${wins}<p class="card-note">A traded player counts for the latest team.</p>`)}
-    ${odds ? forecast(abbrev, odds, opponents) : ""}
-    ${section("WAR by player", breakdown(selected, players))}
-    <p class="card-note">Rank 1 is best, also for the against columns. League ranks are out of 32, division ranks out of 8. Points ties are broken by regulation wins, then regulation and overtime wins, then wins. Goaltending sums the team's goalies' goals saved above expected, empty net and shootouts excluded. <a href="https://xhockey.pages.dev/methodology">Methodology</a></p>`;
+  return section("Wins above replacement", `<dl class="card-values">${parts.map(([key, label]) => `<div><dt>${label}</dt><dd>${num(season, key).toFixed(1)}</dd></div>`).join("")}</dl><p class="card-note">A traded player counts for the latest team.</p>`);
 }
