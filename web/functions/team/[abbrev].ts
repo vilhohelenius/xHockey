@@ -4,7 +4,7 @@ import { CONFERENCES } from "../_shared/xh/divisions.ts";
 import type { Env } from "../_shared/auth.ts";
 import { cardPage } from "../player/[id].ts";
 import type { Row } from "../_shared/xh/stats.ts";
-import { forecast, playoffShare, statsTable, summary, warSummary, type Opponents } from "../_shared/xh/teamCard.ts";
+import { WAR_KEYS, forecast, playoffShare, statsTable, summary, warSummary, type Opponents } from "../_shared/xh/teamCard.ts";
 import { seasonLabel } from "../_shared/xh/table.ts";
 import { TEAM_NAMES, teamColor } from "../_shared/xh/teamColors.ts";
 
@@ -33,6 +33,14 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const against = odds ? await env.XH.prepare("SELECT data FROM playoff_opponents WHERE abbrev = ? AND season = ?").bind(abbrev, selected).first<Row>().catch(() => null) : null;
   const opponents: Opponents = against ? JSON.parse(String(against.data)) : {};
   const season = find("season")!;
+  // WAR has no stored ranks, so rank it here from every team's season row (about 32 rows).
+  const league = (await env.XH.prepare(`SELECT abbrev, ${WAR_KEYS.map((k) => `json_extract(data, '$.all.${k}') AS ${k}`).join(", ")}
+      FROM team_rows WHERE season = ? AND "window" = 'season'`).bind(selected).all<Row>()).results;
+  const mates = Object.values(CONFERENCES).flatMap(Object.entries).find(([, teams]) => (teams as string[]).includes(abbrev))?.[1] as string[] | undefined ?? [];
+  const warRanks = Object.fromEntries(WAR_KEYS.map((k) => {
+    const better = (rows: Row[]) => 1 + rows.filter((r) => Number(r[k]) > Number(league.find((t) => t.abbrev === abbrev)?.[k])).length;
+    return [k, [better(league), better(league.filter((t) => mates.includes(String(t.abbrev))))]];
+  }));
   const wars = new Map(players.map((p) => [Number(p.id), p]));
   const { top, main } = await teamSections(env, abbrev, selected, season, wars);
   const division = Object.values(CONFERENCES).flatMap(Object.entries).find(([, teams]) => (teams as string[]).includes(abbrev))?.[0] ?? "";
@@ -40,5 +48,5 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const color = teamColor(abbrev);
   return cardPage(request, "/teams", TEAM_NAMES[abbrev] ?? abbrev,
     flipCard(teamFront(abbrev, season, division, odds ? playoffShare(odds) : null), summary(abbrev, selected, season, nav, odds), color)
-      + top + (odds ? forecast(abbrev, odds, opponents) : "") + main + statsTable(season, find("l10")) + warSummary(season), 200, `--team:${color}`);
+      + top + (odds ? forecast(abbrev, odds, opponents) : "") + main + statsTable(season, find("l10"), warRanks) + warSummary(season), 200, `--team:${color}`);
 };

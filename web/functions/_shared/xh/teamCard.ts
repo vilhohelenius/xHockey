@@ -129,11 +129,15 @@ function breakdown(selected: number, players: Row[]): string {
 }
 
 /** One table of every team measure: the season and the last 10 games, each with NHL and division rank. */
-export function statsTable(season: Row, recent: Row | undefined): string {
+export const WAR_KEYS = ["war", "war_f", "war_d", "war_g"];
+export function statsTable(season: Row, recent: Row | undefined, ranks: Record<string, number[]> = {}): string {
   const rows = GROUPS.flatMap(([, metrics]) => metrics).map(([key, label, format]) =>
     `<tr><th scope="row">${label}</th>${cell(season, key, format)}${cell(recent, key, format)}</tr>`).join("");
-  const war = [["war", "WAR"], ["war_f", "WAR forwards"], ["war_d", "WAR defense"], ["war_g", "WAR goalies"]].map(([key, label]) =>
-    `<tr><th scope="row">${label}</th><td>${num(season, key).toFixed(1)}</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>`).join("");
+  const war = [["war", "WAR"], ["war_f", "WAR forwards"], ["war_d", "WAR defense"], ["war_g", "WAR goalies"]].map(([key, label]) => {
+    const [rank, place] = ranks[key] ?? [0, 0];
+    const badge = rank ? `<span class="rank rank-${rank <= 10 ? "high" : rank > 22 ? "low" : "mid"}">${rank}</span>` : "–";
+    return `<tr><th scope="row">${label}</th><td>${num(season, key).toFixed(1)}</td><td>${badge}</td><td>${place || "–"}</td><td>–</td><td>–</td><td>–</td></tr>`;
+  }).join("");
   return section("Team stats", table("Team stats", th(["Measure", "Season", "NHL rank", "Div rank", "Last 10", "NHL rank", "Div rank"]), rows + war) +
     `<p class="card-note">Rank 1 is best, also for the against columns. League ranks are out of 32, division ranks out of 8. Goals and xGoals are 5on5 per 60; finishing and goaltending cover all situations. <a href="https://xhockey.pages.dev/methodology">Methodology</a></p>`);
 }
