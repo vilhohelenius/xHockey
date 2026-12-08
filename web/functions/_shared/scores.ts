@@ -103,7 +103,7 @@ export function countrySection(games: GameData[], t: Dict, country: Country, tit
   const skaters = all.flatMap((g) => g.skaters).sort((a, b) => b.points - a.points || b.goals - a.goals || a.name.localeCompare(b.name));
   const goalies = all.flatMap((g) => g.goalies).sort((a, b) => a.name.localeCompare(b.name));
   const name = (p: { player_id: number; name: string; headshot: string; own: string }, position: string) =>
-    `<td data-v="${esc(p.name)}"><a class="player" href="${OLD}/pelaajat/${p.player_id}"><img src="${esc(p.headshot)}" alt="" loading="lazy"><span>${esc(p.name)}<small>${esc(position)} · ${p.own}</small></span></a></td>`;
+    `<td data-v="${esc(p.name)}"><a class="player" href="/player/${p.player_id}"><img src="${esc(p.headshot)}" alt="" loading="lazy"><span>${esc(p.name)}<small>${esc(position)} · ${p.own}</small></span></a></td>`;
   const table = (head: string[], rows: string[]) =>
     rows.length ? `<div class="yf-scroll"><table class="yf"><thead><tr>${head.map((h, i) => (i === head.length - 1 ? `<th>${h}</th>` : `<th><button type="button">${h}</button></th>`)).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : "";
   const body =

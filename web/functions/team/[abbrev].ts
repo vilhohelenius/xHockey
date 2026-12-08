@@ -1,4 +1,5 @@
 // A team's card: the classic xHockey card (profile with ranks, forecast, WAR by player).
+import { teamExtras } from "../_shared/cardExtras.ts";
 import type { Env } from "../_shared/auth.ts";
 import { cardPage } from "../player/[id].ts";
 import type { Row } from "../_shared/xh/stats.ts";
@@ -7,7 +8,7 @@ import { TEAM_NAMES, teamColor } from "../_shared/xh/teamColors.ts";
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env, params }) => {
   const missing = () => cardPage(request, "/teams", "Team", `<p class="empty-note">Team not found.</p>`, 404);
-  const abbrev = String(params.abbrev);
+  const abbrev = String(params.abbrev).toUpperCase();
   if (!/^[A-Z]{3}$/.test(abbrev)) return missing();
   const q = new URL(request.url).searchParams;
   const stored = (await env.XH.prepare(`WITH RECURSIVE s(season) AS (
@@ -30,5 +31,5 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const against = odds ? await env.XH.prepare("SELECT data FROM playoff_opponents WHERE abbrev = ? AND season = ?").bind(abbrev, selected).first<Row>().catch(() => null) : null;
   const opponents: Opponents = against ? JSON.parse(String(against.data)) : {};
   return cardPage(request, "/teams", TEAM_NAMES[abbrev] ?? abbrev,
-    teamCard(abbrev, selected, seasons, find("season")!, find("l10"), players, odds, opponents), 200, `--team:${teamColor(abbrev)}`);
+    await teamExtras(env, request, abbrev) + teamCard(abbrev, selected, seasons, find("season")!, find("l10"), players, odds, opponents), 200, `--team:${teamColor(abbrev)}`);
 };
