@@ -1,6 +1,6 @@
 // Shot map, cumulative xG, on-ice xG and Game Score, ported from Morning Hockey.
 import { readable } from "./country.ts";
-import { img, playerCell, playerHref, sortTable, type Head } from "./gamePage.ts";
+import { gsLook, img, playerCell, playerHref, sortTable, type Head } from "./gamePage.ts";
 import type { Dict } from "./i18n.ts";
 import { escapeHtml as esc } from "./layout.ts";
 import { gameScore, type GameScoreCounts } from "./mh/gameScore.ts";
@@ -99,7 +99,7 @@ export function onIceTable(skaters: PlayerGameStat[], onice: Map<number, OnIce>,
       return `<tr data-name="${esc(p.name)}" data-toi="${o.toi_sec}" data-xf="${o.xgf}" data-xa="${o.xga}" data-xp="${all ?? -1}" data-toi5="${o.toi_5v5_sec}" data-xf5="${o.xgf_5v5}" data-xa5="${o.xga_5v5}" data-xp5="${five ?? -1}">${playerCell(p, mark(p))}<td>${clock(o.toi_sec)}</td><td>${o.xgf.toFixed(2)}</td><td>${o.xga.toFixed(2)}</td><td class="stat-strong">${pct(all)}</td><td>${clock(o.toi_5v5_sec)}</td><td>${o.xgf_5v5.toFixed(2)}</td><td>${o.xga_5v5.toFixed(2)}</td><td class="stat-strong">${pct(five)}</td></tr>`;
     }).join("");
   const heads: Head[] = [[t.game.player, "name"], ["TOI", "toi"], ["xGF", "xf"], ["xGA", "xa", true], ["xGF%", "xp"], ["TOI 5v5", "toi5"], ["xGF 5v5", "xf5"], ["xGA 5v5", "xa5", true], ["xGF% 5v5", "xp5"]];
-  return `<p class="page-footnote">${t.game.onIceNote}</p>${sortTable(heads, rows)}`;
+  return gsLook(sortTable(heads, rows)) + `<p class="page-footnote">${t.game.onIceNote}</p>`;
 }
 
 export function xgShare(away: Side, home: Side, onice: Map<number, OnIce>, t: Dict): string {
