@@ -25,7 +25,7 @@ export function favoriteCard(team: StandingsRow, recent: GameRow | null, next: G
 ${top ? `<div class="fav-team-card-scorer">${img(top.headshot, "fav-team-card-photo")}<div class="fav-team-card-scorer-info"><span>${nationalityFlag(top.nationality)} ${esc(top.name)}</span><span class="fav-row-meta">${top.points} p (${top.goals}+${top.assists})</span></div></div>` : ""}</a>`;
 }
 
-export async function favoriteCards(db: D1Database, user: string, lang: Lang, t: Dict): Promise<string> {
+export async function favoriteCardGrid(db: D1Database, user: string, lang: Lang, t: Dict): Promise<string> {
   const { results: teams } = await db.prepare("SELECT s.* FROM favorite_teams f JOIN standings_rows s ON s.abbrev = f.team_abbrev WHERE f.username = ? ORDER BY s.name").bind(user).all<StandingsRow>();
   if (!teams.length) return "";
   const game = (abbrev: string, finished: number) =>
@@ -38,5 +38,10 @@ export async function favoriteCards(db: D1Database, user: string, lang: Lang, t:
     ]);
     return favoriteCard(team, recent, next, top, lang, t);
   }));
-  return `<section class="panel fav-panel"><h2>★ ${t.favorites.title}</h2><div class="mh favs"><div class="fav-team-grid">${cards.join("")}</div></div></section>`;
+  return `<div class="mh favs"><div class="fav-team-grid">${cards.join("")}</div></div>`;
+}
+
+export async function favoriteCards(db: D1Database, user: string, lang: Lang, t: Dict): Promise<string> {
+  const grid = await favoriteCardGrid(db, user, lang, t);
+  return grid && `<section class="panel fav-panel"><h2>★ ${t.favorites.title}</h2>${grid}</section>`;
 }

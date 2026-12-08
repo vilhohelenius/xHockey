@@ -271,7 +271,20 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 :root body .controls .seg { margin-bottom: 6px; }
 
 /* Favorites */
-.favorites { display: grid; gap: 16px; max-width: 900px; grid-template-columns: minmax(0, 1fr); }
+.favorites { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.fav-side, .fav-main { display: grid; gap: 16px; min-width: 0; }
+@media (min-width: 1000px) { .favorites { grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); } }
+.favorites h2 { margin-top: 0; }
+.fav-table th:first-child, .fav-table td:first-child { width: auto; max-width: none; min-width: 150px; }
+.fav-table td:first-child { padding-right: 12px; }
+.fav-table a.player { display: flex; align-items: center; gap: 8px; color: inherit; text-decoration: none; }
+.fav-table a.player span { display: grid; line-height: 1.25; }
+.fav-table a.player small { color: var(--muted); font-size: .75rem; }
+.fav-face { width: 34px; height: 34px; flex: none; border-radius: 50%; object-fit: cover; background: var(--bg); }
+.fav-table td:last-child { width: 44px; }
+.t-abbr { display: none; }
+@media (max-width: 600px) { .t-name { display: none; } .t-abbr { display: inline; } .fav-table td:first-child { min-width: 0; } }
+.fav-cards, .favorites { margin-top: 12px; }
 .fav-list, .found { list-style: none; margin: 0; padding: 0; }
 .fav-list li + li, .found li + li { border-top: 1px solid var(--border); }
 .fav-list a { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; color: inherit; text-decoration: none; }
@@ -375,3 +388,7 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 .mini-game > .live-dot { top: 3px; width: 5px; height: 5px; }
 .strip-live { top: 12px; width: 12px; height: 12px; }
 .card-hint { margin: 0; padding: 6px 0 8px; text-align: center; font-size: .75rem; opacity: .7; }
+.fav-table .flag-img { width: 16px; height: 11px; margin-right: 4px; vertical-align: -1px; border-radius: 2px; }
+.fav-table a.player b { white-space: nowrap; font-weight: 600; }
+@media (max-width: 600px) { .fav-face { display: none; } .fav-table td, .fav-table th { padding-left: 3px; padding-right: 3px; } .favorites td button { min-height: 32px; } .fav-table td:last-child { width: 36px; } }
+@media (max-width: 600px) { .fav-table.fav-skaters th:last-child, .fav-table.fav-skaters td:last-child, .fav-table.fav-goalies th:last-child, .fav-table.fav-goalies td:last-child, .fav-teams th:nth-child(n+6), .fav-teams td:nth-child(n+6) { display: none; } }

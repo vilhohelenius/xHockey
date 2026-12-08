@@ -83,7 +83,7 @@ const en = {
     noMatch: "No players found.", empty: "No favorites yet. Pick teams and players below.", lastNight: "Last night", next: "Next up",
     limit: (n: number) => `You can follow at most ${n} players. Remove one first.`,
     teamColumns: ["Team", "GP", "W-L-OTL", "PTS", "Last 5", "GF–GA", "Next"],
-    skaterColumns: ["Player", "GP", "G", "A", "PTS", "+/-", "Last 5", ""],
+    skaterColumns: ["Player", "GP", "G", "A", "PTS", "P/82", "+/-", "Last 5", ""],
     goalieColumns: ["Goalie", "GP", "W", "SV%", "GAA", "SV% L5", ""],
   },
   standings: {
@@ -184,7 +184,7 @@ const fi: Dict = {
     noMatch: "Pelaajia ei löytynyt.", empty: "Ei vielä suosikkeja. Valitse joukkueet ja pelaajat alta.", lastNight: "Viime yö", next: "Seuraavaksi",
     limit: (n: number) => `Voit seurata enintään ${n} pelaajaa. Poista ensin yksi.`,
     teamColumns: ["Joukkue", "O", "V-H-JH", "P", "Viim. 5", "TM–PM", "Seuraava"],
-    skaterColumns: ["Pelaaja", "O", "M", "S", "P", "+/-", "Viim. 5", ""],
+    skaterColumns: ["Pelaaja", "O", "M", "S", "P", "P/82", "+/-", "Viim. 5", ""],
     goalieColumns: ["Maalivahti", "O", "V", "T%", "PMKA", "T% viim. 5", ""],
   },
   standings: {
