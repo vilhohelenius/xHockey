@@ -19,7 +19,7 @@ export function favoriteCard(team: StandingsRow, recent: GameRow | null, next: G
     const mine = home ? game.home_score : game.away_score, theirs = home ? game.away_score : game.home_score;
     return `<div class="fav-team-card-game"><span>${esc(shortDate(game.date, lang))}</span><span>${home ? "vs" : "@"}</span>${logo(home ? game.away_logo : game.home_logo, "fav-team-card-game-logo")}${played ? "" : `<span>${esc(opponent)}</span>`}<span class="fav-row-meta">${played ? `${mine}–${theirs} ${mine > theirs ? "W" : "L"}` : timeLabel(game.start_time_utc, lang)}</span></div>`;
   };
-  return `<a class="fav-team-card team-tint" href="${MH}/joukkueet/${esc(team.abbrev.toLowerCase())}" style="--team:${TEAM_COLORS[team.abbrev] ?? "#444444"}">
+  return `<a class="fav-team-card team-tint" href="/team/${esc(team.abbrev)}" style="--team:${TEAM_COLORS[team.abbrev] ?? "#444444"}">
 <div class="fav-team-card-top">${logo(team.logo, "fav-team-card-logo")}<div><span class="fav-team-card-name">${esc(team.name)}</span><span class="fav-row-meta">${esc(t.favorites.place(team.division, team.division_rank))}</span></div></div>
 <div class="fav-team-card-schedule">${recent ? line(recent, true) : ""}${next ? line(next, false) : ""}</div>
 ${top ? `<div class="fav-team-card-scorer">${img(top.headshot, "fav-team-card-photo")}<div class="fav-team-card-scorer-info"><span>${nationalityFlag(top.nationality)} ${esc(top.name)}</span><span class="fav-row-meta">${top.points} p (${top.goals}+${top.assists})</span></div></div>` : ""}</a>`;

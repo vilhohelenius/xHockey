@@ -30,8 +30,7 @@ export function periodName(label: string, t: Dict): string {
   return n ? t.scores.period(n) : label;
 }
 
-// Player pages are not built yet; link to Morning Hockey's.
-export const playerHref = (id: number): string => `https://morning-hockey.pages.dev/pelaajat/${id}`;
+export const playerHref = (id: number): string => `/player/${id}`;
 
 const FLAGS: Record<string, string> = {
   FIN: "fi", SWE: "se", CAN: "ca", USA: "us", CZE: "cz", SVK: "sk", SUI: "ch", GER: "de", AUT: "at", DEN: "dk", NOR: "no", LAT: "lv", LVA: "lv", RUS: "ru", SLO: "si", FRA: "fr",

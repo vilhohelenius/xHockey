@@ -158,9 +158,9 @@ const face = (src: string, team: string, size: number) =>
   `<img class="face ov-face" style="--team:${color(team)}" src="${esc(src)}" alt="" width="${size}" height="${size}" loading="lazy">`;
 const short = (name: string) => name.replace(/^(\S)\S+ /, "$1. ");
 const person = (id: number, name: string, team: string, headshot: string, value: string): Leader =>
-  ({ full: name, short: short(name), team, face: headshot, href: `${MH}/pelaajat/${Number(id)}`, value });
+  ({ full: name, short: short(name), team, face: headshot, href: `/player/${Number(id)}`, value });
 const club = (team: string, value: string): Leader =>
-  ({ full: TEAM_NAMES[team] ?? team, short: team, team, href: `${MH}/joukkueet/${team.toLowerCase()}`, value });
+  ({ full: TEAM_NAMES[team] ?? team, short: team, team, href: `/team/${team}`, value });
 
 function leaderCard([title, unit]: string[], rows: Leader[], href: string): string {
   return `<section class="x-card"><h2><a href="${href}">${title}</a></h2><ol>${rows.map((r, i) => {
@@ -208,7 +208,7 @@ export async function seasonStats(xh: D1Database, mh: D1Database, t: Dict): Prom
     const finishing = teams.results.map((r) => ({ abbrev: r.abbrev, goals: r.goals ?? 0, xg: r.xg ?? 0 }))
       .sort((a, b) => b.goals - b.xg - (a.goals - a.xg));
     const rows = (title: string, items: typeof finishing) => `<tbody><tr><th colspan="4">${title}</th></tr>${items.map((r) =>
-      `<tr><td><a href="${MH}/joukkueet/${esc(r.abbrev.toLowerCase())}">${logo(r.abbrev, 22)}${esc(TEAM_NAMES[r.abbrev] ?? r.abbrev)}</a></td><td>${r.goals}</td><td>${r.xg.toFixed(1)}</td><td><b>${signed(r.goals - r.xg, 1)}</b></td></tr>`).join("")}</tbody>`;
+      `<tr><td><a href="/team/${esc(r.abbrev)}">${logo(r.abbrev, 22)}${esc(TEAM_NAMES[r.abbrev] ?? r.abbrev)}</a></td><td>${r.goals}</td><td>${r.xg.toFixed(1)}</td><td><b>${signed(r.goals - r.xg, 1)}</b></td></tr>`).join("")}</tbody>`;
     const table = finishing.length ? `<section class="ov-card"><h2>${f.finishing}</h2><p class="card-note">${f.finishingNote}</p><table class="ov-table"><thead><tr>${f.finishingHead.map((h) => `<th>${h}</th>`).join("")}</tr></thead>${rows(f.hot, finishing.slice(0, 5))}${rows(f.cold, finishing.slice(-5).reverse())}</table><a class="ov-more" href="https://xhockey.pages.dev/teams?strength=all&amp;tab=shooting&amp;sort=gax">${f.fullList}</a></section>` : "";
 
     return `<section class="x-stats"><h2 class="x-heading">${f.seasonStats}</h2><div class="x-tiles">${tiles}</div><div class="x-pair">${cards}</div>${table}</section>`;

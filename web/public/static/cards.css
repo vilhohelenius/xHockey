@@ -78,3 +78,13 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
   .team-card > .sc { grid-column: 1; grid-row: 1 / span 40; position: sticky; top: 70px; max-width: none; }
   .team-card > .sc-actions { text-align: right; margin: 0 0 8px; }
 }
+
+.cx-table th.left, .cx-table tbody th { text-align: left; }
+.cx-table tr.me > * { font-weight: 700; box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--team, var(--accent)) 14%, transparent); }
+.cx-table tr.total > * { font-weight: 700; border-top: 2px solid var(--border); }
+.stat-card .table-wrap + .table-wrap { margin-top: 12px; }
+.card-bio { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 16px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--border); }
+.card-bio dt { margin: 0; font-size: 0.75rem; font-weight: 400; color: var(--muted); }
+.card-bio dd { margin: 0; font-size: 0.9rem; color: var(--text); }
+.sc-forecast text { text-anchor: middle; fill: var(--text); font-family: var(--font-display); font-weight: 600; font-size: 8px; }
+.sc-forecast text.sc-sub { fill: var(--muted); font-family: inherit; font-weight: 400; font-size: 3.2px; }

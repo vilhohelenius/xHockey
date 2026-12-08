@@ -117,7 +117,7 @@ ${onice.size ? xgShare(away, home, onice, t) : ""}`;
   const team = (s: "away" | "home") => {
     const logo = img(game[`${s}_logo`], "logo"), name = `<span class="abbrev">${esc(game[`${s}_abbrev`])}</span>`;
     // Team pages are not built yet; link to Morning Hockey's.
-    return `<a class="team ${s}" href="https://morning-hockey.pages.dev/joukkueet/${esc(game[`${s}_abbrev`].toLowerCase())}">${s === "away" ? logo + name : name + logo}</a>`;
+    return `<a class="team ${s}" href="/team/${esc(game[`${s}_abbrev`])}">${s === "away" ? logo + name : name + logo}</a>`;
   };
   const youtube = hidden ? undefined : links.get(id);
   const content = `<link rel="stylesheet" href="/static/mh.css"><div class="mh" id="game"${live && !hidden ? " data-live" : ""}>

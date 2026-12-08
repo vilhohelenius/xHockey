@@ -17,9 +17,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       // 3+ letters before the roster scan
       ...(q.length >= 3 ? [players("team_roster_skaters"), players("team_roster_goalies")] : []),
     ]);
-    hits = teams.results.map((x) => `<a href="${MH}/joukkueet/${esc(x.abbrev.toLowerCase())}"><img src="${esc(x.logo)}" alt="">${esc(x.name)}</a>`).join("") +
+    hits = teams.results.map((x) => `<a href="/team/${esc(x.abbrev)}"><img src="${esc(x.logo)}" alt="">${esc(x.name)}</a>`).join("") +
       found.flatMap((r) => r.results as { player_id: number; name: string; team_abbrev: string }[])
-        .map((p) => `<a href="${MH}/pelaajat/${p.player_id}">${esc(p.name)}<small>${esc(p.team_abbrev)}</small></a>`).join("");
+        .map((p) => `<a href="/player/${p.player_id}">${esc(p.name)}<small>${esc(p.team_abbrev)}</small></a>`).join("");
   }
   const body = `<div class="results-list">${hits || `<p>${t.top.noMatch}</p>`}</div>`;
   if (url.searchParams.has("part")) return new Response(body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, max-age=60" } });

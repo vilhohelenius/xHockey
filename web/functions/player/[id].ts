@@ -1,5 +1,6 @@
 // A player's card: the classic xHockey card (percentiles, WAR by season, goalie shot stopping).
 import type { Env } from "../_shared/auth.ts";
+import { fetchLanding, playerExtras, plainHeader } from "../_shared/cardExtras.ts";
 import { render } from "../_shared/layout.ts";
 import { playerCard } from "../_shared/xh/playerCard.ts";
 import type { Row } from "../_shared/xh/stats.ts";
@@ -14,13 +15,16 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const missing = () => cardPage(request, "/stats", "Player", `<p class="empty-note">Player not found.</p>`, 404);
   const id = String(params.id);
   if (!/^\d+$/.test(id)) return missing();
-  const stored = (await env.XH.prepare(`WITH RECURSIVE s(season) AS (
+  const [landing, stored] = await Promise.all([fetchLanding(Number(id)), env.XH.prepare(`WITH RECURSIVE s(season) AS (
       SELECT MAX(season) FROM war_rows
       UNION ALL SELECT (SELECT MAX(season) FROM war_rows WHERE season < s.season) FROM s WHERE season IS NOT NULL
     ) SELECT w.season, id, name, team, headshot, position, gp, json_extract(data, '$.all') AS stats
       FROM s CROSS JOIN war_rows w ON w.season = s.season AND w."window" = 'season' AND w.id = ?
-      ORDER BY w.season DESC`).bind(Number(id)).all<Row>()).results;
-  if (!stored.length) return missing();
+      ORDER BY w.season DESC`).bind(Number(id)).all<Row>().then((r) => r.results)]);
+  if (!stored.length) {
+    if (!landing?.position) return missing();
+    return cardPage(request, "/stats", `${landing.firstName?.default ?? ""} ${landing.lastName?.default ?? ""}`, plainHeader(Number(id), landing) + playerExtras(landing, request));
+  }
   const rows: Row[] = stored.map(({ stats, ...row }) => ({ ...row, ...JSON.parse(String(stats)) }));
   const asked = Number(new URL(request.url).searchParams.get("season"));
   const found = rows.find((r) => r.season === asked);
@@ -29,5 +33,5 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
     ? await env.XH.prepare(`SELECT gp, json_extract(data, '$.all') AS stats FROM goalie_rows WHERE season = ? AND "window" = 'season' AND id = ?`)
         .bind(row.season, Number(id)).first<Row>().catch(() => null)
     : null;
-  return cardPage(request, "/stats", String(row.name), playerCard(rows, found ? Number(row.season) : 0, goalie ? { gp: goalie.gp, ...JSON.parse(String(goalie.stats)) } : undefined));
+  return cardPage(request, "/stats", String(row.name), (landing ? playerExtras(landing, request) : "") + playerCard(rows, found ? Number(row.season) : 0, goalie ? { gp: goalie.gp, ...JSON.parse(String(goalie.stats)) } : undefined));
 };
