@@ -9,9 +9,11 @@ import { buildDigest, currentSeasonId, fetchPlayerGameLog, goalieLast, MAX_FAVOR
 import type { GameRow, StandingsRow } from "./_shared/mh/types.ts";
 import { readPrefs, safeNext, spoilerOn } from "./_shared/prefs.ts";
 import { englishDigest } from "./_shared/digest.ts";
+import { favoriteCardGrid } from "./_shared/favoriteCards.ts";
+import { img, nationalityFlag } from "./_shared/gamePage.ts";
 
-interface Skater { player_id: number; team_abbrev: string; name: string; headshot: string; games_played: number; goals: number; assists: number; points: number; plus_minus: number }
-interface Goalie { player_id: number; team_abbrev: string; name: string; headshot: string; games_played: number; wins: number; save_pct: number; goals_against_average: number }
+interface Skater { player_id: number; team_abbrev: string; name: string; position: string; nationality: string; headshot: string; games_played: number; goals: number; assists: number; points: number; plus_minus: number }
+interface Goalie { player_id: number; team_abbrev: string; name: string; nationality: string; headshot: string; games_played: number; wins: number; save_pct: number; goals_against_average: number }
 
 const marks = (list: unknown[]) => list.map(() => "?").join(",");
 const pct = (v: number | null) => (v === null ? "–" : v.toFixed(3).replace(/^0/, ""));
@@ -22,7 +24,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const t = dicts[prefs.lang];
   const s = t.favorites;
   const db = env.MH;
-  const page = (content: string) => render(request, { path: "/favorites", prefs, title: s.title, content: `<h1>${s.title}</h1>${content}` });
+  const page = (content: string) => render(request, { path: "/favorites", prefs, title: s.title, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css"><h1>${s.title}</h1>${content}` });
   const user = (await getSession(request, env))?.username;
   if (!user) return page(`<section class="card"><p>${s.signIn}</p><p><a class="btn" href="/login?next=/favorites">${t.signIn}</a></p></section>`);
 
@@ -70,10 +72,10 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     : [];
   const upcoming = games.filter((g) => !g.is_finished).sort((a, b) => a.start_time_utc.localeCompare(b.start_time_utc));
   const plays = (g: GameRow, team: string) => g.away_abbrev === team || g.home_abbrev === team;
-  const playerLink = (p: { name: string; headshot: string; player_id: number; team_abbrev: string }) =>
-    `<a class="player" href="https://morning-hockey.pages.dev/pelaajat/${p.player_id}"><img src="${esc(p.headshot)}" alt="" loading="lazy"><span>${esc(p.name)} <small>${esc(p.team_abbrev)}</small></span></a>`;
-  const table = (title: string, head: string[], rows: string[]) =>
-    rows.length ? `<section class="panel table-scroll"><h2>${title}</h2><table class="players wide-table"><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></section>` : "";
+  const playerLink = (p: { name: string; headshot: string; player_id: number; team_abbrev: string; nationality: string }, pos: string) =>
+    `<a class="player" href="https://morning-hockey.pages.dev/pelaajat/${p.player_id}">${img(p.headshot, "fav-face")}<span><b>${nationalityFlag(p.nationality)} ${esc(p.name)}</b><small>${esc(pos)} · ${esc(p.team_abbrev)}</small></span></a>`;
+  const table = (title: string, head: string[], rows: string[], cls: string) =>
+    rows.length ? `<section class="panel"><h2>${title}</h2><div class="table-scroll"><table class="players fav-table ${cls}"><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div></section>` : "";
 
   // ---- last night (hidden by the spoiler shield) ----
   let night = "";
@@ -113,7 +115,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const teamRows = mine.map((team) => {
     const last = teamLast(spoilerOn(request) ? [] : games, team.abbrev, 5);
     const next = upcoming.find((g) => plays(g, team.abbrev));
-    return `<tr><td><img src="${esc(team.logo)}" alt="" class="mini"> ${esc(team.name)}</td><td>${team.games_played}</td><td>${team.wins}-${team.losses}-${team.ot_losses}</td><td><b>${team.points}</b></td><td>${last.results.map((r) => t.standings.result[r]).join(" ") || "–"}</td><td>${last.results.length ? `${last.gf}–${last.ga}` : "–"}</td><td>${next ? `${next.away_abbrev === team.abbrev ? `@ ${esc(next.home_abbrev)}` : `vs ${esc(next.away_abbrev)}`} ${esc(dayLabel(next.date, prefs.lang))}` : "–"}</td></tr>`;
+    return `<tr><td><a class="player" href="https://morning-hockey.pages.dev/joukkueet/${esc(team.abbrev.toLowerCase())}"><img src="${esc(team.logo)}" alt="" class="mini"><span><b class="t-name">${esc(team.name)}</b><b class="t-abbr">${esc(team.abbrev)}</b></span></a></td><td>${team.games_played}</td><td>${team.wins}-${team.losses}-${team.ot_losses}</td><td><b>${team.points}</b></td><td>${last.results.map((r) => t.standings.result[r]).join(" ") || "–"}</td><td>${last.results.length ? `${last.gf}–${last.ga}` : "–"}</td><td>${next ? `${next.away_abbrev === team.abbrev ? `@ ${esc(next.home_abbrev)}` : `vs ${esc(next.away_abbrev)}`} ${esc(dayLabel(next.date, prefs.lang))}` : "–"}</td></tr>`;
   });
   // One NHL game-log request per favorite player (max 30, edge-cached 5 min).
   const season = currentSeasonId();
@@ -121,15 +123,16 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const remove = (id: number) => toggle("player", id, true, "×");
   const skaterRows = skaters.map((p) => {
     const l = skaterLast(logs.get(p.player_id) ?? [], 5);
-    return `<tr><td>${playerLink(p)}</td><td>${p.games_played}</td><td>${p.goals}</td><td>${p.assists}</td><td><b>${p.points}</b></td><td>${signed(p.plus_minus)}</td><td>${l.gp ? `${l.goals}+${l.assists}` : "–"}</td><td>${remove(p.player_id)}</td></tr>`;
+    return `<tr><td>${playerLink(p, p.position)}</td><td>${p.games_played}</td><td>${p.goals}</td><td>${p.assists}</td><td><b>${p.points}</b></td><td>${p.games_played ? Math.round((p.points / p.games_played) * 82) : "–"}</td><td>${signed(p.plus_minus)}</td><td>${l.gp ? `${l.goals}+${l.assists}` : "–"}</td><td>${remove(p.player_id)}</td></tr>`;
   });
   const goalieRows = goalies.map((p) => {
     const l = goalieLast(logs.get(p.player_id) ?? [], 5);
-    return `<tr><td>${playerLink(p)}</td><td>${p.games_played}</td><td>${p.wins}</td><td><b>${pct(p.save_pct)}</b></td><td>${p.goals_against_average.toFixed(2)}</td><td>${pct(l.savePct)}</td><td>${remove(p.player_id)}</td></tr>`;
+    return `<tr><td>${playerLink(p, "G")}</td><td>${p.games_played}</td><td>${p.wins}</td><td><b>${pct(p.save_pct)}</b></td><td>${p.goals_against_average.toFixed(2)}</td><td>${pct(l.savePct)}</td><td>${remove(p.player_id)}</td></tr>`;
   });
 
-  return page(`<div class="favorites">${night}${tonight ? `<section class="panel"><h2>${s.next} · ${esc(dayLabel(nextDate!, prefs.lang))}</h2><ul class="fav-list">${tonight}</ul></section>` : ""}
-${table(s.teams, s.teamColumns, teamRows)}${table(s.players, s.skaterColumns, skaterRows)}${table(s.goalies, s.goalieColumns, goalieRows)}${manage}</div>`);
+  const cards = await favoriteCardGrid(db, user, prefs.lang, t);
+  const side = `${night}${tonight ? `<section class="panel"><h2>${s.next} · ${esc(dayLabel(nextDate!, prefs.lang))}</h2><ul class="fav-list">${tonight}</ul></section>` : ""}`;
+  return page(`${cards}<div class="favorites"><div class="fav-side">${side}</div><div class="fav-main">${table(s.teams, s.teamColumns, teamRows, "fav-teams")}${table(s.players, s.skaterColumns, skaterRows, "fav-skaters")}${table(s.goalies, s.goalieColumns, goalieRows, "fav-goalies")}${manage}</div></div>`);
 };
 
 export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
