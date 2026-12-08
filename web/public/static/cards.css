@@ -73,12 +73,11 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
 /* Wide screens: the card stays on the left while the sections scroll beside it. */
 .team-card > * { min-width: 0; }
 @media (min-width: 1000px) {
-  .team-card { display: grid; grid-template-columns: minmax(340px, 420px) minmax(0, 1fr); gap: 0 18px; align-items: start; }
+  .team-card { display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); gap: 0 18px; align-items: start; }
   .team-card > * { grid-column: 2; }
-  .team-card > .sc { grid-column: 1; grid-row: 1 / span 40; position: sticky; top: 70px; max-width: none; }
-  .team-card > .sc-actions { text-align: right; margin: 0 0 8px; }
+  .team-card > .hero { grid-column: 1; grid-row: 1 / span 40; position: sticky; top: 70px; max-height: calc(100vh - 84px); overflow-y: auto; }
 }
-
+@media (min-width: 1500px) { .cx-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: start; } }
 .cx-table th.left, .cx-table tbody th { text-align: left; }
 .cx-table tr.me > * { font-weight: 700; box-shadow: inset 0 0 0 999px color-mix(in srgb, var(--team, var(--accent)) 14%, transparent); }
 .cx-table tr.total > * { font-weight: 700; border-top: 2px solid var(--border); }
@@ -88,3 +87,55 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
 .card-bio dd { margin: 0; font-size: 0.9rem; color: var(--text); }
 .sc-forecast text { text-anchor: middle; fill: var(--text); font-family: var(--font-display); font-weight: 600; font-size: 8px; }
 .sc-forecast text.sc-sub { fill: var(--muted); font-family: inherit; font-weight: 400; font-size: 3.2px; }
+
+/* Stats-page tables inside the cards */
+.cx tr.me > * { font-weight: 700; background: color-mix(in srgb, var(--team, var(--accent)) 16%, var(--card-bg)) !important; }
+.cx tbody th { text-align: left; font-weight: 500; }
+.cx td:first-child, .cx th:first-child { text-align: center; }
+.tl { width: 22px; height: 22px; object-fit: contain; vertical-align: middle; margin-right: 6px; }
+.tl-dark { display: none; }
+:root[data-theme="dark"] .tl-dark { display: inline; }
+:root[data-theme="dark"] .tl-light { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tl-dark { display: inline; } :root:not([data-theme="light"]) .tl-light { display: none; } }
+.tl-link { white-space: nowrap; }
+
+/* Season and career tiles (Morning Hockey period cards) */
+.pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+.pt { background: var(--bg); border: 1px solid var(--border); border-top: 3px solid var(--team, var(--accent)); padding: 8px 10px; }
+.pt span { display: block; font-size: 0.72rem; color: var(--muted); }
+.pt b { font-family: var(--font-display); font-weight: 600; font-size: 1.7rem; line-height: 1.1; }
+
+/* The flip card: a team-tinted front (photo, bio) and the saveable stats card on the back */
+.hero { margin: 0 0 16px; }
+.hero [hidden] { display: none !important; }
+.hero-front { position: relative; padding: 16px 16px 14px; color: #fff; border-radius: 0 0 24px 0;
+  background: linear-gradient(150deg, var(--team) 0%, color-mix(in srgb, var(--team) 35%, #000) 100%); overflow: hidden; }
+.hero-front, .hero-back:not([hidden]) { animation: hero-in 0.35s ease; }
+@keyframes hero-in { from { transform: rotateY(70deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.hero-top { display: flex; justify-content: space-between; gap: 12px; }
+.hero h1 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 2.4rem; line-height: 1; text-transform: uppercase; color: #fff; }
+.hero-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0 0; font-size: 1rem; font-weight: 600; }
+.hero-meta span + span::before { content: "·"; margin-right: 10px; opacity: 0.6; }
+.hero-team { margin: 8px 0 0; font-size: 0.9rem; opacity: 0.9; }
+.hero-team a, .hero-draft { color: #fff; text-decoration: none; }
+.hero .tl-link .tl { filter: drop-shadow(0 0 2px rgba(0,0,0,.45)); }
+.hero-bglogo .hero-logo { width: 74px; height: 74px; object-fit: contain; opacity: 0.95; filter: drop-shadow(0 0 3px rgba(0,0,0,.5)); }
+.hero-bglogo .tl-dark, .hero-biglogo.tl-dark { display: none; }
+:root[data-theme="dark"] .hero .tl-dark, :root:not([data-theme="light"]) .hero .tl-dark { display: inline; }
+.hero-mid { display: flex; gap: 14px; align-items: flex-end; margin-top: 14px; }
+.hero-photo { width: 140px; height: 140px; object-fit: cover; border-radius: 10px; background: rgba(255,255,255,.12); flex: none; }
+.hero-bio { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 0; flex: 1; min-width: 0; }
+.hero-bio dt { margin: 0; font-size: 0.68rem; text-transform: uppercase; letter-spacing: .04em; opacity: .7; }
+.hero-bio dd { margin: 0; font-size: 0.88rem; font-weight: 600; overflow-wrap: anywhere; }
+.hero-draft { display: flex; align-items: center; margin: 12px 0 0; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.25); font-size: 0.88rem; }
+.hero-tiles { display: flex; gap: 8px; margin-top: 14px; }
+.hero-tiles > div { flex: 1; background: rgba(0,0,0,.28); padding: 8px 4px; text-align: center; }
+.hero-tiles span { display: block; font-size: 0.7rem; opacity: .8; }
+.hero-tiles b { font-family: var(--font-display); font-weight: 600; font-size: 1.7rem; line-height: 1.1; }
+.hero-teamlogo { justify-content: center; }
+.hero-biglogo { width: 150px; height: 110px; object-fit: contain; filter: drop-shadow(0 0 4px rgba(0,0,0,.5)); }
+.hero-btn { display: block; margin: 12px 0 0 auto; padding: 6px 14px; font: inherit; font-size: 0.85rem; color: inherit; background: transparent; border: 1px solid currentColor; border-radius: 999px; cursor: pointer; }
+.hero-front .hero-btn { color: #fff; }
+.hero-back .hero-btn { color: var(--text); margin-bottom: 4px; }
+.hero-back .sc { max-width: none; }
+.hero-back .sc-actions { text-align: right; margin: 8px 0 0; }

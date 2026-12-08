@@ -1,33 +1,56 @@
-// The Morning Hockey half of the player and team cards: bio, season line, game log, standings, schedule and roster.
-// The xHockey half (percentiles, WAR, forecast) is in xh/playerCard.ts and xh/teamCard.ts.
+// The Morning Hockey half of the player and team pages: the flip card's front, season tiles, game log,
+// standings, schedule and roster. The xHockey half (percentiles, WAR, forecast) is in xh/playerCard.ts and xh/teamCard.ts.
 import type { Env } from "./auth.ts";
 import { shortDate } from "./dates.ts";
 import { escapeHtml as esc } from "./layout.ts";
 import type { GameRow, StandingsRow, TeamRosterGoalieRow, TeamRosterSkaterRow } from "./mh/types.ts";
 import { spoilerOn } from "./prefs.ts";
+import type { Row } from "./xh/stats.ts";
+import { TEAM_NAMES, teamColor } from "./xh/teamColors.ts";
 import { seasonLabel } from "./xh/table.ts";
 
-const section = (title: string, body: string) => `<section class="stat-card"><h2>${title}</h2>${body}</section>`;
-const th = (labels: string[]) => `<tr>${labels.map((l, i) => `<th scope="col"${i ? "" : ' class="left"'}>${l}</th>`).join("")}</tr>`;
-const table = (label: string, labels: string[], rows: string) =>
-  `<div class="table-wrap" tabindex="0" role="region" aria-label="${label}"><table class="porssi-table card-table cx-table"><thead>${th(labels)}</thead><tbody>${rows}</tbody></table></div>`;
-const row = (cells: (string | number)[], cls = "") => `<tr${cls ? ` class="${cls}"` : ""}>${cells.map((c, i) => (i ? `<td>${c}</td>` : `<th scope="row">${c}</th>`)).join("")}</tr>`;
+// ---------- small helpers ----------
+const num = (r: Row | undefined, k: string) => Number(r?.[k] ?? 0);
 const dash = (v: unknown) => (v === undefined || v === null ? "–" : String(v));
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
+const sv = (v?: number) => (v === undefined ? "–" : v.toFixed(3).slice(1));
+const section = (title: string, body: string) => `<section class="stat-card"><h2>${title}</h2>${body}</section>`;
+const NAME_TO_ABBREV = Object.fromEntries(Object.entries(TEAM_NAMES).map(([a, n]) => [n, a]));
+
+/** A team logo, light and dark variant (the theme CSS shows one). */
+export const logo = (abbrev: string, cls = "tl") =>
+  abbrev ? `<img class="${cls} tl-light" src="https://assets.nhle.com/logos/nhl/svg/${esc(abbrev)}_light.svg" alt="" loading="lazy"><img class="${cls} tl-dark" src="https://assets.nhle.com/logos/nhl/svg/${esc(abbrev)}_dark.svg" alt="" loading="lazy">` : "";
+const teamLink = (abbrev: string) => `<a class="tl-link" href="/team/${esc(abbrev)}">${logo(abbrev)}${esc(abbrev)}</a>`;
+
+/** A stats-page style table: rank column, a name column, then numbers. */
+interface TRow { rank: string | number; name: string; team?: string; cells: (string | number)[]; me?: boolean }
+const grid = (label: string, head: string[], rows: TRow[]) =>
+  `<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(label)}"><table class="porssi-table cx">
+    <thead><tr><th class="col-rank" scope="col">#</th>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map((r) => `<tr${r.me ? ' class="me"' : ""} style="--team:${teamColor(r.team ?? "")}"><td class="col-rank">${r.rank}</td><th scope="row">${r.name}</th>${r.cells.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+
+/** Big-number tiles in the Morning Hockey period-card style. */
+const tiles = (title: string, items: [string, string][], note = "") =>
+  section(title, `<div class="pt-grid">${items.map(([k, v]) => `<div class="pt"><span>${k}</span><b>${v}</b></div>`).join("")}</div>${note ? `<p class="card-note">${note}</p>` : ""}`);
+
+// ---------- the flip card ----------
+/** Front and back of the combined card. The back (the saveable stats card) is optional. */
+export const flipCard = (front: string, back: string | null, color: string) =>
+  `<div class="hero" style="--team:${color}"><div class="hero-front">${front}${back ? `<button type="button" class="hero-btn" data-flip>Stats card ⟲</button>` : ""}</div>${back ? `<div class="hero-back" hidden>${back}<button type="button" class="hero-btn" data-flip>⟲ Back</button></div>` : ""}</div>`;
 
 // ---------- player ----------
 interface Totals { gamesPlayed?: number; goals?: number; assists?: number; points?: number; plusMinus?: number; pim?: number; shots?: number; shootingPctg?: number; avgToi?: string;
   wins?: number; losses?: number; otLosses?: number; goalsAgainstAvg?: number; savePctg?: number; shutouts?: number }
-interface Landing {
+export interface Landing {
   firstName?: { default: string }; lastName?: { default: string }; position?: string; shootsCatches?: string; sweaterNumber?: number;
-  birthDate?: string; birthCity?: { default: string }; birthStateProvince?: { default: string }; birthCountry?: string;
-  heightInInches?: number; weightInPounds?: number; headshot?: string; currentTeamAbbrev?: string; fullTeamName?: { default: string };
+  birthDate?: string; birthCity?: { default: string }; birthStateProvince?: { default: string }; birthCountry?: string; nationalityCode?: string;
+  heightInCentimeters?: number; weightInKilograms?: number; headshot?: string; currentTeamAbbrev?: string; fullTeamName?: { default: string };
   draftDetails?: { year: number; round: number; pickInRound: number; overallPick: number; teamAbbrev: string };
   featuredStats?: { regularSeason?: { subSeason?: Totals } };
+  careerTotals?: { regularSeason?: Totals };
   last5Games?: ({ gameId: number; gameDate: string; opponentAbbrev: string; homeRoadFlag: string; toi?: string; decision?: string } & Totals)[];
   seasonTotals?: ({ season: number; leagueAbbrev: string; gameTypeId: number; teamName?: { default: string } } & Totals)[];
 }
-export interface Bio { name: string; position: string; team: string; headshot: string }
 
 export async function fetchLanding(id: number): Promise<Landing | null> {
   try {
@@ -39,47 +62,93 @@ export async function fetchLanding(id: number): Promise<Landing | null> {
 }
 
 const age = (born: string) => Math.floor((Date.now() - Date.parse(born)) / 31557600000);
-const height = (inches: number) => `${Math.floor(inches / 12)}'${inches % 12}" (${Math.round(inches * 2.54)} cm)`;
+const goalieOf = (l: Landing | null, row: Row | null) => (l?.position ?? row?.position) === "G";
 
-export function playerExtras(l: Landing, request: Request): string {
-  const goalie = l.position === "G";
-  const hide = spoilerOn(request);
-  const bio = [
-    l.birthDate && ["Born", `${l.birthDate} (${age(l.birthDate)})`],
-    l.birthCountry && ["From", esc([l.birthCity?.default, l.birthStateProvince?.default, l.birthCountry].filter(Boolean).join(", "))],
-    l.heightInInches && ["Size", `${height(l.heightInInches)} · ${l.weightInPounds ?? "–"} lb`],
-    l.shootsCatches && [goalie ? "Catches" : "Shoots", l.shootsCatches],
-    l.draftDetails && ["Draft", `${l.draftDetails.year} · #${l.draftDetails.overallPick} by ${esc(l.draftDetails.teamAbbrev)}`],
-  ].filter(Boolean) as string[][];
-  const season = l.featuredStats?.regularSeason?.subSeason;
-  const cells: [string, string][] = !season ? [] : goalie
-    ? [["GP", dash(season.gamesPlayed)], ["W", dash(season.wins)], ["L", dash(season.losses)], ["OTL", dash(season.otLosses)], ["GAA", season.goalsAgainstAvg?.toFixed(2) ?? "–"], ["SV%", season.savePctg?.toFixed(3).slice(1) ?? "–"], ["SO", dash(season.shutouts)]]
-    : [["GP", dash(season.gamesPlayed)], ["G", dash(season.goals)], ["A", dash(season.assists)], ["P", dash(season.points)], ["+/-", signed(season.plusMinus ?? 0)], ["PIM", dash(season.pim)], ["SOG", dash(season.shots)], ["S%", season.shootingPctg !== undefined ? (season.shootingPctg * 100).toFixed(1) : "–"]];
-  const nhl = (l.seasonTotals ?? []).filter((s) => s.leagueAbbrev === "NHL" && s.gameTypeId === 2).reverse();
-  const career = (key: keyof Totals) => nhl.reduce((n, s) => n + Number(s[key] ?? 0), 0);
-  const history = nhl.length ? section("NHL career", table("NHL career by season", goalie ? ["Season", "Team", "GP", "W", "L", "GAA", "SV%"] : ["Season", "Team", "GP", "G", "A", "P", "+/-", "PIM"],
-    nhl.map((s) => row([seasonLabel(s.season), esc(s.teamName?.default ?? ""), dash(s.gamesPlayed), ...(goalie
-      ? [dash(s.wins), dash(s.losses), s.goalsAgainstAvg?.toFixed(2) ?? "–", s.savePctg?.toFixed(3).slice(1) ?? "–"]
-      : [dash(s.goals), dash(s.assists), dash(s.points), signed(s.plusMinus ?? 0), dash(s.pim)])])).join("")
-    + (goalie ? "" : row(["Career", "", career("gamesPlayed"), career("goals"), career("assists"), career("points"), signed(career("plusMinus")), career("pim")], "total")))) : "";
-  const games = l.last5Games?.length ? section("Last 5 games", hide
-    ? `<p class="card-note">Hidden by the spoiler shield.</p>`
-    : table("Last 5 games", goalie ? ["Date", "Opp", "Dec", "SV%"] : ["Date", "Opp", "G", "A", "P", "+/-", "SOG", "TOI"],
-      l.last5Games.map((g) => row([`<a href="/games/${g.gameId}?show=1">${shortDate(g.gameDate, "en")}</a>`, `${g.homeRoadFlag === "H" ? "vs" : "@"} <a href="/team/${esc(g.opponentAbbrev)}">${esc(g.opponentAbbrev)}</a>`,
-        ...(goalie ? [dash(g.decision), g.savePctg?.toFixed(3).slice(1) ?? "–"] : [dash(g.goals), dash(g.assists), dash(g.points), signed(g.plusMinus ?? 0), dash(g.shots), dash(g.toi)])])).join(""))) : "";
-  return `${cells.length || bio.length ? section("Season so far", `${cells.length ? `<dl class="card-values">${cells.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}${bio.length ? `<dl class="card-bio">${bio.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>` : ""}`) : ""}${games}${history}`;
+export interface SeasonXg { all: Record<string, number>; five: Record<string, number> }
+/** Per-season stored values of a player (skater_rows or goalie_rows), by season. */
+export async function fetchSeasonXg(xh: D1Database, id: number, goalie: boolean): Promise<Map<number, SeasonXg>> {
+  const found = await xh.prepare(`SELECT season, json_extract(data, '$.all') AS a, json_extract(data, '$."5on5"') AS f FROM ${goalie ? "goalie_rows" : "skater_rows"} WHERE "window" = 'season' AND id = ?`)
+    .bind(id).all<{ season: number; a: string | null; f: string | null }>().catch(() => null);
+  return new Map((found?.results ?? []).map((r) => [r.season, { all: r.a ? JSON.parse(r.a) : {}, five: r.f ? JSON.parse(r.f) : {} }]));
+}
+const xgfPct = (o: Record<string, number>, f = "on_xg_for", a = "on_xg_against") => (o[f] || o[a] ? `${((100 * (o[f] ?? 0)) / ((o[f] ?? 0) + (o[a] ?? 0))).toFixed(1)}%` : "–");
+const gsax = (o: Record<string, number>) => (o.xga === undefined ? "–" : signed(Number((o.xga - (o.gsax_goals ?? 0)).toFixed(1))));
+
+/** The front of a player's card: name, photo, bio and the season in four numbers. */
+export function playerFront(l: Landing | null, row: Row | null): string {
+  const goalie = goalieOf(l, row);
+  const name = l?.firstName ? `${l.firstName.default} ${l.lastName?.default ?? ""}`.trim() : String(row?.name ?? "");
+  const team = l?.currentTeamAbbrev ?? String(row?.team ?? "");
+  const photo = l?.headshot ?? String(row?.headshot ?? "");
+  const place = [l?.birthCity?.default, l?.birthStateProvince?.default].filter(Boolean).join(", ");
+  const nation = l?.nationalityCode ?? l?.birthCountry ?? "";
+  const bio: [string, string][] = [
+    ...(l?.heightInCentimeters ? [["Height", `${l.heightInCentimeters} cm`] as [string, string]] : []),
+    ...(l?.weightInKilograms ? [["Weight", `${l.weightInKilograms} kg`] as [string, string]] : []),
+    ...(l?.shootsCatches ? [[goalie ? "Catches" : "Shoots", esc(l.shootsCatches)] as [string, string]] : []),
+    ...(l?.birthDate ? [["Born", `${l.birthDate.split("-").reverse().join(".")} (${age(l.birthDate)})`] as [string, string]] : []),
+    ...(place || nation ? [["From", esc([place, nation].filter(Boolean).join(", "))] as [string, string]] : []),
+  ];
+  const d = l?.draftDetails;
+  const s = l?.featuredStats?.regularSeason?.subSeason;
+  const key: [string, string][] = !s ? [] : goalie
+    ? [["GP", dash(s.gamesPlayed)], ["W", dash(s.wins)], ["GAA", s.goalsAgainstAvg?.toFixed(2) ?? "–"], ["SV%", sv(s.savePctg)]]
+    : [["GP", dash(s.gamesPlayed)], ["G", dash(s.goals)], ["A", dash(s.assists)], ["P", dash(s.points)]];
+  return `<div class="hero-top"><div class="hero-who"><h1>${esc(name)}</h1>
+      <p class="hero-meta">${l?.sweaterNumber ? `<span>#${l.sweaterNumber}</span>` : ""}${l?.position ? `<span>${esc(l.position)}</span>` : ""}${nation ? `<span>${esc(nation)}</span>` : ""}</p>
+      ${team ? `<p class="hero-team">${teamLink(team)} ${esc(TEAM_NAMES[team] ?? "")}</p>` : ""}</div>
+      ${team ? `<span class="hero-bglogo" aria-hidden="true">${logo(team, "hero-logo")}</span>` : ""}</div>
+    <div class="hero-mid">${photo ? `<img class="hero-photo" src="${esc(photo)}" alt="" width="140" height="140">` : ""}
+      <dl class="hero-bio">${bio.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></div>
+    ${d?.year ? `<p class="hero-draft">${logo(d.teamAbbrev)}Draft ${d.year}${d.round ? ` · R${d.round}` : ""}${d.overallPick ? ` · #${d.overallPick}` : ""}</p>` : ""}
+    ${key.length ? `<div class="hero-tiles">${key.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>` : ""}`;
 }
 
-/** The header for a player who has no xHockey rows yet (a rookie or a player out of the model). */
-export function plainHeader(id: number, l: Landing): string {
-  const name = `${l.firstName?.default ?? ""} ${l.lastName?.default ?? ""}`.trim();
-  return `<article class="sc"><header class="sc-head">${l.headshot ? `<img class="sc-mug" src="${esc(l.headshot)}" alt="" width="96" height="96">` : ""}
-    <div class="sc-who"><h1>${esc(name)}</h1><p>${esc(l.position ?? "")}${l.sweaterNumber ? ` · #${l.sweaterNumber}` : ""}</p>${l.currentTeamAbbrev ? `<p><a href="/team/${esc(l.currentTeamAbbrev)}">${esc(l.fullTeamName?.default ?? l.currentTeamAbbrev)}</a></p>` : ""}</div></header>
-    <p class="sc-note">No advanced statistics for this player yet.</p></article>`;
+/** Everything beside the card: season and career tiles, game log, season history with the advanced columns. */
+export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, SeasonXg>, request: Request): string {
+  if (!l) return "";
+  const goalie = l.position === "G";
+  const s = l.featuredStats?.regularSeason?.subSeason, c = l.careerTotals?.regularSeason;
+  const newest = rows[0];
+  const per84 = newest && num(newest, "gp") ? ((84 * num(newest, "war")) / num(newest, "gp")).toFixed(2) : "";
+  const nowX = newest ? xg.get(num(newest, "season")) : undefined;
+  const set = (t: Totals): [string, string][] => goalie
+    ? [["GP", dash(t.gamesPlayed)], ["W", dash(t.wins)], ["L", dash(t.losses)], ["OTL", dash(t.otLosses)], ["GAA", t.goalsAgainstAvg?.toFixed(2) ?? "–"], ["SV%", sv(t.savePctg)], ["SO", dash(t.shutouts)]]
+    : [["GP", dash(t.gamesPlayed)], ["G", dash(t.goals)], ["A", dash(t.assists)], ["P", dash(t.points)], ["+/-", signed(t.plusMinus ?? 0)], ["PIM", dash(t.pim)], ["SOG", dash(t.shots)], ["S%", t.shootingPctg !== undefined ? (t.shootingPctg * 100).toFixed(1) : "–"]];
+  const extra: [string, string][] = !newest ? [] : goalie
+    ? [["GSAx", nowX ? gsax(nowX.all) : "–"], ["WAR/84", per84]]
+    : [["ixG", nowX?.all.xg !== undefined ? nowX.all.xg.toFixed(1) : "–"], ["xGF% 5v5", nowX ? xgfPct(nowX.five) : "–"], ["WAR/84", per84]];
+  const out: string[] = [];
+  if (s) out.push(tiles(`This season${newest ? ` · ${seasonLabel(num(newest, "season"))}` : ""}`, [...set(s), ...extra]));
+  if (c) out.push(tiles("Career", set(c)));
+
+  if (!spoilerOn(request) && l.last5Games?.length) {
+    out.push(section("Last 5 games", grid("Last 5 games", goalie ? ["Game", "Dec", "SV%"] : ["Game", "G", "A", "P", "+/-", "SOG", "TOI"],
+      l.last5Games.map((g, i) => ({ rank: i + 1, name: `<a href="/games/${g.gameId}?show=1">${shortDate(g.gameDate, "en")}</a> ${g.homeRoadFlag === "H" ? "vs" : "@"} ${teamLink(g.opponentAbbrev)}`, team: g.opponentAbbrev,
+        cells: goalie ? [dash(g.decision), sv(g.savePctg)] : [dash(g.goals), dash(g.assists), dash(g.points), signed(g.plusMinus ?? 0), dash(g.shots), dash(g.toi)] })))));
+  }
+
+  const nhl = (l.seasonTotals ?? []).filter((t) => t.leagueAbbrev === "NHL" && t.gameTypeId === 2).reverse();
+  if (nhl.length) {
+    const seen = new Set<number>(); // the advanced values belong to the season, so only the first row of a season carries them
+    const head = goalie ? ["Season", "GP", "W", "L", "GAA", "SV%", "GSAx", "WAR"] : ["Season", "GP", "G", "A", "P", "+/-", "PIM", "TOI/GP", "ixG", "xGF%", "xGF% 5v5", "WAR"];
+    const body: TRow[] = nhl.map((t, i) => {
+      const first = !seen.has(t.season); seen.add(t.season);
+      const x = first ? xg.get(t.season) : undefined;
+      const war = first && rows.find((r) => num(r, "season") === t.season);
+      const team = NAME_TO_ABBREV[t.teamName?.default ?? ""] ?? "";
+      const w = war ? num(war, "war").toFixed(2) : "–";
+      return { rank: i + 1, team, name: `${esc(seasonLabel(t.season))} ${team ? teamLink(team) : esc(t.teamName?.default ?? "")}`,
+        cells: goalie ? [dash(t.gamesPlayed), dash(t.wins), dash(t.losses), t.goalsAgainstAvg?.toFixed(2) ?? "–", sv(t.savePctg), x ? gsax(x.all) : "–", w]
+          : [dash(t.gamesPlayed), dash(t.goals), dash(t.assists), dash(t.points), signed(t.plusMinus ?? 0), dash(t.pim), dash(t.avgToi), x?.all.xg !== undefined ? x.all.xg.toFixed(1) : "–", x ? xgfPct(x.all) : "–", x ? xgfPct(x.five) : "–", w] };
+    });
+    out.push(section("NHL career", grid("NHL career by season", head, body) + `<p class="card-note">Advanced values (ixG, xGF%, WAR) are shown for the first team of a season and cover the whole season.</p>`));
+  }
+  return out.join("");
 }
 
 // ---------- team ----------
-export async function teamExtras(env: Env, request: Request, abbrev: string): Promise<string> {
+export async function teamSections(env: Env, request: Request, abbrev: string, selected: number, season: Row, wars: Map<number, Row>): Promise<{ top: string; main: string }> {
   const hide = spoilerOn(request);
   const [standings, games, skaters, goalies] = await Promise.all([
     env.MH.prepare("SELECT * FROM standings_rows ORDER BY conference, division, division_rank").all<StandingsRow>().catch(() => null),
@@ -87,27 +156,53 @@ export async function teamExtras(env: Env, request: Request, abbrev: string): Pr
     env.MH.prepare("SELECT * FROM team_roster_skaters WHERE team_abbrev = ? ORDER BY points DESC, goals DESC").bind(abbrev).all<TeamRosterSkaterRow>().catch(() => null),
     env.MH.prepare("SELECT * FROM team_roster_goalies WHERE team_abbrev = ? ORDER BY games_played DESC").bind(abbrev).all<TeamRosterGoalieRow>().catch(() => null),
   ]);
-  const out: string[] = [];
+  const ids = (skaters?.results ?? []).map((p) => p.player_id);
+  const stored = ids.length ? await env.XH.prepare(`SELECT id, json_extract(data, '$.all') AS a, json_extract(data, '$."5on5"') AS f FROM skater_rows WHERE season = ? AND "window" = 'season' AND id IN (${ids.map(() => "?").join(",")})`)
+    .bind(selected, ...ids).all<{ id: number; a: string | null; f: string | null }>().catch(() => null) : null;
+  const xg = new Map((stored?.results ?? []).map((r) => [r.id, { all: r.a ? JSON.parse(r.a) : {}, five: r.f ? JSON.parse(r.f) : {} } as SeasonXg]));
+
+  // the season in numbers, from the standings
   const mine = standings?.results.find((r) => r.abbrev === abbrev);
+  const top = mine ? tiles("Season", [["GP", String(mine.games_played)], ["W", String(mine.wins)], ["L", String(mine.losses)], ["OTL", String(mine.ot_losses)], ["PTS", String(mine.points)],
+    ["P%", num(season, "c_ptspct") ? num(season, "c_ptspct").toFixed(1) : "–"], ["+/-", signed(mine.goal_differential)], ["WAR", num(season, "war").toFixed(1)]]) : "";
+
+  const out: string[] = [];
+  const pair: string[] = [];
   if (mine) {
     const div = standings!.results.filter((r) => r.division === mine.division).sort((a, b) => a.division_rank - b.division_rank);
-    out.push(section(`Standings · ${esc(mine.division)}`, table("Division standings", ["Team", "GP", "W", "L", "OTL", "PTS", "+/-"],
-      div.map((r) => row([`<a href="/team/${esc(r.abbrev)}">${r.division_rank}. ${esc(r.abbrev)}</a>`, r.games_played, r.wins, r.losses, r.ot_losses, `<b>${r.points}</b>`, signed(r.goal_differential)], r.abbrev === abbrev ? "me" : "")).join(""))));
+    pair.push(section(`Standings · ${esc(mine.division)}`, grid("Division standings", ["Team", "GP", "W", "L", "OTL", "PTS", "+/-"],
+      div.map((r) => ({ rank: r.division_rank, name: teamLink(r.abbrev), team: r.abbrev, me: r.abbrev === abbrev, cells: [r.games_played, r.wins, r.losses, r.ot_losses, `<b>${r.points}</b>`, signed(r.goal_differential)] })))));
   }
   const all = games?.results ?? [];
-  const link = (g: GameRow) => {
+  const line = (g: GameRow): TRow => {
     const home = g.home_abbrev === abbrev, opp = home ? g.away_abbrev : g.home_abbrev;
-    const result = !g.is_finished ? "" : hide ? "?–?" : `${(home ? g.home_score > g.away_score : g.away_score > g.home_score) ? "W" : "L"}${g.final_type === "REG" ? "" : ` ${g.final_type}`} ${g.away_score}–${g.home_score}`;
-    return row([`<a href="/games/${g.game_id}${g.is_finished && !hide ? "?show=1" : ""}">${shortDate(g.date, "en")}</a>`, `${home ? "vs" : "@"} <a href="/team/${esc(opp)}">${esc(opp)}</a>`, result || "–"]);
+    const result = !g.is_finished ? "–" : hide ? "?–?" : `${(home ? g.home_score > g.away_score : g.away_score > g.home_score) ? "W" : "L"}${g.final_type === "REG" ? "" : ` ${g.final_type}`} ${g.away_score}–${g.home_score}`;
+    return { rank: home ? "H" : "A", team: opp, name: teamLink(opp), cells: [`<a href="/games/${g.game_id}${g.is_finished && !hide ? "?show=1" : ""}">${shortDate(g.date, "en")}</a>`, result] };
   };
   const played = all.filter((g) => g.is_finished).slice(0, 5), next = all.filter((g) => !g.is_finished).slice(-5).reverse();
-  if (played.length || next.length) out.push(section("Schedule", table("Recent and upcoming games", ["Date", "Opponent", "Result"], next.map(link).join("") + played.map(link).join(""))));
+  if (played.length || next.length) pair.push(section("Schedule", grid("Recent and upcoming games", ["Opponent", "Date", "Result"], [...next, ...played].map(line))));
+  if (pair.length) out.push(`<div class="cx-pair">${pair.join("")}</div>`);
+
+  // roster: Morning Hockey's points next to xHockey's expected goals and WAR
   if (skaters?.results.length) {
-    const sk = table("Skaters", ["Skater", "Pos", "GP", "G", "A", "P", "+/-"], skaters.results.map((p) =>
-      row([`<a href="/player/${p.player_id}">${esc(p.name)}</a>`, esc(p.position), p.games_played, p.goals, p.assists, `<b>${p.points}</b>`, signed(p.plus_minus)])).join(""));
-    const gl = goalies?.results.length ? table("Goalies", ["Goalie", "GP", "W", "L", "OTL", "GAA", "SV%"], goalies.results.map((g) =>
-      row([`<a href="/player/${g.player_id}">${esc(g.name)}</a>`, g.games_played, g.wins, g.losses, g.ot_losses, g.goals_against_average.toFixed(2), g.save_pct.toFixed(3).slice(1)])).join("")) : "";
-    out.push(section("Roster", sk + gl));
+    const sk = grid("Skaters", ["Skater", "Pos", "GP", "G", "A", "P", "+/-", "ixG", "xGF%", "WAR"], skaters.results.map((p, i) => {
+      const x = xg.get(p.player_id), w = wars.get(p.player_id);
+      return { rank: i + 1, team: abbrev, name: `<a href="/player/${p.player_id}">${esc(p.name)}</a>`, cells: [esc(p.position), p.games_played, p.goals, p.assists, `<b>${p.points}</b>`, signed(p.plus_minus),
+        x?.all.xg !== undefined ? x.all.xg.toFixed(1) : "–", x ? xgfPct(x.all) : "–", w ? num(w, "war").toFixed(2) : "–"] };
+    }));
+    const gl = goalies?.results.length ? grid("Goalies", ["Goalie", "GP", "W", "L", "OTL", "GAA", "SV%", "WAR"], goalies.results.map((g, i) => ({ rank: i + 1, team: abbrev,
+      name: `<a href="/player/${g.player_id}">${esc(g.name)}</a>`, cells: [g.games_played, g.wins, g.losses, g.ot_losses, g.goals_against_average.toFixed(2), sv(g.save_pct), wars.get(g.player_id) ? num(wars.get(g.player_id), "war").toFixed(2) : "–"] }))) : "";
+    out.push(section("Roster", sk + gl + `<p class="card-note">Points from the NHL; ixG, xGF% (on-ice, all situations) and WAR from xHockey.</p>`));
   }
-  return out.join("");
+  return { top, main: out.join("") };
+}
+
+/** The front of a team's card: logo, name, record and the season's headline numbers. */
+export function teamFront(abbrev: string, season: Row, divisionLine: string, playoff: string | null): string {
+  const name = TEAM_NAMES[abbrev] ?? abbrev;
+  const key: [string, string][] = [["PTS", String(num(season, "pts"))], ["GP", String(num(season, "gp"))],
+    ["Points %", num(season, "r_ptspct") ? num(season, "c_ptspct").toFixed(1) : "–"], ...(playoff ? [["Playoffs", playoff] as [string, string]] : []), ["WAR", num(season, "war").toFixed(1)]];
+  return `<div class="hero-top"><div class="hero-who"><h1>${esc(name)}</h1><p class="hero-meta"><span>${esc(abbrev)}</span>${divisionLine ? `<span>${esc(divisionLine)}</span>` : ""}</p></div></div>
+    <div class="hero-mid hero-teamlogo">${logo(abbrev, "hero-biglogo")}</div>
+    <div class="hero-tiles">${key.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("")}</div>`;
 }

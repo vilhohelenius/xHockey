@@ -1,13 +1,14 @@
 // A player's card: the classic xHockey card (percentiles, WAR by season, goalie shot stopping).
 import type { Env } from "../_shared/auth.ts";
-import { fetchLanding, playerExtras, plainHeader } from "../_shared/cardExtras.ts";
+import { fetchLanding, fetchSeasonXg, flipCard, playerFront, playerSections } from "../_shared/cardExtras.ts";
+import { teamColor } from "../_shared/xh/teamColors.ts";
 import { render } from "../_shared/layout.ts";
 import { playerCard } from "../_shared/xh/playerCard.ts";
 import type { Row } from "../_shared/xh/stats.ts";
 
 export const cardPage = (request: Request, path: string, title: string, content: string, status = 200, style = "") =>
 {
-  const res = render(request, { path, title, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css"><link rel="stylesheet" href="/static/cards.css"><script src="/static/card.js" defer></script><div class="team-card" style="${style}">${content}</div>` });
+  const res = render(request, { path, title, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css"><link rel="stylesheet" href="/static/stats.css"><link rel="stylesheet" href="/static/cards.css"><script src="/static/card.js" defer></script><div class="team-card" style="${style}">${content}</div>` });
   return status === 200 ? res : new Response(res.body, { status, headers: res.headers });
 };
 
@@ -23,7 +24,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
       ORDER BY w.season DESC`).bind(Number(id)).all<Row>().then((r) => r.results)]);
   if (!stored.length) {
     if (!landing?.position) return missing();
-    return cardPage(request, "/stats", `${landing.firstName?.default ?? ""} ${landing.lastName?.default ?? ""}`, plainHeader(Number(id), landing) + playerExtras(landing, request));
+    const color = teamColor(landing.currentTeamAbbrev ?? "");
+    return cardPage(request, "/stats", `${landing.firstName?.default ?? ""} ${landing.lastName?.default ?? ""}`,
+      flipCard(playerFront(landing, null), null, color) + playerSections(landing, [], await fetchSeasonXg(env.XH, Number(id), landing.position === "G"), request), 200, `--team:${color}`);
   }
   const rows: Row[] = stored.map(({ stats, ...row }) => ({ ...row, ...JSON.parse(String(stats)) }));
   const asked = Number(new URL(request.url).searchParams.get("season"));
@@ -33,5 +36,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
     ? await env.XH.prepare(`SELECT gp, json_extract(data, '$.all') AS stats FROM goalie_rows WHERE season = ? AND "window" = 'season' AND id = ?`)
         .bind(row.season, Number(id)).first<Row>().catch(() => null)
     : null;
-  return cardPage(request, "/stats", String(row.name), (landing ? playerExtras(landing, request) : "") + playerCard(rows, found ? Number(row.season) : 0, goalie ? { gp: goalie.gp, ...JSON.parse(String(goalie.stats)) } : undefined));
+  const { card, rest } = playerCard(rows, found ? Number(row.season) : 0, goalie ? { gp: goalie.gp, ...JSON.parse(String(goalie.stats)) } : undefined);
+  const xg = await fetchSeasonXg(env.XH, Number(id), row.position === "G");
+  const color = teamColor(landing?.currentTeamAbbrev ?? String(row.team));
+  return cardPage(request, "/stats", String(row.name), flipCard(playerFront(landing, row), card, color) + playerSections(landing, rows, xg, request) + rest, 200, `--team:${color}`);
 };
