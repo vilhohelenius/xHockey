@@ -73,7 +73,7 @@ export function playerCard(rows: Row[], selected: number, goalie?: Row): { card:
   const isGoalie = row.position === "G";
   const three = selected === 0;
   const picker = `<a class="filter-btn${three ? " active" : ""}" href="?">3-season</a>` + rows.map((r) => `<a class="filter-btn${r === row && !three ? " active" : ""}" href="?season=${num(r, "season")}">${seasonLabel(num(r, "season"))}</a>`).join("");
-  const nav = `<nav class="season-picker" aria-label="Season">${picker}</nav>`;
+  const nav = `<nav class="season-picker" aria-label="Season">${picker}<a class="filter-btn compare-link" href="/compare?type=${isGoalie ? "goalies" : "skaters"}&amp;season=${num(row, "season")}&amp;id=${num(row, "id")}">Compare</a></nav>`;
   let main: string;
   if (isGoalie) {
     const g = { ...goalie, strength: "all" } as Row;
