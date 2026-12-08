@@ -90,9 +90,9 @@ function frame(row: Row, three: boolean, facts: string[], nav: string, headline:
       ${team ? logo("light") + logo("dark") : ""}
     </header>
     ${nav}
-    <div class="sc-hero">${headline.map(([label, value]) => `<div><span>${label}</span><b>${value}</b></div>`).join("")}</div>
+    ${headline.length ? `<div class="sc-hero">${headline.map(([label, value]) => `<div><span>${label}</span><b>${value}</b></div>`).join("")}</div>` : ""}
     ${body}
-    <p class="sc-note">${note}</p>
+    ${note ? `<p class="sc-note">${note}</p>` : ""}
   </article>
   <p class="sc-actions"><button type="button" class="sc-share" hidden>Share image</button></p>`;
 }
@@ -153,4 +153,13 @@ export function goalieCard(rows: Row[], row: Row, three: boolean, nav = "", extr
   return frame(row, three, ["G", age(row), rank === 1 ? "Starter" : rank === 2 ? "Backup" : rank ? "Depth goalie" : ""], nav + extra,
     hero(row, three, "WAR percentile"), body,
     comparison(row, "goalies", "1500+ minutes in net", played(rows, row, three, "toi") < 90000));
+}
+
+/** The trimmed card of the Player of the Day/Week/Month: the period's tiles (extra), then a short season line. */
+export function compactCard(row: Row, line: string[][], extra: string): string {
+  const goalie = row.position === "G";
+  const rank = num(row, "role_rank");
+  const facts = goalie ? ["G", age(row), rank === 1 ? "Starter" : rank === 2 ? "Backup" : rank ? "Depth goalie" : ""] : [String(row.position), age(row), role(row)];
+  const body = `<div class="sc-tiles" data-cols="${line.length}">${line.map(([label, value]) => `<div class="sc-tile"><span>${label}</span><b>${value}</b></div>`).join("")}</div>`;
+  return frame(row, false, facts, extra, [], line.length ? body : "", "");
 }
