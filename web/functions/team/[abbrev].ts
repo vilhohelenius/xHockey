@@ -44,7 +44,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const wars = new Map(players.map((p) => [Number(p.id), p]));
   const { top, main } = await teamSections(env, abbrev, selected, season, wars);
   const division = Object.values(CONFERENCES).flatMap(Object.entries).find(([, teams]) => (teams as string[]).includes(abbrev))?.[0] ?? "";
-  const nav = `<nav class="season-picker" aria-label="Season">${seasons.map((x) => `<a class="filter-btn${x === selected ? " active" : ""}" href="?season=${x}">${seasonLabel(x)}</a>`).join("")}</nav>`;
+  const nav = `<nav class="season-picker" aria-label="Season">${seasons.map((x) => `<a class="filter-btn${x === selected ? " active" : ""}" href="?season=${x}">${seasonLabel(x)}</a>`).join("")}<a class="filter-btn compare-link" href="/compare?type=teams&amp;season=${selected}&amp;id=${abbrev}">Compare</a></nav>`;
   const color = teamColor(abbrev);
   return cardPage(request, "/teams", TEAM_NAMES[abbrev] ?? abbrev,
     flipCard(teamFront(abbrev, season, division, odds ? playoffShare(odds) : null), summary(abbrev, selected, season, nav, odds), color)
