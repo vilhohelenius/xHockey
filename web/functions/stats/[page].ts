@@ -1,0 +1,38 @@
+// Advanced stat tables from xHockey classic: players, goalies, teams, lines.
+import { getSession, type Env } from "../_shared/auth.ts";
+import { dictFor, escapeHtml, render } from "../_shared/layout.ts";
+import { GOALIES, LINES, SKATERS, TEAMS } from "../_shared/xh/table.ts";
+import { lineNames, logo, playerName, tablePage, XH_APP } from "../_shared/xh/tablePage.ts";
+
+const crest = (abbrev: string) => `<span title="${abbrev}">${logo(abbrev, 26)}<span class="sr-only">${abbrev}</span></span>`;
+// Favorite star: shown to signed-in users, toggled in place by stats.js (plain form post without it).
+const star = (row: Record<string, number | string>, goalie: boolean, favs: Set<number> | null, next: string) => {
+  if (!favs) return "";
+  const on = favs.has(Number(row.id));
+  return `<form method="post" action="/favorites" class="fav-star"><input type="hidden" name="player" value="${Number(row.id)}">${goalie ? `<input type="hidden" name="goalie" value="1">` : ""}<input type="hidden" name="next" value="${escapeHtml(next)}"><button name="action" value="${on ? "remove" : "add"}" aria-pressed="${on}" aria-label="Favorite">${on ? "★" : "☆"}</button></form>`;
+};
+const person = (goalie: boolean, favs: Set<number> | null, next: string) => (row: Record<string, number | string>) =>
+  `<span class="team-cell">${star(row, goalie, favs, next)}${crest(escapeHtml(String(row.team)))}<a href="${XH_APP}/player/${Number(row.id)}">${playerName(String(row.name))}</a> <small>${escapeHtml(String(row.position))}</small></span>`;
+
+const pages = (favs: Set<number> | null, next: string): Record<string, PagesFunction<Env>> => ({
+  players: tablePage({ ...SKATERS, key: "players", title: "Players", nameLabel: "Player", table: "skater_rows", teamGames: true, team: (r) => String(r.team), nameCell: person(false, favs, next) }),
+  goalies: tablePage({ ...GOALIES, key: "goalies", title: "Goalies", nameLabel: "Goalie", table: "goalie_rows", teamGames: true, team: (r) => String(r.team), nameCell: person(true, favs, next) }),
+  lines: tablePage({ ...LINES, key: "lines", title: "Lines", nameLabel: "Players", table: "line_rows", team: (r) => String(r.team), nameCell: (r) => `<span class="team-cell">${crest(escapeHtml(String(r.team)))}${lineNames(r)}</span>` }),
+  teams: tablePage({ ...TEAMS, key: "teams", title: "Teams", nameLabel: "Team", table: "team_rows", team: (r) => String(r.abbrev),
+    nameCell: (r) => { const a = escapeHtml(String(r.abbrev)); return `<span class="team-cell">${logo(a, 26)}<a href="${XH_APP}/team/${a}">${a}</a></span>`; } }),
+});
+
+export const onRequestGet: PagesFunction<Env> = async (context) => {
+  const { request, env } = context;
+  const url = new URL(request.url);
+  const kind = String(context.params.page);
+  if (kind === "players" || kind === "goalies") {
+    const user = (await getSession(request, env))?.username;
+    const favs = user ? new Set((await env.MH.prepare("SELECT player_id FROM favorite_players WHERE username = ?").bind(user).all<{ player_id: number }>()).results.map((r) => r.player_id)) : null;
+    return pages(favs, url.pathname + url.search)[kind](context);
+  }
+  const page = pages(null, "")[kind];
+  if (page) return page(context);
+  const t = dictFor(context.request);
+  return render(context.request, { path: new URL(context.request.url).pathname, title: t.notFound, status: 404, content: `<h1>${t.notFound}</h1>` });
+};

@@ -12,6 +12,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (path === "/") return frontPage(context);
   if (path === "/games") return schedulePage(context);
   if (path === "/standings") return standingsPage(context);
+  if (path === "/stats") return Response.redirect(new URL("/stats/players", context.request.url).href, 302);
   const t = dictFor(context.request);
   const section = SECTIONS.find(([, href]) => href === path);
   if (section) {

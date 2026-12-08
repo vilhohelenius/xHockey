@@ -10,6 +10,7 @@ import type { GameRow, StandingsRow } from "./_shared/mh/types.ts";
 import { readPrefs, safeNext, spoilerOn } from "./_shared/prefs.ts";
 import { englishDigest } from "./_shared/digest.ts";
 import { favoriteCardGrid } from "./_shared/favoriteCards.ts";
+import { PACE } from "./_shared/xh/stats.ts";
 import { img, nationalityFlag } from "./_shared/gamePage.ts";
 
 interface Skater { player_id: number; team_abbrev: string; name: string; position: string; nationality: string; headshot: string; games_played: number; goals: number; assists: number; points: number; plus_minus: number }
@@ -123,7 +124,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const remove = (id: number) => toggle("player", id, true, "×");
   const skaterRows = skaters.map((p) => {
     const l = skaterLast(logs.get(p.player_id) ?? [], 5);
-    return `<tr><td>${playerLink(p, p.position)}</td><td>${p.games_played}</td><td>${p.goals}</td><td>${p.assists}</td><td><b>${p.points}</b></td><td>${p.games_played ? Math.round((p.points / p.games_played) * 82) : "–"}</td><td>${signed(p.plus_minus)}</td><td>${l.gp ? `${l.goals}+${l.assists}` : "–"}</td><td>${remove(p.player_id)}</td></tr>`;
+    return `<tr><td>${playerLink(p, p.position)}</td><td>${p.games_played}</td><td>${p.goals}</td><td>${p.assists}</td><td><b>${p.points}</b></td><td>${p.games_played ? Math.round((p.points / p.games_played) * PACE) : "–"}</td><td>${signed(p.plus_minus)}</td><td>${l.gp ? `${l.goals}+${l.assists}` : "–"}</td><td>${remove(p.player_id)}</td></tr>`;
   });
   const goalieRows = goalies.map((p) => {
     const l = goalieLast(logs.get(p.player_id) ?? [], 5);
@@ -158,5 +159,6 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       if (!result.meta.changes) location = "/favorites?full=1";
     }
   } else return new Response("Bad request.", { status: 400 });
+  if (request.headers.has("x-fetch")) return new Response(null, { status: location === next ? 204 : 409 });
   return new Response(null, { status: 303, headers: { Location: location } });
 };
