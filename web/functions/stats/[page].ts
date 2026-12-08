@@ -12,14 +12,14 @@ const star = (row: Record<string, number | string>, goalie: boolean, favs: Set<n
   return `<form method="post" action="/favorites" class="fav-star"><input type="hidden" name="player" value="${Number(row.id)}">${goalie ? `<input type="hidden" name="goalie" value="1">` : ""}<input type="hidden" name="next" value="${escapeHtml(next)}"><button name="action" value="${on ? "remove" : "add"}" aria-pressed="${on}" aria-label="Favorite">${on ? "★" : "☆"}</button></form>`;
 };
 const person = (goalie: boolean, favs: Set<number> | null, next: string) => (row: Record<string, number | string>) =>
-  `<span class="team-cell">${star(row, goalie, favs, next)}${crest(escapeHtml(String(row.team)))}<a href="${XH_APP}/player/${Number(row.id)}">${playerName(String(row.name))}</a> <small>${escapeHtml(String(row.position))}</small></span>`;
+  `<span class="team-cell">${star(row, goalie, favs, next)}${crest(escapeHtml(String(row.team)))}<a href="/player/${Number(row.id)}">${playerName(String(row.name))}</a> <small>${escapeHtml(String(row.position))}</small></span>`;
 
 const pages = (favs: Set<number> | null, next: string): Record<string, PagesFunction<Env>> => ({
   players: tablePage({ ...SKATERS, key: "players", title: "Players", nameLabel: "Player", table: "skater_rows", teamGames: true, team: (r) => String(r.team), nameCell: person(false, favs, next) }),
   goalies: tablePage({ ...GOALIES, key: "goalies", title: "Goalies", nameLabel: "Goalie", table: "goalie_rows", teamGames: true, team: (r) => String(r.team), nameCell: person(true, favs, next) }),
   lines: tablePage({ ...LINES, key: "lines", title: "Lines", nameLabel: "Players", table: "line_rows", team: (r) => String(r.team), nameCell: (r) => `<span class="team-cell">${crest(escapeHtml(String(r.team)))}${lineNames(r)}</span>` }),
   teams: tablePage({ ...TEAMS, key: "teams", title: "Teams", nameLabel: "Team", table: "team_rows", team: (r) => String(r.abbrev),
-    nameCell: (r) => { const a = escapeHtml(String(r.abbrev)); return `<span class="team-cell">${logo(a, 26)}<a href="${XH_APP}/team/${a}">${a}</a></span>`; } }),
+    nameCell: (r) => { const a = escapeHtml(String(r.abbrev)); return `<span class="team-cell">${logo(a, 26)}<a href="/team/${a}">${a}</a></span>`; } }),
 });
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {

@@ -1,5 +1,5 @@
 // The filterable stat table page shared by Teams, Players and Goalies (ported from xHockey classic).
-export const XH_APP = "https://xhockey.pages.dev"; // player and team cards live there until they are ported
+export const XH_APP = "https://xhockey.pages.dev"; // methodology still lives there
 import { CONFERENCES } from "./divisions.ts";
 import type { Env } from "../auth.ts";
 import { escapeHtml, render } from "../layout.ts";
@@ -32,7 +32,7 @@ export function lineNames(row: Row): string {
   if (!players.length) return `<span>${escapeHtml(String(row.name))}</span>`;
   return `<span class="line-names">${players.map((p, i) => {
     const [id, full] = p.split(":");
-    return `<a href="${XH_APP}/player/${Number(id)}"><span class="name-full">${escapeHtml(surnames[i] ?? full)}</span><span class="name-short" aria-hidden="true">${escapeHtml(shortName(full))}</span></a>`;
+    return `<a href="/player/${Number(id)}"><span class="name-full">${escapeHtml(surnames[i] ?? full)}</span><span class="name-short" aria-hidden="true">${escapeHtml(shortName(full))}</span></a>`;
   }).join(`<span class="line-sep"> – </span>`)}</span>`;
 }
 
