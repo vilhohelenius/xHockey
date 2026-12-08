@@ -26,7 +26,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
     if (!landing?.position) return missing();
     const color = teamColor(landing.currentTeamAbbrev ?? "");
     return cardPage(request, "/stats", `${landing.firstName?.default ?? ""} ${landing.lastName?.default ?? ""}`,
-      flipCard(playerFront(landing, null), null, color) + playerSections(landing, [], await fetchSeasonXg(env.XH, Number(id), landing.position === "G"), request), 200, `--team:${color}`);
+      flipCard(playerFront(landing, null), null, color) + playerSections(landing, [], await fetchSeasonXg(env.XH, Number(id), landing.position === "G")), 200, `--team:${color}`);
   }
   const rows: Row[] = stored.map(({ stats, ...row }) => ({ ...row, ...JSON.parse(String(stats)) }));
   const asked = Number(new URL(request.url).searchParams.get("season"));
@@ -39,5 +39,5 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const { card, rest } = playerCard(rows, found ? Number(row.season) : 0, goalie ? { gp: goalie.gp, ...JSON.parse(String(goalie.stats)) } : undefined);
   const xg = await fetchSeasonXg(env.XH, Number(id), row.position === "G");
   const color = teamColor(landing?.currentTeamAbbrev ?? String(row.team));
-  return cardPage(request, "/stats", String(row.name), flipCard(playerFront(landing, row), card, color) + playerSections(landing, rows, xg, request) + rest, 200, `--team:${color}`);
+  return cardPage(request, "/stats", String(row.name), flipCard(playerFront(landing, row), card, color) + playerSections(landing, rows, xg) + rest, 200, `--team:${color}`);
 };

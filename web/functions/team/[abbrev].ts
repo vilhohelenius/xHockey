@@ -34,7 +34,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const opponents: Opponents = against ? JSON.parse(String(against.data)) : {};
   const season = find("season")!;
   const wars = new Map(players.map((p) => [Number(p.id), p]));
-  const { top, main } = await teamSections(env, request, abbrev, selected, season, wars);
+  const { top, main } = await teamSections(env, abbrev, selected, season, wars);
   const division = Object.values(CONFERENCES).flatMap(Object.entries).find(([, teams]) => (teams as string[]).includes(abbrev))?.[0] ?? "";
   const nav = `<nav class="season-picker" aria-label="Season">${seasons.map((x) => `<a class="filter-btn${x === selected ? " active" : ""}" href="?season=${x}">${seasonLabel(x)}</a>`).join("")}</nav>`;
   const color = teamColor(abbrev);
