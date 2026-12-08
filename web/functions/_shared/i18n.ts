@@ -32,6 +32,7 @@ const en = {
   takenUsername: "That username is taken.",
   comingSoon: "This section is not built yet. For now, use the current apps:",
   notFound: "Page not found.",
+  glossary: "Glossary",
   privacy: "Privacy",
   privacyText: [
     "xHockey stores your Google account identifier (not your email address or name), the username you choose, your settings and your favorite teams and players.",
@@ -133,6 +134,7 @@ const fi: Dict = {
   takenUsername: "Käyttäjänimi on varattu.",
   comingSoon: "Tätä osiota ei ole vielä rakennettu. Käytä toistaiseksi nykyisiä sovelluksia:",
   notFound: "Sivua ei löytynyt.",
+  glossary: "Sanasto",
   privacy: "Tietosuoja",
   privacyText: [
     "xHockey tallentaa Google-tilisi tunnisteen (ei sähköpostiosoitetta eikä nimeä), valitsemasi käyttäjänimen, asetuksesi sekä suosikkijoukkueesi ja -pelaajasi.",

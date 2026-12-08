@@ -98,7 +98,7 @@ ${page.before ?? ""}
 <main>
 ${page.content}
 </main>
-<footer>${t.disclaimer} · <a href="/privacy">${t.privacy}</a></footer>
+<footer>${t.disclaimer} · <a href="/glossary">${t.glossary}</a> · <a href="/privacy">${t.privacy}</a></footer>
 </body>
 </html>
 `;

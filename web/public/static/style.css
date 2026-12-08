@@ -392,3 +392,7 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 .fav-table a.player b { white-space: nowrap; font-weight: 600; }
 @media (max-width: 600px) { .fav-face { display: none; } .fav-table td, .fav-table th { padding-left: 3px; padding-right: 3px; } .favorites td button { min-height: 32px; } .fav-table td:last-child { width: 36px; } }
 @media (max-width: 600px) { .fav-table.fav-skaters th:last-child, .fav-table.fav-skaters td:last-child, .fav-table.fav-goalies th:last-child, .fav-table.fav-goalies td:last-child, .fav-teams th:nth-child(n+6), .fav-teams td:nth-child(n+6) { display: none; } }
+
+.glossary { width: 100%; border-collapse: collapse; }
+.glossary th, .glossary td { padding: 6px 8px; text-align: left; vertical-align: top; border-top: 1px solid var(--border, #ddd); }
+.glossary th { white-space: nowrap; width: 1%; }
