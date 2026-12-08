@@ -10,6 +10,10 @@ import { goalieCard, role, skaterCard, type Row } from "./xh/skaterCard.ts";
 import { TEAM_COLORS, TEAM_NAMES } from "./xh/teamColors.ts";
 
 const MH = "https://morning-hockey.pages.dev";
+const XH = "https://xhockey.pages.dev";
+// Where a stat box leads until the stats pages live here: the pipeline's own link, else the classic list.
+const ABOUT: Record<string, string> = { "Best Game Score": "/players?sort=gs", "Goalies above expected": "/goalies?sort=gsax", "Best expected goal share": "/teams", "Trending up": "/teams?window=l10", Points: "/players?sort=points", PDO: "/teams" };
+const classic = (title: string, link?: string) => `${XH}${link || ABOUT[title] || "/"}`;
 const signed = (n: number, digits = 0) => `${n > 0 ? "+" : ""}${n.toFixed(digits)}`;
 
 export interface Candidate { id: number; game: number; name: string; team: string; headshot: string; score: number; tiles: [string, string][] }
@@ -118,7 +122,7 @@ export async function archiveCard(xh: D1Database, mh: D1Database, night: { date:
   }
 }
 
-interface Highlight { title: string; team: string; name: string; value: string; detail: string; player: number; headshot: string }
+interface Highlight { link: string; title: string; team: string; name: string; value: string; detail: string; player: number; headshot: string }
 interface Leader { full: string; short: string; team: string; face?: string; href: string; value: string }
 
 const color = (team: string) => TEAM_COLORS[team] ?? "var(--accent)";
@@ -132,8 +136,8 @@ const person = (id: number, name: string, team: string, headshot: string, value:
 const club = (team: string, value: string): Leader =>
   ({ full: TEAM_NAMES[team] ?? team, short: team, team, href: `${MH}/joukkueet/${team.toLowerCase()}`, value });
 
-function leaderCard([title, unit]: string[], rows: Leader[]): string {
-  return `<section class="x-card"><h2>${title}</h2><ol>${rows.map((r, i) => {
+function leaderCard([title, unit]: string[], rows: Leader[], href: string): string {
+  return `<section class="x-card"><h2><a href="${href}">${title}</a></h2><ol>${rows.map((r, i) => {
     const image = r.face ? face(r.face, r.team, i ? 28 : 64) : logo(r.team, i ? 28 : 64);
     const open = `<li${i ? "" : ' class="lead"'} style="--team:${color(r.team)}"><a href="${r.href}">`;
     return i
@@ -161,7 +165,7 @@ export async function seasonStats(xh: D1Database, mh: D1Database, t: Dict): Prom
       list(title).slice(0, 1).map((r) => {
         const [label, note] = f.tiles[i];
         const who = r.player ? r.name : TEAM_NAMES[r.team] ?? r.team;
-        return `<div class="ov-tile" style="--team:${color(r.team)}"><small>${label}</small><span class="ov-who">${r.headshot ? face(r.headshot, r.team, 44) : logo(r.team, 44)}<b>${esc(who)}</b></span><strong>${esc(r.value)}</strong><small>${note}</small></div>`;
+        return `<a class="ov-tile" href="${classic(r.title, r.link)}" style="--team:${color(r.team)}"><small>${label}</small><span class="ov-who">${r.headshot ? face(r.headshot, r.team, 44) : logo(r.team, 44)}<b>${esc(who)}</b></span><strong>${esc(r.value)}</strong><small>${note}</small></a>`;
       })).join("");
 
     const points = list("Points").slice(0, 5).map((r) => {
@@ -169,10 +173,10 @@ export async function seasonStats(xh: D1Database, mh: D1Database, t: Dict): Prom
       return person(r.player, r.name, r.team, r.headshot, `${goals ? `<small>${goals}+${assists}=</small>` : ""}${esc(r.value)}`);
     });
     const cards = [
-      leaderCard(f.points, points),
-      leaderCard(f.war, war.results.filter((r) => r.v !== null).map((r) => person(r.id, r.name, r.team, r.headshot, r.v!.toFixed(2)))),
-      leaderCard(f.teamPoints, standings.results.map((r) => club(r.abbrev, `<small>${r.wins}-${r.losses}-${r.ot_losses} ${f.pts}</small>${r.points}`))),
-      leaderCard(f.pdo, list("PDO").slice(0, 5).map((r) => club(r.team, esc(r.value)))),
+      leaderCard(f.points, points, classic("Points", list("Points")[0]?.link)),
+      leaderCard(f.war, war.results.filter((r) => r.v !== null).map((r) => person(r.id, r.name, r.team, r.headshot, r.v!.toFixed(2))), `${XH}/players?tab=box`),
+      leaderCard(f.teamPoints, standings.results.map((r) => club(r.abbrev, `<small>${r.wins}-${r.losses}-${r.ot_losses}</small>${r.points}`)), "/standings"),
+      leaderCard(f.pdo, list("PDO").slice(0, 5).map((r) => club(r.team, esc(r.value))), classic("PDO", list("PDO")[0]?.link)),
     ].join("");
 
     const finishing = teams.results.map((r) => ({ abbrev: r.abbrev, goals: r.goals ?? 0, xg: r.xg ?? 0 }))
