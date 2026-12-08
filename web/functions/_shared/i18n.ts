@@ -2,7 +2,7 @@
 const en = {
   nav: { scores: "Scores", games: "Games", standings: "Standings", stats: "Stats", teams: "Teams", forecasts: "Forecasts" },
   settings: "Settings",
-  top: { schedule: "Schedule", primetime: "Prime time", bingo: "Bingo", archive: "Archive", overview: "Overview", advPlayers: "Advanced players", advGoalies: "Advanced goalies", advTeams: "Advanced teams", lines: "Lines", points: "Points", goalies: "Goalies", countries: "Countries", expected: "Expected", analytics: "Analytics", search: "Search players or teams", noMatch: "No matches." },
+  top: { schedule: "Schedule", primetime: "Prime time", bingo: "Bingo", archive: "Archive", overview: "Overview", advPlayers: "Players", advGoalies: "Goalies", advTeams: "Teams", lines: "Lines", points: "Points", goalies: "Goalies", countries: "Countries", expected: "Expected", analytics: "Analytics", search: "Search players or teams", noMatch: "No matches." },
   front: {
     potd: "Player of the Day", potdAll: "All players of the day →", potdPast: "Players of the Day", potdGame: "Game →", potdSeason: (season: string) => `${season} Season`, savePct: "Save %", games: "Games", pointsPer84: "Points / 84", potdNow: "Season numbers as of today", potdPages: "Pages", potdNights: "nights", potdNone: "No nights here yet.", seasonStats: "Season Stats", gameScore: "Game Score", saves: "Saves", shots: "Shots",
     tiles: [["Best Game Score", "Per game"], ["Top goalie", "Goals saved above expected"], ["Best team, 5on5", "Expected goal share"], ["Hottest, last 10", "Change in xG share"]],
@@ -103,7 +103,7 @@ export type Dict = typeof en;
 const fi: Dict = {
   nav: { scores: "Tulokset", games: "Pelit", standings: "Sarjataulukko", stats: "Tilastot", teams: "Joukkueet", forecasts: "Ennusteet" },
   settings: "Asetukset",
-  top: { schedule: "Otteluohjelma", primetime: "Prime time", bingo: "Bingo", archive: "Arkisto", overview: "Yleiskatsaus", advPlayers: "Pelaajat (xG)", advGoalies: "Maalivahdit (xG)", advTeams: "Joukkueet (xG)", lines: "Ketjut", points: "Pistepörssi", goalies: "Maalivahdit", countries: "Maat", expected: "Odotetut", analytics: "Analytiikka", search: "Hae pelaajia tai joukkueita", noMatch: "Ei osumia." },
+  top: { schedule: "Otteluohjelma", primetime: "Prime time", bingo: "Bingo", archive: "Arkisto", overview: "Yleiskatsaus", advPlayers: "Pelaajat", advGoalies: "Maalivahdit", advTeams: "Joukkueet", lines: "Ketjut", points: "Pistepörssi", goalies: "Maalivahdit", countries: "Maat", expected: "Odotetut", analytics: "Analytiikka", search: "Hae pelaajia tai joukkueita", noMatch: "Ei osumia." },
   front: {
     potd: "Päivän pelaaja", potdAll: "Kaikki päivän pelaajat →", potdPast: "Päivän pelaajat", potdGame: "Otteluun →", potdSeason: (season: string) => `Kausi ${season}`, savePct: "Torjunta-%", games: "Ottelut", pointsPer84: "Pisteet / 84", potdNow: "Kauden luvut tältä päivältä (ei tallennettu illalta)", potdPages: "Sivut", potdNights: "iltaa", potdNone: "Ei vielä pelaajia tällä välillä.", seasonStats: "Kauden tilastot", gameScore: "Game Score", saves: "Torjunnat", shots: "Laukaukset",
     tiles: [["Paras Game Score", "Per ottelu"], ["Paras maalivahti", "Torjutut maalit yli odotuksen"], ["Paras joukkue, 5v5", "Odotettujen maalien osuus"], ["Kuumin, 10 viime", "Muutos xG-osuudessa"]],
