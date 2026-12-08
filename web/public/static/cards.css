@@ -206,3 +206,5 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
 .ch-box { position: absolute; width: max-content; max-width: 220px; padding: 8px 10px; font-size: 0.8rem; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.25); }
 .ch-box[hidden] { display: none; }
 /* Many tabs on a narrow screen: the row scrolls, not the page. */
+.chart-filters { justify-content: center; align-items: end; }
+.chart-filters select { font: inherit; font-size: 0.85rem; padding: 6px 12px; background: var(--card-bg); color: var(--text); border: 1px solid var(--border); border-radius: 20px; }
