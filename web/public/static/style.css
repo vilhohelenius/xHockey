@@ -220,10 +220,10 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 .player img { width: 32px; height: 32px; border-radius: 50%; background: var(--bg); }
 .player span { overflow: hidden; text-overflow: ellipsis; }
 .player small { color: var(--muted); }
-.next-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 45%), 1fr)); gap: 8px; }
-.next-game { position: relative; overflow: hidden; display: grid; justify-items: center; gap: 4px; padding: 14px 10px 10px; text-decoration: none; border: 1px solid var(--border); border-radius: 10px; }
+.next-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 30%), 1fr)); gap: 6px; }
+.next-game { position: relative; overflow: hidden; display: grid; justify-items: center; gap: 2px; padding: 10px 6px 6px; font-size: .85rem; text-decoration: none; border: 1px solid var(--border); border-radius: 10px; }
 .next-game::after { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, var(--ca) 50%, var(--ch) 50%); }
-.next-game img { width: 32px; height: 32px; vertical-align: middle; }
+.next-game img { width: 24px; height: 24px; vertical-align: middle; }
 
 /* Schedule */
 .schedule { max-width: 640px; margin: 12px auto 0; }

@@ -132,18 +132,19 @@
 :root[data-theme="dark"] .x-stats .sc-logo-light { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .x-stats .sc-logo-dark { display: inline; } :root:not([data-theme="light"]) .x-stats .sc-logo-light { display: none; } }
 .x-card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; min-width: 0; }
-.x-card h2 { margin: 0; padding: 10px 8px 6px; text-align: center; font: 600 1.3rem var(--font-display); }
+.x-card h2 a { display: block; padding: 10px 8px 6px; color: inherit; }
+.x-card h2 { margin: 0; padding: 0; text-align: center; font: 600 1.3rem var(--font-display); }
 .x-card ol { list-style: none; margin: 0; padding: 0 0 6px; }
 .x-card a { display: grid; grid-template-columns: 12px 28px minmax(0, 1fr) auto; align-items: center; gap: 6px; padding: 5px 10px; color: var(--text); text-decoration: none; }
 .x-card em { font: normal .75rem var(--font-body); color: var(--muted); }
-.x-card img { width: 28px; height: 28px; }
-.x-card img.face { border-radius: 50%; border: 2px solid var(--team); background: var(--bg); object-fit: cover; }
+.x-card img { width: 34px; height: 34px; }
+.x-card img.face { border-radius: 50%; box-shadow: none; border: 1px solid var(--team); background: var(--bg); object-fit: cover; }
 .x-card span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .85rem; }
 .x-card b { font: 600 1.25rem/1 var(--font-display); }
 .x-card b small { font: normal .85rem var(--font-body); color: var(--text); margin-right: 2px; }
 .x-card li.lead { border-top: 3px solid var(--team); background: linear-gradient(170deg, color-mix(in srgb, var(--team) 22%, var(--card-bg)), var(--card-bg) 85%); margin-bottom: 4px; }
 .x-card li.lead a { display: flex; flex-direction: column; gap: 2px; padding: 10px 8px 8px; text-align: center; }
-.x-card li.lead img { width: 64px; height: 64px; }
+.x-card li.lead img { width: 64px; height: 64px; border-width: 2px; box-shadow: none; }
 .x-card li.lead span { max-width: 100%; font-weight: 600; }
 .x-card li.lead b { font-size: 2.2rem; }
 .x-card li.lead b small { font-size: 1.15rem; margin-right: 4px; }
@@ -176,10 +177,11 @@
 /* Phone: the four leader lists side by side in two columns, nothing left out. */
 @media (max-width: 599px) {
   .x-stats .x-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .x-card h2 { padding: 7px 4px 4px; font-size: 1.05rem; }
-  .x-card a { grid-template-columns: 8px 22px minmax(0, 1fr) auto; gap: 4px; padding: 3px 5px; min-height: 34px; }
+  .x-card h2 { font-size: 1.05rem; }
+  .x-card h2 a { padding: 7px 4px 4px; }
+  .x-card a { grid-template-columns: 8px 28px minmax(0, 1fr) auto; gap: 4px; padding: 3px 5px; min-height: 36px; }
   .x-card em { font-size: .65rem; }
-  .x-card img { width: 22px; height: 22px; }
+  .x-card img { width: 28px; height: 28px; }
   .x-card span { font-size: .72rem; }
   .x-card b { display: flex; flex-direction: column; align-items: flex-end; font-size: 1rem; }
   .x-card b small { margin: 0; font-size: .62rem; line-height: 1; }
