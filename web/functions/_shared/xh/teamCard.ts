@@ -139,7 +139,7 @@ export function statsTable(season: Row, recent: Row | undefined, ranks: Record<s
     return `<tr><th scope="row">${label}</th><td>${num(season, key).toFixed(1)}</td><td>${badge}</td><td>${place || "–"}</td><td>–</td><td>–</td><td>–</td></tr>`;
   }).join("");
   return section("Team stats", table("Team stats", th(["Measure", "Season", "NHL rank", "Div rank", "Last 10", "NHL rank", "Div rank"]), rows + war) +
-    `<p class="card-note">Rank 1 is best, also for the against columns. League ranks are out of 32, division ranks out of 8. Goals and xGoals are 5on5 per 60; finishing and goaltending cover all situations. <a href="https://xhockey.pages.dev/methodology">Methodology</a></p>`);
+    `<p class="card-note">Rank 1 is best, also for the against columns. League ranks are out of 32, division ranks out of 8. Goals and xGoals are 5on5 per 60; finishing and goaltending cover all situations. <a href="/methodology">Methodology</a></p>`);
 }
 
 /** Team WAR split by position group and part. */

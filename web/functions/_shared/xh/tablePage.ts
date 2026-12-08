@@ -1,5 +1,4 @@
 // The filterable stat table page shared by Teams, Players and Goalies (ported from xHockey classic).
-export const XH_APP = "https://xhockey.pages.dev"; // methodology still lives there
 import { CONFERENCES } from "./divisions.ts";
 import type { Env } from "../auth.ts";
 import { escapeHtml, render } from "../layout.ts";
@@ -175,7 +174,7 @@ export const tablePage = (config: TablePage): PagesFunction<Env> => async ({ req
     <div class="table-meta"><span>${rows.length} rows${mingp ? ` · min ${mingp} GP` : ""}</span><a href="${state.tab === "overview" ? `/stats/${key}` : `/stats/${key}?tab=${state.tab}`}">Clear filters</a></div>
     ${Object.keys(tabs).length > 1 ? `<nav class="standings-tab-picker" aria-label="Column groups">${links}</nav>` : ""}
     ${sides}
-    ${note ? `<p class="subtitle">${note} <a href="${XH_APP}/methodology">How it is calculated</a></p>` : ""}
+    ${note ? `<p class="subtitle">${note} <a href="/methodology">How it is calculated</a></p>` : ""}
     ${rows.length ? table(config, rows, state, seasons) : `<p class="empty-note">No ${key} match these filters.</p>`}
   </div>` });
 };
