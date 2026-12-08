@@ -167,3 +167,42 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
 }
 
 .season-picker .compare-link { margin-left: auto; border-color: var(--accent); color: var(--accent); }
+/* Teams: playoff odds tab. */
+.po-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr)); gap: 16px; }
+.po { width: 100%; }
+.po th a { display: flex; align-items: center; gap: 6px; }
+.po th, .po td { padding: 3px 8px; text-align: right; }
+.po th:first-child { text-align: left; }
+.po-group th { font-size: 0.75rem; text-transform: uppercase; color: var(--muted); }
+.po-out { border-top: 3px solid var(--accent); }
+.po { border-collapse: collapse; }
+.po-chip { display: inline-block; min-width: 3.4em; padding: 2px 6px; border-radius: 0 0 8px 0; text-align: right; background: color-mix(in srgb, var(--accent) var(--a), transparent); }
+.po-rounds { display: flex; flex-wrap: wrap; gap: 6px; }
+.po-rounds input { position: absolute; opacity: 0; }
+.po-rounds label { padding: 6px 12px; border: 1px solid var(--border); border-radius: 0 0 10px 0; cursor: pointer; }
+.po-rounds input:checked + label { border-color: var(--accent); box-shadow: inset 0 -3px var(--accent); font-weight: 700; }
+.po-rounds input:focus-visible + label { outline: 2px solid var(--text); }
+.po-panel { display: none; width: 100%; grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr)); gap: 24px; margin-top: 12px; }
+#po-r0:checked ~ .po-p0, #po-r1:checked ~ .po-p1, #po-r2:checked ~ .po-p2, #po-r3:checked ~ .po-p3, #po-r4:checked ~ .po-p4 { display: grid; }
+@media (max-width: 480px) { .po th, .po td { padding: 3px 3px; font-size: 0.85rem; } .po img { display: none !important; } }
+.ch { margin-top: 16px; }
+.chart-filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.chart-filters label { display: grid; gap: 2px; font-size: 0.72rem; color: var(--muted); min-width: 0; }
+.chart-filters select { max-width: 100%; }
+.js .chart-apply { display: none; }
+.ch[aria-busy] .ch-plot { opacity: 0.5; }
+.ch-plot { display: block; width: 100%; max-width: 640px; margin: 0 auto; }
+.ch-plot text { fill: var(--muted); font-size: 10px; }
+.ch-grid { stroke: var(--border); }
+.ch-mean { stroke: var(--muted); stroke-dasharray: 4 4; fill: none; }
+.ch-face { fill: #dfe3ea; stroke-width: 1.5; }
+.ch-point { cursor: pointer; }
+.ch-faded { opacity: 0.3; }
+.ch-wrap { position: relative; max-width: 640px; margin: 0 auto; }
+.ch-ring { fill: none; stroke: none; }
+.ch-picked .ch-point:not(.ch-on) { opacity: 0.35; }
+.ch-on .ch-ring, .ch-point:focus-visible .ch-ring { stroke: var(--text); stroke-width: 2.5; }
+.ch-point:focus { outline: none; }
+.ch-box { position: absolute; width: max-content; max-width: 220px; padding: 8px 10px; font-size: 0.8rem; background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.25); }
+.ch-box[hidden] { display: none; }
+/* Many tabs on a narrow screen: the row scrolls, not the page. */

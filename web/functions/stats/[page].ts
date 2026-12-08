@@ -2,6 +2,7 @@
 import { getSession, type Env } from "../_shared/auth.ts";
 import { dictFor, escapeHtml, render } from "../_shared/layout.ts";
 import { GOALIES, LINES, SKATERS, TEAMS } from "../_shared/xh/table.ts";
+import { chartPage, oddsPage, viewTabs } from "../_shared/xh/teamViews.ts";
 import { lineNames, logo, playerName, tablePage } from "../_shared/xh/tablePage.ts";
 
 const crest = (abbrev: string) => `<span title="${abbrev}">${logo(abbrev, 26)}<span class="sr-only">${abbrev}</span></span>`;
@@ -18,7 +19,7 @@ const pages = (favs: Set<number> | null, next: string): Record<string, PagesFunc
   players: tablePage({ ...SKATERS, key: "players", title: "Players", nameLabel: "Player", table: "skater_rows", teamGames: true, team: (r) => String(r.team), nameCell: person(false, favs, next) }),
   goalies: tablePage({ ...GOALIES, key: "goalies", title: "Goalies", nameLabel: "Goalie", table: "goalie_rows", teamGames: true, team: (r) => String(r.team), nameCell: person(true, favs, next) }),
   lines: tablePage({ ...LINES, key: "lines", title: "Lines", nameLabel: "Players", table: "line_rows", team: (r) => String(r.team), nameCell: (r) => `<span class="team-cell">${crest(escapeHtml(String(r.team)))}${lineNames(r)}</span>` }),
-  teams: tablePage({ ...TEAMS, key: "teams", title: "Teams", nameLabel: "Team", table: "team_rows", team: (r) => String(r.abbrev),
+  teams: tablePage({ ...TEAMS, extraTab: viewTabs(), key: "teams", title: "Teams", nameLabel: "Team", table: "team_rows", team: (r) => String(r.abbrev),
     nameCell: (r) => { const a = escapeHtml(String(r.abbrev)); return `<span class="team-cell">${logo(a, 26)}<a href="/team/${a}">${a}</a></span>`; } }),
 });
 
@@ -30,6 +31,11 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     const user = (await getSession(request, env))?.username;
     const favs = user ? new Set((await env.MH.prepare("SELECT player_id FROM favorite_players WHERE username = ?").bind(user).all<{ player_id: number }>()).results.map((r) => r.player_id)) : null;
     return pages(favs, url.pathname + url.search)[kind](context);
+  }
+  if (kind === "teams") {
+    const tab = url.searchParams.get("tab");
+    if (tab === "odds") return oddsPage(request, env);
+    if (tab === "chart") return chartPage(request, env);
   }
   const page = pages(null, "")[kind];
   if (page) return page(context);

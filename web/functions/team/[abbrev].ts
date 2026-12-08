@@ -1,5 +1,6 @@
 // A team's card: the classic xHockey card (profile with ranks, forecast, WAR by player).
 import { flipCard, teamFront, teamSections } from "../_shared/cardExtras.ts";
+import { chartPoints, chartSection, chartState } from "../_shared/xh/chart.ts";
 import { CONFERENCES } from "../_shared/xh/divisions.ts";
 import type { Env } from "../_shared/auth.ts";
 import { cardPage } from "../player/[id].ts";
@@ -12,7 +13,17 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const missing = () => cardPage(request, "/teams", "Team", `<p class="empty-note">Team not found.</p>`, 404);
   const abbrev = String(params.abbrev).toUpperCase();
   if (!/^[A-Z]{3}$/.test(abbrev)) return missing();
-  const q = new URL(request.url).searchParams;
+  const q = new URL(request.url).searchParams, chart = chartState(q);
+  // ponytail: reads the season's ~900 skater_rows to filter by team; an index if the read quota ever gets close
+  const skaters = async (season: number) => chartSection({
+    action: `/team/${abbrev}`, hidden: { season: String(season) }, state: chart, season, team: abbrev,
+    points: chartPoints((await env.XH.prepare(`SELECT id, name, gp, headshot AS image, json_extract(data, ?) AS stats
+        FROM skater_rows WHERE season = ? AND "window" = ? AND team = ?`).bind(`$."${chart.strength}"`, season, chart.games, abbrev).all<Row>()).results, chart, true),
+  });
+  // chart.js asks for the chart alone, so a filter change costs only its query
+  if (q.has("fragment") && /^\d{8}$/.test(q.get("season") ?? "")) {
+    return new Response(await skaters(Number(q.get("season"))), { headers: { "content-type": "text/html; charset=utf-8" } });
+  }
   const stored = (await env.XH.prepare(`WITH RECURSIVE s(season) AS (
       SELECT MAX(season) FROM team_rows
       UNION ALL SELECT (SELECT MAX(season) FROM team_rows WHERE season < s.season) FROM s WHERE season IS NOT NULL
@@ -48,5 +59,5 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const color = teamColor(abbrev);
   return cardPage(request, "/teams", TEAM_NAMES[abbrev] ?? abbrev,
     flipCard(teamFront(abbrev, season, division, odds ? playoffShare(odds) : null), summary(abbrev, selected, season, nav, odds), color)
-      + top + (odds ? forecast(abbrev, odds, opponents) : "") + main + statsTable(season, find("l10"), warRanks) + warSummary(season), 200, `--team:${color}`);
+      + top + (odds ? forecast(abbrev, odds, opponents) : "") + main + statsTable(season, find("l10"), warRanks) + warSummary(season) + await skaters(selected), 200, `--team:${color}`);
 };
