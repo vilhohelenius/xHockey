@@ -1,6 +1,6 @@
 // Shot map, cumulative xG, on-ice xG and Game Score, ported from Morning Hockey.
 import { readable } from "./country.ts";
-import { gsLook, img, playerCell, playerHref, sortTable, type Head } from "./gamePage.ts";
+import { gsLook, img, skaterMeta, playerCell, playerHref, sortTable, type Head } from "./gamePage.ts";
 import type { Dict } from "./i18n.ts";
 import { escapeHtml as esc } from "./layout.ts";
 import { gameScore, type GameScoreCounts } from "./mh/gameScore.ts";
@@ -96,7 +96,7 @@ export function onIceTable(skaters: PlayerGameStat[], onice: Map<number, OnIce>,
     .sort((a, b) => (share(b.o.xgf, b.o.xga) ?? -1) - (share(a.o.xgf, a.o.xga) ?? -1))
     .map(({ p, o }) => {
       const all = share(o.xgf, o.xga), five = share(o.xgf_5v5, o.xga_5v5);
-      return `<tr data-name="${esc(p.name)}" data-toi="${o.toi_sec}" data-xf="${o.xgf}" data-xa="${o.xga}" data-xp="${all ?? -1}" data-toi5="${o.toi_5v5_sec}" data-xf5="${o.xgf_5v5}" data-xa5="${o.xga_5v5}" data-xp5="${five ?? -1}">${playerCell(p, mark(p))}<td>${clock(o.toi_sec)}</td><td>${o.xgf.toFixed(2)}</td><td>${o.xga.toFixed(2)}</td><td class="stat-strong">${pct(all)}</td><td>${clock(o.toi_5v5_sec)}</td><td>${o.xgf_5v5.toFixed(2)}</td><td>${o.xga_5v5.toFixed(2)}</td><td class="stat-strong">${pct(five)}</td></tr>`;
+      return `<tr data-name="${esc(p.name)}" data-toi="${o.toi_sec}" data-xf="${o.xgf}" data-xa="${o.xga}" data-xp="${all ?? -1}" data-toi5="${o.toi_5v5_sec}" data-xf5="${o.xgf_5v5}" data-xa5="${o.xga_5v5}" data-xp5="${five ?? -1}">${playerCell(p, skaterMeta(p, mark(p)))}<td>${clock(o.toi_sec)}</td><td>${o.xgf.toFixed(2)}</td><td>${o.xga.toFixed(2)}</td><td class="stat-strong">${pct(all)}</td><td>${clock(o.toi_5v5_sec)}</td><td>${o.xgf_5v5.toFixed(2)}</td><td>${o.xga_5v5.toFixed(2)}</td><td class="stat-strong">${pct(five)}</td></tr>`;
     }).join("");
   const heads: Head[] = [[t.game.player, "name"], ["TOI", "toi"], ["xGF", "xf"], ["xGA", "xa", true], ["xGF%", "xp"], ["TOI 5v5", "toi5"], ["xGF 5v5", "xf5"], ["xGA 5v5", "xa5", true], ["xGF% 5v5", "xp5"]];
   return gsLook(sortTable(heads, rows)) + `<p class="page-footnote">${t.game.onIceNote}</p>`;
@@ -133,7 +133,7 @@ export function gameScoreTable(skaters: PlayerGameStat[], counts: Record<string,
   const rows = skaters
     .flatMap((p) => (counts[p.player_id] ? [{ p, g: gameScore(counts[p.player_id]) }] : []))
     .sort((a, b) => b.g.total - a.g.total)
-    .map(({ p, g }) => `<tr data-name="${esc(p.name)}" data-sc="${g.scoring}" data-sh="${g.shooting}" data-on="${g.onIce}" data-fo="${g.faceoffs}" data-di="${g.discipline}" data-gs="${g.total}">${playerCell(p, mark(p))}${heat(g.total)}${heat(g.scoring)}${heat(g.shooting)}${heat(g.onIce)}${heat(g.faceoffs)}${heat(g.discipline)}</tr>`)
+    .map(({ p, g }) => `<tr data-name="${esc(p.name)}" data-sc="${g.scoring}" data-sh="${g.shooting}" data-on="${g.onIce}" data-fo="${g.faceoffs}" data-di="${g.discipline}" data-gs="${g.total}">${playerCell(p, skaterMeta(p, mark(p)))}${heat(g.total)}${heat(g.scoring)}${heat(g.shooting)}${heat(g.onIce)}${heat(g.faceoffs)}${heat(g.discipline)}</tr>`)
     .join("");
   const [sc, sh, on, fo, di] = t.game.gsHead.map((long, i) => `<span class="long">${long}</span><span class="short">${t.game.gsShort[i]}</span>`);
   return sortTable([[t.game.player, "name"], ["GS", "gs"], [sc, "sc"], [sh, "sh"], [on, "on"], [fo, "fo"], [di, "di"]], rows).replace('class="stats-table ', 'class="stats-table gs-table ') + `<p class="page-footnote">${t.game.gsNote}</p>`;

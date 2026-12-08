@@ -104,6 +104,8 @@ export const sortTable = (heads: Head[], rows: string, rank = false) =>
 // Player tables share the Game Score table look: no rank column, sticky player column, compact on phones.
 export const gsLook = (html: string) => html.replace('class="stats-table ', 'class="stats-table gs-table ');
 
+export const skaterMeta = (p: { nationality: string; position: string }, mark = "") => `${nationalityFlag(p.nationality)} · <span class="pos-tag">${esc(p.position)}</span>${mark}`;
+
 export const playerCell = (p: { player_id: number; name: string; headshot: string }, meta = "", mark = "") =>
   `<td><a href="${playerHref(p.player_id)}" class="player-cell"><img src="${esc(p.headshot)}" alt="" loading="lazy"><span class="player-name"><span class="player-name-line">${esc(p.name)}${mark}</span>${meta ? `<span class="player-meta">${meta}</span>` : ""}</span></a></td>`;
 
@@ -123,7 +125,7 @@ export function playerTables(skaters: PlayerGameStat[], goalies: GoalieGameStat[
   const withX = ixg.size > 0;
   const skaterRows = [...skaters].sort((a, b) => b.points - a.points || b.goals - a.goals).map((p, i) =>
     `<tr${own(p.nationality, country)} ${data({ rank: i + 1, name: p.name, g: p.goals, a: p.assists, pts: p.points, pm: p.plus_minus, sog: p.shots, pim: p.pim, toi: seconds(p.toi), ixg: ixg.get(p.player_id) ?? 0, blk: p.blocked_shots, hit: p.hits, gv: p.giveaways, tk: p.takeaways, fo: p.faceoff_pct ?? -1 })}>${
-      playerCell(p, `${nationalityFlag(p.nationality)} · <span class="pos-tag">${esc(p.position)}</span>${mark(p)}`)}${cells([p.goals, p.assists])}${strong(p.points)}${
+      playerCell(p, skaterMeta(p, mark(p)))}${cells([p.goals, p.assists])}${strong(p.points)}${
       cells([signed(p.plus_minus), p.shots, p.pim, esc(p.toi), ...(withX ? [(ixg.get(p.player_id) ?? 0).toFixed(2)] : []), p.blocked_shots, p.hits, p.giveaways, p.takeaways, p.faceoff_pct === null ? "–" : `${(p.faceoff_pct * 100).toFixed(0)} %`])}</tr>`).join("");
   const goalieRows = goalies.map((g, i) => {
     const v = gsax.get(g.player_id);
