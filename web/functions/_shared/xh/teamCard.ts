@@ -132,7 +132,9 @@ function breakdown(selected: number, players: Row[]): string {
 export function statsTable(season: Row, recent: Row | undefined): string {
   const rows = GROUPS.flatMap(([, metrics]) => metrics).map(([key, label, format]) =>
     `<tr><th scope="row">${label}</th>${cell(season, key, format)}${cell(recent, key, format)}</tr>`).join("");
-  return section("Team stats", table("Team stats", th(["Measure", "Season", "NHL rank", "Div rank", "Last 10", "NHL rank", "Div rank"]), rows) +
+  const war = [["war", "WAR"], ["war_f", "WAR forwards"], ["war_d", "WAR defense"], ["war_g", "WAR goalies"]].map(([key, label]) =>
+    `<tr><th scope="row">${label}</th><td>${num(season, key).toFixed(1)}</td><td>–</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>`).join("");
+  return section("Team stats", table("Team stats", th(["Measure", "Season", "NHL rank", "Div rank", "Last 10", "NHL rank", "Div rank"]), rows + war) +
     `<p class="card-note">Rank 1 is best, also for the against columns. League ranks are out of 32, division ranks out of 8. Goals and xGoals are 5on5 per 60; finishing and goaltending cover all situations. <a href="https://xhockey.pages.dev/methodology">Methodology</a></p>`);
 }
 

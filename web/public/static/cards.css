@@ -113,7 +113,7 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
 .hero-front, .hero-back:not([hidden]) { animation: hero-in 0.35s ease; }
 @keyframes hero-in { from { transform: rotateY(70deg); opacity: 0; } to { transform: none; opacity: 1; } }
 .hero-top { display: flex; justify-content: space-between; gap: 12px; }
-.hero h1 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 2.4rem; line-height: 1; text-transform: uppercase; color: #fff; }
+.hero-front h1 { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 2.4rem; line-height: 1; text-transform: uppercase; color: #fff; }
 .hero-meta { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 6px 0 0; font-size: 1rem; font-weight: 600; }
 .hero-meta span + span::before { content: "·"; margin-right: 10px; opacity: 0.6; }
 .hero-team { margin: 8px 0 0; font-size: 0.9rem; opacity: 0.9; }
@@ -121,7 +121,8 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
 .hero .tl-link .tl { filter: drop-shadow(0 0 2px rgba(0,0,0,.45)); }
 .hero-bglogo .hero-logo { width: 74px; height: 74px; object-fit: contain; opacity: 0.95; filter: drop-shadow(0 0 3px rgba(0,0,0,.5)); }
 .hero-bglogo .tl-dark, .hero-biglogo.tl-dark { display: none; }
-:root[data-theme="dark"] .hero .tl-dark, :root:not([data-theme="light"]) .hero .tl-dark { display: inline; }
+.hero-front .tl-light { display: none !important; }
+.hero-front .tl-dark { display: inline !important; }
 .hero-mid { display: flex; gap: 14px; align-items: flex-end; margin-top: 14px; }
 .hero-photo { width: 140px; height: 140px; object-fit: cover; border-radius: 10px; background: rgba(255,255,255,.12); flex: none; }
 .hero-bio { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin: 0; flex: 1; min-width: 0; }
@@ -139,3 +140,7 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
 .hero-back .hero-btn { color: var(--text); margin-bottom: 4px; }
 .hero-back .sc { max-width: none; }
 .hero-back .sc-actions { text-align: right; margin: 8px 0 0; }
+.who { display: inline-flex; align-items: center; gap: 8px; }
+.who-img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--bg); flex: none; }
+.cx .flag-img { width: 18px; height: 12px; border-radius: 2px; vertical-align: -1px; }
+.hero-meta .flag-img { width: 20px; height: 14px; border-radius: 2px; vertical-align: -2px; }

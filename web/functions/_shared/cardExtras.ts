@@ -4,10 +4,10 @@ import type { Env } from "./auth.ts";
 import { shortDate } from "./dates.ts";
 import { escapeHtml as esc } from "./layout.ts";
 import type { GameRow, StandingsRow, TeamRosterGoalieRow, TeamRosterSkaterRow } from "./mh/types.ts";
-import { spoilerOn } from "./prefs.ts";
 import type { Row } from "./xh/stats.ts";
 import { TEAM_NAMES, teamColor } from "./xh/teamColors.ts";
 import { seasonLabel } from "./xh/table.ts";
+import { nationalityFlag } from "./gamePage.ts";
 
 // ---------- small helpers ----------
 const num = (r: Row | undefined, k: string) => Number(r?.[k] ?? 0);
@@ -21,6 +21,10 @@ const NAME_TO_ABBREV = Object.fromEntries(Object.entries(TEAM_NAMES).map(([a, n]
 export const logo = (abbrev: string, cls = "tl") =>
   abbrev ? `<img class="${cls} tl-light" src="https://assets.nhle.com/logos/nhl/svg/${esc(abbrev)}_light.svg" alt="" loading="lazy"><img class="${cls} tl-dark" src="https://assets.nhle.com/logos/nhl/svg/${esc(abbrev)}_dark.svg" alt="" loading="lazy">` : "";
 const teamLink = (abbrev: string) => `<a class="tl-link" href="/team/${esc(abbrev)}">${logo(abbrev)}${esc(abbrev)}</a>`;
+
+/** A player cell: headshot, linked name and the nationality flag. */
+const who = (id: number, name: string, headshot: string, nation: string) =>
+  `<span class="who">${headshot ? `<img class="who-img" src="${esc(headshot)}" alt="" loading="lazy" width="28" height="28">` : ""}<a href="/player/${id}">${esc(name)}</a>${nationalityFlag(nation)}</span>`;
 
 /** A stats-page style table: rank column, a name column, then numbers. */
 interface TRow { rank: string | number; name: string; team?: string; cells: (string | number)[]; me?: boolean }
@@ -95,8 +99,8 @@ export function playerFront(l: Landing | null, row: Row | null): string {
     ? [["GP", dash(s.gamesPlayed)], ["W", dash(s.wins)], ["GAA", s.goalsAgainstAvg?.toFixed(2) ?? "–"], ["SV%", sv(s.savePctg)]]
     : [["GP", dash(s.gamesPlayed)], ["G", dash(s.goals)], ["A", dash(s.assists)], ["P", dash(s.points)]];
   return `<div class="hero-top"><div class="hero-who"><h1>${esc(name)}</h1>
-      <p class="hero-meta">${l?.sweaterNumber ? `<span>#${l.sweaterNumber}</span>` : ""}${l?.position ? `<span>${esc(l.position)}</span>` : ""}${nation ? `<span>${esc(nation)}</span>` : ""}</p>
-      ${team ? `<p class="hero-team">${teamLink(team)} ${esc(TEAM_NAMES[team] ?? "")}</p>` : ""}</div>
+      <p class="hero-meta">${l?.sweaterNumber ? `<span>#${l.sweaterNumber}</span>` : ""}${l?.position ? `<span>${esc(l.position)}</span>` : ""}${nation ? `<span>${nationalityFlag(nation)} ${esc(nation)}</span>` : ""}</p>
+      ${team ? `<p class="hero-team"><a href="/team/${esc(team)}">${esc(TEAM_NAMES[team] ?? team)}</a></p>` : ""}</div>
       ${team ? `<span class="hero-bglogo" aria-hidden="true">${logo(team, "hero-logo")}</span>` : ""}</div>
     <div class="hero-mid">${photo ? `<img class="hero-photo" src="${esc(photo)}" alt="" width="140" height="140">` : ""}
       <dl class="hero-bio">${bio.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl></div>
@@ -105,7 +109,7 @@ export function playerFront(l: Landing | null, row: Row | null): string {
 }
 
 /** Everything beside the card: season and career tiles, game log, season history with the advanced columns. */
-export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, SeasonXg>, request: Request): string {
+export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, SeasonXg>): string {
   if (!l) return "";
   const goalie = l.position === "G";
   const s = l.featuredStats?.regularSeason?.subSeason, c = l.careerTotals?.regularSeason;
@@ -122,7 +126,7 @@ export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, S
   if (s) out.push(tiles(`This season${newest ? ` · ${seasonLabel(num(newest, "season"))}` : ""}`, [...set(s), ...extra]));
   if (c) out.push(tiles("Career", set(c)));
 
-  if (!spoilerOn(request) && l.last5Games?.length) {
+  if (l.last5Games?.length) {
     out.push(section("Last 5 games", grid("Last 5 games", goalie ? ["Game", "Dec", "SV%"] : ["Game", "G", "A", "P", "+/-", "SOG", "TOI"],
       l.last5Games.map((g, i) => ({ rank: i + 1, name: `<a href="/games/${g.gameId}?show=1">${shortDate(g.gameDate, "en")}</a> ${g.homeRoadFlag === "H" ? "vs" : "@"} ${teamLink(g.opponentAbbrev)}`, team: g.opponentAbbrev,
         cells: goalie ? [dash(g.decision), sv(g.savePctg)] : [dash(g.goals), dash(g.assists), dash(g.points), signed(g.plusMinus ?? 0), dash(g.shots), dash(g.toi)] })))));
@@ -148,8 +152,7 @@ export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, S
 }
 
 // ---------- team ----------
-export async function teamSections(env: Env, request: Request, abbrev: string, selected: number, season: Row, wars: Map<number, Row>): Promise<{ top: string; main: string }> {
-  const hide = spoilerOn(request);
+export async function teamSections(env: Env, abbrev: string, selected: number, season: Row, wars: Map<number, Row>): Promise<{ top: string; main: string }> {
   const [standings, games, skaters, goalies] = await Promise.all([
     env.MH.prepare("SELECT * FROM standings_rows ORDER BY conference, division, division_rank").all<StandingsRow>().catch(() => null),
     env.MH.prepare("SELECT * FROM games WHERE (home_abbrev = ?1 OR away_abbrev = ?1) ORDER BY date DESC, start_time_utc DESC").bind(abbrev).all<GameRow>().catch(() => null),
@@ -176,8 +179,8 @@ export async function teamSections(env: Env, request: Request, abbrev: string, s
   const all = games?.results ?? [];
   const line = (g: GameRow): TRow => {
     const home = g.home_abbrev === abbrev, opp = home ? g.away_abbrev : g.home_abbrev;
-    const result = !g.is_finished ? "–" : hide ? "?–?" : `${(home ? g.home_score > g.away_score : g.away_score > g.home_score) ? "W" : "L"}${g.final_type === "REG" ? "" : ` ${g.final_type}`} ${g.away_score}–${g.home_score}`;
-    return { rank: home ? "H" : "A", team: opp, name: teamLink(opp), cells: [`<a href="/games/${g.game_id}${g.is_finished && !hide ? "?show=1" : ""}">${shortDate(g.date, "en")}</a>`, result] };
+    const result = !g.is_finished ? "–" : `${(home ? g.home_score > g.away_score : g.away_score > g.home_score) ? "W" : "L"}${g.final_type === "REG" ? "" : ` ${g.final_type}`} ${g.away_score}–${g.home_score}`;
+    return { rank: home ? "H" : "A", team: opp, name: teamLink(opp), cells: [`<a href="/games/${g.game_id}${g.is_finished ? "?show=1" : ""}">${shortDate(g.date, "en")}</a>`, result] };
   };
   const played = all.filter((g) => g.is_finished).slice(0, 5), next = all.filter((g) => !g.is_finished).slice(-5).reverse();
   if (played.length || next.length) pair.push(section("Schedule", grid("Recent and upcoming games", ["Opponent", "Date", "Result"], [...next, ...played].map(line))));
@@ -187,11 +190,11 @@ export async function teamSections(env: Env, request: Request, abbrev: string, s
   if (skaters?.results.length) {
     const sk = grid("Skaters", ["Skater", "Pos", "GP", "G", "A", "P", "+/-", "ixG", "xGF%", "WAR"], skaters.results.map((p, i) => {
       const x = xg.get(p.player_id), w = wars.get(p.player_id);
-      return { rank: i + 1, team: abbrev, name: `<a href="/player/${p.player_id}">${esc(p.name)}</a>`, cells: [esc(p.position), p.games_played, p.goals, p.assists, `<b>${p.points}</b>`, signed(p.plus_minus),
+      return { rank: i + 1, team: abbrev, name: who(p.player_id, p.name, p.headshot, p.nationality), cells: [esc(p.position), p.games_played, p.goals, p.assists, `<b>${p.points}</b>`, signed(p.plus_minus),
         x?.all.xg !== undefined ? x.all.xg.toFixed(1) : "–", x ? xgfPct(x.all) : "–", w ? num(w, "war").toFixed(2) : "–"] };
     }));
     const gl = goalies?.results.length ? grid("Goalies", ["Goalie", "GP", "W", "L", "OTL", "GAA", "SV%", "WAR"], goalies.results.map((g, i) => ({ rank: i + 1, team: abbrev,
-      name: `<a href="/player/${g.player_id}">${esc(g.name)}</a>`, cells: [g.games_played, g.wins, g.losses, g.ot_losses, g.goals_against_average.toFixed(2), sv(g.save_pct), wars.get(g.player_id) ? num(wars.get(g.player_id), "war").toFixed(2) : "–"] }))) : "";
+      name: who(g.player_id, g.name, g.headshot, g.nationality), cells: [g.games_played, g.wins, g.losses, g.ot_losses, g.goals_against_average.toFixed(2), sv(g.save_pct), wars.get(g.player_id) ? num(wars.get(g.player_id), "war").toFixed(2) : "–"] }))) : "";
     out.push(section("Roster", sk + gl + `<p class="card-note">Points from the NHL; ixG, xGF% (on-ice, all situations) and WAR from xHockey.</p>`));
   }
   return { top, main: out.join("") };
