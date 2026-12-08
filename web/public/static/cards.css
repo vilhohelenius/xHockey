@@ -144,3 +144,4 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
 .who-img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--bg); flex: none; }
 .cx .flag-img { width: 18px; height: 12px; border-radius: 2px; vertical-align: -1px; }
 .hero-meta .flag-img { width: 20px; height: 14px; border-radius: 2px; vertical-align: -2px; }
+.hero-back .sc { color: var(--text); }
