@@ -2,7 +2,7 @@
 import { getSession, type Env } from "../_shared/auth.ts";
 import { dictFor, escapeHtml, render } from "../_shared/layout.ts";
 import { GOALIES, LINES, SKATERS, TEAMS } from "../_shared/xh/table.ts";
-import { lineNames, logo, playerName, tablePage, XH_APP } from "../_shared/xh/tablePage.ts";
+import { lineNames, logo, playerName, tablePage } from "../_shared/xh/tablePage.ts";
 
 const crest = (abbrev: string) => `<span title="${abbrev}">${logo(abbrev, 26)}<span class="sr-only">${abbrev}</span></span>`;
 // Favorite star: shown to signed-in users, toggled in place by stats.js (plain form post without it).

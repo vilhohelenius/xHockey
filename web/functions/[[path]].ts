@@ -1,5 +1,6 @@
 // Section placeholders until each one is built, plus privacy. Everything else falls through to static files.
 import { glossaryPage } from "./_shared/glossary.ts";
+import { methodologyPage } from "./_shared/methodology.ts";
 import type { Env } from "./_shared/auth.ts";
 import { frontPage } from "./_shared/front.ts";
 import { schedulePage } from "./_shared/schedule.ts";
@@ -21,6 +22,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     return render(context.request, { path, title, content: `<h1>${title}</h1><section class="card"><p>${t.comingSoon}</p>${OLD_APPS}</section>` });
   }
   if (path === "/glossary") return glossaryPage(context);
+  if (path === "/methodology") return methodologyPage(context);
   if (path === "/privacy") {
     return render(context.request, {
       path, title: t.privacy,
