@@ -2,7 +2,7 @@
 import type { Env } from "./_shared/auth.ts";
 import { rosterTables, rosterXh } from "./_shared/cardExtras.ts";
 import { countryTitle, readCountry, type Country } from "./_shared/country.ts";
-import { addDays, helsinkiToday } from "./_shared/dates.ts";
+import { addDays, helsinkiToday, shortDate } from "./_shared/dates.ts";
 import { englishDigest } from "./_shared/digest.ts";
 import { loadGames } from "./_shared/front.ts";
 import { nightCard, winner } from "./_shared/frontStats.ts";
@@ -63,7 +63,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     <label>${w.minGp} <select id="cf-gp">${[1, 10, 20].map((n) => `<option>${n}</option>`).join("")}</select></label></div>`;
   const table = skaters.length || goalies.length ? filters + `<div id="country-tables">${rosterTables(country, skaters, goalies, extra.xg, extra.wars, true)}</div>` : `<p class="empty-note">${w.empty}</p>`;
 
-  const body = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/cards.css"><link rel="stylesheet" href="/static/xh.css?v=20261209"><div class="mh" id="country">
+  const body = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/cards.css"><link rel="stylesheet" href="/static/xh.css?v=20261210"><div class="mh" id="country">
 <div class="page-header"><h1>${nationalityFlag(country)} ${esc(countryTitle(country, prefs.lang))}</h1></div>
 <nav class="seg" id="country-views" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" aria-pressed="true" data-view="news">${w.news}</button><button type="button" aria-pressed="false" data-view="table">${w.table}</button></nav>
 <div data-view-pane="news">${news}</div><div data-view-pane="table" hidden>${table}</div></div>
@@ -82,7 +82,9 @@ async function weekCard(env: Env, t: (typeof dicts)["en"], lang: "en" | "fi", co
     const boxes = await getCachedBoxScores(env.MH, ids);
     const games: GameData[] = results.map((game) => ({ game, box: boxes.get(game.game_id) ?? null }));
     const won = await winner(env.XH, env.MH, games, t, (nation) => nation === country);
-    return won ? nightCard(won, today, t, lang, "", `${countryTitle(country, lang)} · ${words[lang].week}`) : "";
+    const g = results.find((r) => r.game_id === won?.game);
+    const link = g ? `<a class="potd-all" href="/games/${g.game_id}?show=1">${esc(g.away_abbrev)} @ ${esc(g.home_abbrev)} · ${esc(shortDate(g.date, lang))} →</a>` : "";
+    return won ? nightCard(won, today, t, lang, link, `${countryTitle(country, lang)} · ${words[lang].week}`) : "";
   } catch (error) {
     console.error("Best of the week failed:", error);
     return "";

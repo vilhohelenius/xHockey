@@ -17,7 +17,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const t = dicts[prefs.lang];
   const f = t.front;
   const url = new URL(request.url);
-  const page = (content: string) => render(request, { path: "/potd", prefs, title: t.top.best, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261209"><script src="/static/card.js" defer></script>${content}` });
+  const page = (content: string) => render(request, { path: "/potd", prefs, title: t.top.best, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261210"><script src="/static/card.js" defer></script>${content}` });
   const view = url.searchParams.get("view") === "week" ? "week" : url.searchParams.get("view") === "month" ? "month" : "day";
   const switcher = segmented(f.potdPast, (["day", "week", "month"] as const).map((v) => ({ label: v === "day" ? f.dayLabel : v === "week" ? f.weekLabel : f.monthLabel, on: v === view, href: `/potd${v === "day" ? "" : `?view=${v}`}` })));
   const head = `<h1 class="potd-title">${t.top.best}</h1>${switcher}`;

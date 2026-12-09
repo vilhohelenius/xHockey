@@ -19,17 +19,19 @@ export async function milestones(players: Night[], lang: Lang): Promise<string[]
     if (!c || String(p.game).slice(4, 6) !== "02" || l?.last5Games?.[0]?.gameId !== p.game) return;
     const n = esc(last(p.name)), gp = c.gamesPlayed ?? 0, items: string[] = [];
     const nth = (v: number) => (fi ? `${v}.` : `${v}th`);
-    if (gp === 1) items.push(fi ? `pelasi NHL-debyyttinsä` : `made an NHL debut`);
-    else if (gp && gp % 100 === 0) items.push(fi ? `pelasi ${nth(gp)} NHL-ottelunsa` : `played the ${nth(gp)} NHL game`);
+    if (gp === 1) items.push(fi ? `pelasi NHL-debyyttinsä` : `made his NHL debut`);
+    else if (gp && gp % 100 === 0) items.push(fi ? `pelasi ${nth(gp)} NHL-ottelunsa` : `played his ${nth(gp)} NHL game`);
     if (p.goalie) {
       const w = p.win ? crossed(c.wins ?? 0, 1, 50) : 0;
-      if (w) items.push(fi ? `voitti ${nth(w)} NHL-ottelunsa` : `won the ${nth(w)} NHL game`);
+      if (w) items.push(fi ? `voitti ${nth(w)} NHL-ottelunsa` : `won his ${nth(w)} NHL game`);
     } else {
       const g = c.goals ?? 0, a = c.assists ?? 0, pts = c.points ?? 0;
-      if (p.goals && g === p.goals) items.push(fi ? `teki uransa ensimmäisen NHL-maalin` : `scored a first career NHL goal`);
-      else if (p.goals && crossed(g, p.goals, 100)) items.push(fi ? `teki uransa ${nth(crossed(g, p.goals, 100))} NHL-maalin` : `scored the ${nth(crossed(g, p.goals, 100))} NHL goal`);
-      if (p.assists && a === p.assists) items.push(fi ? `kirjasi uransa ensimmäisen NHL-syötön` : `recorded a first career NHL assist`);
-      const d = p.goals + p.assists, pc = d ? crossed(pts, d, 100) : 0;
+      const d = p.goals + p.assists, firstPoint = d > 0 && pts === d;
+      if (p.goals && g === p.goals) items.push(fi ? `teki uransa ensimmäisen NHL-maalin${firstPoint ? " ja pisteen" : ""}` : `scored his first career NHL goal${firstPoint ? " and point" : ""}`);
+      else if (p.goals && crossed(g, p.goals, 100)) items.push(fi ? `teki uransa ${nth(crossed(g, p.goals, 100))} NHL-maalin` : `scored his ${nth(crossed(g, p.goals, 100))} NHL goal`);
+      if (p.assists && a === p.assists) items.push(fi ? `kirjasi uransa ensimmäisen NHL-syötön${firstPoint && !(p.goals && g === p.goals) ? " ja pisteen" : ""}` : `recorded his first career NHL assist${firstPoint && !(p.goals && g === p.goals) ? " and point" : ""}`);
+      else if (firstPoint && !(p.goals && g === p.goals)) items.push(fi ? `kirjasi uransa ensimmäisen NHL-pisteen` : `recorded his first career NHL point`);
+      const pc = d ? crossed(pts, d, 100) : 0;
       if (pc) items.push(fi ? `rikkoi ${nth(pc)} NHL-pisteen rajan` : `reached ${pc} NHL points`);
     }
     for (const it of items) out.push(`${n} ${it}`);
