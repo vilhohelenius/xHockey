@@ -254,3 +254,6 @@ table.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
   table.cx-roster th:first-child { max-width: 120px; white-space: normal; }
   .cx-roster .who-img { display: none; }
 }
+.country-digest p { margin: 0; }
+.country-miles { margin: 10px 0 0; padding-left: 1.2em; font-size: .95rem; }
+.country-miles li::marker { color: var(--accent); }
