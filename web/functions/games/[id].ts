@@ -3,7 +3,7 @@
 import type { Env } from "../_shared/auth.ts";
 import { readCountry } from "../_shared/country.ts";
 import { dayLabel, localDate, timeLabel } from "../_shared/dates.ts";
-import { detailBody, starOfGame, xgOf } from "../_shared/gameBody.ts";
+import { detailBody, pickStar, starOfGame, xgOf } from "../_shared/gameBody.ts";
 import { gameScoreTable, onIceTable, shotMap, xgFlow, xgShare, type OnIce, type Shot } from "../_shared/gameCharts.ts";
 import { img, playerTables, statBars, statHeader, timeline } from "../_shared/gamePage.ts";
 import { dicts } from "../_shared/i18n.ts";
@@ -93,7 +93,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
 <h3 class="section-title">${s === "both" ? `${img(game.away_logo, "nav-icon")}${esc(game.away_abbrev)} – ${esc(game.home_abbrev)}${img(game.home_logo, "nav-icon")}` : `${img(game[`${s}_logo`], "nav-icon")}${esc(game[`${s}_name`])}`}</h3>
 ${views.map((v, i) => `<div class="player-view-section${i ? " is-hidden" : ""}" data-pview="${v.key}">${v.html(s)}</div>`).join("")}</section></div>`).join("");
 
-    body = `<section class="team-detail game-report">${detailBody(game, box, xgRow, prefs.lang, t, country, starOfGame(game, box, t, counts, map(gsax)))}</section>
+    body = `<section class="team-detail game-report">${detailBody(game, box, xgRow, prefs.lang, t, country, starOfGame(game, box, t, counts, map(gsax), onice.get(pickStar(box, counts, map(gsax))?.id ?? 0)))}</section>
 ${shots.length ? `<div class="game-duo">${shotMap(shots, homeId, away, home, t)}${xgFlow(shots, homeId, away, home, totals, box.goals, t)}</div>` : ""}
 <h2 class="section-title">${t.game.players}</h2>
 ${teamPicker(game, t.game.both)}${picker}${players}

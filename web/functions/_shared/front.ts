@@ -10,7 +10,7 @@ import type { GameScoreCounts } from "./mh/gameScore.ts";
 import type { GameRow } from "./mh/types.ts";
 import { dayOffset } from "./dayOffset.ts";
 import { readCookie, readPrefs, readTz, spoilerOn } from "./prefs.ts";
-import { detailBody, starOfGame, xgOf } from "./gameBody.ts";
+import { detailBody, pickStar, starOfGame, xgOf } from "./gameBody.ts";
 import { favoriteCards } from "./favoriteCards.ts";
 import { gameCounts, playerOfTheDay, seasonStats } from "./frontStats.ts";
 import { countryBox, countryPlayers, countrySection, gameCard, nextRoundSection, scoreStrips, type GameData } from "./scores.ts";
@@ -173,10 +173,23 @@ ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list
       console.error("Game Score counts lookup failed:", error);
     }
   }
+  // The stars' on-ice xG: two id lists per chunk (a superset of the pairs, filtered below).
+  const onIce = new Map<string, { xgf: number; xga: number }>();
+  const stars = played.map((d) => ({ g: d.game.game_id, p: pickStar(d.box!, counts.get(d.game.game_id), d.gsax) })).filter((x) => x.p && !x.p.goalie);
+  for (let i = 0; i < stars.length; i += 40) {
+    const part = stars.slice(i, i + 40);
+    try {
+      const { results } = await db.prepare(`SELECT game_id, player_id, xgf, xga FROM skater_game_onice_xg WHERE game_id IN (${part.map(() => "?").join(",")}) AND player_id IN (${part.map(() => "?").join(",")})`)
+        .bind(...part.map((x) => x.g), ...part.map((x) => x.p!.id)).all<{ game_id: number; player_id: number; xgf: number; xga: number }>();
+      for (const r of results) onIce.set(`${r.game_id}|${r.player_id}`, r);
+    } catch (error) {
+      console.error("Star on-ice xG lookup failed:", error);
+    }
+  }
   const links = await highlightLinks(db, played.filter((d) => d.game.is_finished).map((d) => d.game));
   const details = played.map((d) => {
     const video = d.game.is_finished && links.get(d.game.game_id);
-    return `<template id="d-${d.game.game_id}">${detailBody(d.game, d.box!, xgOf(d.game, xgRows.filter((r) => r.game_id === d.game.game_id)).row, prefs.lang, t, country, starOfGame(d.game, d.box!, t, counts.get(d.game.game_id), d.gsax))}${video ? `<a class="game-card-youtube" href="${escapeHtml(video)}" target="_blank" rel="noopener">▶ ${t.game.highlights}</a>` : ""}</template>`;
+    return `<template id="d-${d.game.game_id}">${detailBody(d.game, d.box!, xgOf(d.game, xgRows.filter((r) => r.game_id === d.game.game_id)).row, prefs.lang, t, country, starOfGame(d.game, d.box!, t, counts.get(d.game.game_id), d.gsax, onIce.get(`${d.game.game_id}|${pickStar(d.box!, counts.get(d.game.game_id), d.gsax)?.id}`)))}${video ? `<a class="game-card-youtube" href="${escapeHtml(video)}" target="_blank" rel="noopener">▶ ${t.game.highlights}</a>` : ""}</template>`;
   }).join("");
 
   // The spoiler shield's "show normal page" keeps scores here too.
