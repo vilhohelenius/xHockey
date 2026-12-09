@@ -143,7 +143,7 @@
     // Once marked seen, a tap anywhere on the score reveals it and opens the game panel.
     var reveal = function () {
       show(card);
-      toggle(id, body, root.dataset, body, function (panel) { body.after(panel); });
+      toggle(id, body, root.dataset, body, function (panel) { card.after(panel); });
     };
     box.addEventListener("change", function () { check(box); });
     card.querySelector(".reveal").addEventListener("click", reveal);
