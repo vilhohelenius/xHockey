@@ -18,7 +18,7 @@ export const schedulePage: PagesFunction<Env> = async ({ request, env }) => {
   const today = todayIn(tz);
   const offset = dayOffset(new URL(request.url).searchParams.get("day"));
   const date = addDays(today, offset);
-  const { results } = await env.MH.prepare("SELECT * FROM games WHERE start_time_utc >= ? AND start_time_utc < ? ORDER BY start_time_utc").bind(...dayBounds(date, tz)).all<GameRow>();
+  const { results } = await env.MH.prepare("SELECT * FROM games WHERE date >= ? AND date <= ? AND start_time_utc >= ? AND start_time_utc < ? ORDER BY start_time_utc").bind(addDays(date, -2), addDays(date, 2), ...dayBounds(date, tz)).all<GameRow>();
   const hide = spoilerOn(request);
   const short = new Intl.DateTimeFormat(prefs.lang === "fi" ? "fi-FI" : "en-GB", { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" });
   const days = segmented(t.nav.games, Array.from({ length: 8 }, (_, i) => ({

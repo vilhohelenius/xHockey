@@ -34,7 +34,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const user = (await getSession(request, env))?.username;
   // Only games still to come; the first DAYS game days are open, the rest of the season sits in a <details> below.
   const [{ results }, standings, favs] = await Promise.all([
-    env.MH.prepare("SELECT * FROM games WHERE is_finished = 0 AND start_time_utc >= ? ORDER BY start_time_utc").bind(new Date().toISOString()).all<GameRow>(),
+    env.MH.prepare("SELECT * FROM games WHERE date >= ? AND is_finished = 0 AND start_time_utc >= ? ORDER BY start_time_utc").bind(new Date(Date.now() - 864e5).toISOString().slice(0, 10), new Date().toISOString()).all<GameRow>(),
     env.MH.prepare("SELECT * FROM standings_rows").all<StandingsRow>(),
     user ? env.MH.prepare("SELECT team_abbrev FROM favorite_teams WHERE username = ?").bind(user).all<{ team_abbrev: string }>() : Promise.resolve(null),
   ]);

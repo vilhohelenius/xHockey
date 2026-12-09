@@ -69,12 +69,23 @@
   // quiet: a background refresh that fails keeps the page as it is.
   // Pages fetched ahead (neighbouring days) wait here for a minute, so a click shows them at once.
   var pages = {};
+  // The logos of a fetched page are loaded and decoded ahead, so swapping the day in does not flash them.
+  var warmed = {};
+  function warm(html) {
+    new DOMParser().parseFromString(html, "text/html").querySelectorAll("[data-swap] img[src]").forEach(function (img) {
+      var src = img.getAttribute("src");
+      if (warmed[src]) return;
+      var copy = warmed[src] = new Image();
+      copy.src = src;
+      if (copy.decode) copy.decode().catch(function () {});
+    });
+  }
   function page(url, fresh) {
     var c = pages[url];
     if (!fresh && c && Date.now() - c.t < 60000) return c.p;
     var p = fetch(url, { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : Promise.reject(); });
     pages[url] = { t: Date.now(), p: p };
-    p.catch(function () { delete pages[url]; });
+    p.then(warm, function () { delete pages[url]; });
     return p;
   }
   window.prefetch = function (url) { if (!(navigator.connection && navigator.connection.saveData)) page(url).catch(function () {}); };
