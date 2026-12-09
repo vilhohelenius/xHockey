@@ -22,7 +22,6 @@
     open.el.remove();
     open.trigger.setAttribute("aria-expanded", "false");
     open = null;
-    try { sessionStorage.removeItem("xh_open"); } catch (e) {}
   }
   function node(tag, cls, text) {
     var n = document.createElement(tag);
@@ -32,20 +31,36 @@
   }
   // A game's panel numbers, fetched once per 30 s (also ahead of the tap: on hover or touch).
   var details = {};
-  function detail(id) {
+  function detail(id, ttl) {
     var c = details[id];
-    if (!c || Date.now() - c.t > 30000) {
-      c = details[id] = { t: Date.now(), p: fetch("/games/" + id + "?show=1").then(function (r) { return r.ok ? r.text() : Promise.reject(); }) };
+    if (!c || Date.now() - c.t > c.ttl) {
+      c = details[id] = { t: Date.now(), ttl: ttl || 30000, p: fetch("/games/" + id + "?show=1").then(function (r) { return r.ok ? r.text() : Promise.reject(); }) };
       c.p.catch(function () { delete details[id]; });
     }
     return c.p;
   }
   function ahead(event) {
     var card = event.target.closest && event.target.closest("#day a.game-card");
-    if (card && !document.getElementById("d-" + card.getAttribute("href").split("/").pop()) && !(navigator.connection && navigator.connection.saveData)) detail(card.getAttribute("href").split("/").pop()).catch(function () {});
+    if (card && !document.getElementById("d-" + card.getAttribute("href").split("/").pop().split("?")[0]) && !(navigator.connection && navigator.connection.saveData)) detail(card.getAttribute("href").split("/").pop().split("?")[0]).catch(function () {});
   }
   document.addEventListener("pointerover", ahead);
   document.addEventListener("touchstart", ahead, { passive: true });
+  // Games not played yet have no numbers in the page; their previews are fetched one by one while the page is quiet.
+  var warming = 0;
+  function warmPreviews() {
+    if (navigator.connection && navigator.connection.saveData) return;
+    var run = ++warming;
+    var ids = [].slice.call(document.querySelectorAll("#day .day-panel:not([hidden]) a.game-card")).map(function (a) { return a.getAttribute("href").split("/").pop().split("?")[0]; })
+      .filter(function (id) { return !document.getElementById("d-" + id); });
+    (function next() {
+      var id = ids.shift();
+      if (id && run === warming) detail(id, 300000).then(next, next);
+    })();
+  }
+  var idle = window.requestIdleCallback || function (f) { setTimeout(f, 1200); };
+  idle(warmPreviews);
+  document.addEventListener("swapped", function () { idle(warmPreviews); });
+
   // As in Morning Hockey every day of the window is already in the page: the arrows only switch panels.
   var rememberDay;
   function goDay(o) {
@@ -66,6 +81,7 @@
     day.dataset.day = o ? panel.dataset.date : "";
     history.replaceState(null, "", o ? "/?day=" + o + (keep ? "&" + keep : "") : "/" + (keep ? "?" + keep : ""));
     rememberDay();
+    idle(warmPreviews);
   }
   // Capture phase: the in-place fetch of top.js never sees these clicks.
   document.addEventListener("click", function (event) {
@@ -109,7 +125,6 @@
       var video = root.querySelector(".game-card-youtube");
       if (video) panel.append(video);
     }
-    try { sessionStorage.setItem("xh_open", id); } catch (e) {}
     // The numbers ride along in the page; a game that started since is fetched.
     var tpl = document.getElementById("d-" + id);
     if (tpl) return void fill(tpl.content.cloneNode(true));
@@ -125,7 +140,7 @@
     var card = event.target.closest("#day a.game-card");
     if (!card || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
-    toggle(card.getAttribute("href").split("/").pop(), card, card.closest("#day").dataset, card, function (box) { card.after(box); });
+    toggle(card.getAttribute("href").split("/").pop().split("?")[0], card, card.closest("#day").dataset, card, function (box) { card.after(box); });
   });
   // An open panel stays where it is (no height jump, so no scroll jump); its numbers are then renewed.
   document.addEventListener("swapped", function () {
@@ -161,15 +176,21 @@
   rememberDay();
   document.addEventListener("swapped", rememberDay);
 
-  // Back from "full game stats": the card that was open opens again (the day too, it is in the URL).
-  try {
-    var nav = performance.getEntriesByType("navigation")[0], was = sessionStorage.getItem("xh_open");
-    if (!(nav && nav.type === "back_forward")) sessionStorage.removeItem("xh_open");
-    else if (was) {
-      var again = document.querySelector('#day a.game-card[href^="/games/' + was + '"]');
-      if (again) again.click();
-    }
-  } catch (e) {}
+  // Back from the game page, a team page, ...: this history entry remembers the scroll position and the open card.
+  history.scrollRestoration = "manual";
+  function saveState() { try { history.replaceState({ y: scrollY, open: open ? open.id : null }, ""); } catch (e) {} }
+  addEventListener("pagehide", saveState);
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") saveState(); });
+  document.addEventListener("click", function (event) { if (event.target.closest("a[href]")) saveState(); }, true);
+  var saved = history.state;
+  if (saved && typeof saved.y === "number") {
+    var again = saved.open && document.querySelector('#day a.game-card[href^="/games/' + saved.open + '"]');
+    if (again) again.click();
+    var restore = function () { scrollTo(0, saved.y); };
+    restore();
+    addEventListener("load", restore);
+    setTimeout(restore, 300);
+  }
 
   // Column sorting of the country tables: first click descending (names ascending), then reversed.
   document.addEventListener("click", function (event) {
