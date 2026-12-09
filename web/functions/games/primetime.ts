@@ -1,10 +1,10 @@
 // Prime time: games starting 18:00–00:30 in the chosen time zone, grouped by local day.
-// Default: the next 5 days that have such games, with a "top matchup" tag per day; ?all=1 = the whole season.
+// The next 5 days that have such games (with a "top matchup" tag per day) are open; the rest of the season expands below.
 import { getSession, type Env } from "../_shared/auth.ts";
 import { dicts } from "../_shared/i18n.ts";
 import { escapeHtml as esc, render } from "../_shared/layout.ts";
 import type { GameRow, StandingsRow } from "../_shared/mh/types.ts";
-import { readPrefs, readTz, spoilerOn, TIMEZONES, type Timezone } from "../_shared/prefs.ts";
+import { readPrefs, readTz, TIMEZONES, type Timezone } from "../_shared/prefs.ts";
 
 const DAYS = 5;
 
@@ -31,30 +31,21 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const t = dicts[prefs.lang];
   const p = t.primetime;
   const tz: Timezone = readTz(request);
-  const all = new URL(request.url).searchParams.get("all") === "1";
-  const hide = spoilerOn(request);
   const user = (await getSession(request, env))?.username;
-  const today = localParts(new Date().toISOString(), tz).date;
-  const now = Date.now();
-  // ponytail: "all" reads the whole season's games (~1300 rows) on a button press; fine at this size.
-  const query = all
-    ? env.MH.prepare("SELECT * FROM games ORDER BY start_time_utc").all<GameRow>()
-    : env.MH.prepare("SELECT * FROM games WHERE start_time_utc >= ? AND start_time_utc < ? ORDER BY start_time_utc").bind(new Date(now - 36e5 * 36).toISOString(), new Date(now + 36e5 * 24 * 21).toISOString()).all<GameRow>();
+  // Only games still to come; the first DAYS game days are open, the rest of the season sits in a <details> below.
   const [{ results }, standings, favs] = await Promise.all([
-    query,
-    all ? Promise.resolve(null) : env.MH.prepare("SELECT * FROM standings_rows").all<StandingsRow>(),
+    env.MH.prepare("SELECT * FROM games WHERE is_finished = 0 AND start_time_utc >= ? ORDER BY start_time_utc").bind(new Date().toISOString()).all<GameRow>(),
+    env.MH.prepare("SELECT * FROM standings_rows").all<StandingsRow>(),
     user ? env.MH.prepare("SELECT team_abbrev FROM favorite_teams WHERE username = ?").bind(user).all<{ team_abbrev: string }>() : Promise.resolve(null),
   ]);
   const favorites = new Set(favs?.results.map((r) => r.team_abbrev));
-  const byAbbrev = new Map(standings?.results.map((r) => [r.abbrev, r]));
+  const byAbbrev = new Map(standings.results.map((r) => [r.abbrev, r]));
 
   const days = new Map<string, GameRow[]>();
   for (const g of results) {
     const { date, minutes } = localParts(g.start_time_utc, tz);
-    if (!inPrimeTime(minutes) || (!all && date < today)) continue;
-    (days.get(date) ?? days.set(date, []).get(date)!).push(g);
+    if (inPrimeTime(minutes)) (days.get(date) ?? days.set(date, []).get(date)!).push(g);
   }
-  const shown = [...days].slice(0, all ? undefined : DAYS);
   const dayFmt = new Intl.DateTimeFormat(prefs.lang === "fi" ? "fi-FI" : "en-GB", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" });
   const timeFmt = new Intl.DateTimeFormat(prefs.lang === "fi" ? "fi-FI" : "en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz });
   const team = (abbrev: string, logo: string) => {
@@ -62,13 +53,16 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const info = r ? `${p.rank(r.division_rank, esc(r.division.slice(0, 3).toUpperCase()))} · ${p.pts(r.points)}` : "";
     return `<span class="pt-team${favorites.has(abbrev) ? " fav" : ""}"><img src="${esc(logo)}" alt="" loading="lazy"><b>${esc(abbrev)}</b>${info ? `<small>${info}</small>` : ""}</span>`;
   };
-  const cards = shown.map(([date, games]) => {
-    const top = all ? -1 : topMatchup(games, byAbbrev);
-    const rows = games.map((g, i) => `<li${i === top ? ' class="pt-top"' : ""}><a href="/games/${g.game_id}"><span class="when">${timeFmt.format(new Date(g.start_time_utc))}</span><span class="pt-teams">${team(g.away_abbrev, g.away_logo)}${team(g.home_abbrev, g.home_logo)}</span><span class="pt-side">${i === top ? `<span class="pt-tag">${p.topMatchup}</span>` : ""}<span class="pt-res">${g.is_finished && !hide ? `${g.away_score}–${g.home_score}` : "–"}</span></span></a></li>`).join("");
+  const card = ([date, games]: [string, GameRow[]], tag: boolean) => {
+    const top = tag ? topMatchup(games, byAbbrev) : -1;
+    const rows = games.map((g, i) => `<li${i === top ? ' class="pt-top"' : ""}><a href="/games/${g.game_id}"><span class="when">${timeFmt.format(new Date(g.start_time_utc))}</span><span class="pt-teams">${team(g.away_abbrev, g.away_logo)}${team(g.home_abbrev, g.home_logo)}</span>${i === top ? `<span class="pt-side"><span class="pt-tag">${p.topMatchup}</span></span>` : ""}</a></li>`).join("");
     return `<section class="panel pt-day"><h2>${esc(dayFmt.format(new Date(`${date}T12:00:00Z`)))}<small>${p.games(games.length)}</small></h2><ul>${rows}</ul></section>`;
-  }).join("");
+  };
+  const all = [...days];
+  const first = all.slice(0, DAYS).map((d) => card(d, true)).join("");
+  const rest = all.slice(DAYS).map((d) => card(d, false)).join("");
   return render(request, {
     path: "/games/primetime", prefs, title: p.title,
-    content: `<h1>${p.title}</h1><p class="sub">${p.sub(TIMEZONES[tz])}</p>${cards ? `<div class="pt-days">${cards}</div>` : `<p class="empty">${p.empty}</p>`}<p class="pt-more"><a class="btn" href="/games/primetime${all ? "" : "?all=1"}">${all ? p.showNext : p.showAll}</a></p>`,
+    content: `<h1>${p.title}</h1><p class="sub">${p.sub(TIMEZONES[tz])}</p>${first ? `<div class="pt-days">${first}</div>` : `<p class="empty">${p.empty}</p>`}${rest ? `<details class="pt-more"><summary class="btn">${p.showAll}</summary><div class="pt-days">${rest}</div></details>` : ""}`,
   });
 };

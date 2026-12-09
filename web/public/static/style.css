@@ -416,3 +416,6 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 .pt-tag { font-size: .72rem; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--accent); color: var(--accent); white-space: nowrap; }
 .pt-res { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 44px; text-align: right; }
 .pt-more { text-align: center; margin: 16px 0; }
+.pt-more > summary { display: inline-block; cursor: pointer; list-style: none; }
+.pt-more > summary::-webkit-details-marker { display: none; }
+.pt-more[open] > summary { margin-bottom: 12px; }
