@@ -6,6 +6,7 @@ import { addDays, helsinkiToday } from "./_shared/dates.ts";
 import { englishDigest } from "./_shared/digest.ts";
 import { loadGames } from "./_shared/front.ts";
 import { nightCard, winner } from "./_shared/frontStats.ts";
+import { milestones } from "./_shared/milestones.ts";
 import { nationalityFlag } from "./_shared/gamePage.ts";
 import { dicts } from "./_shared/i18n.ts";
 import { escapeHtml as esc, render } from "./_shared/layout.ts";
@@ -36,7 +37,14 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const scorers = data.flatMap((d) => countryPlayers(d, country).skaters).filter((p) => p.points > 0)
       .map((p) => ({ lastName: p.name.slice(p.name.lastIndexOf(" ") + 1), goals: p.goals, assists: p.assists }));
     const digest = scorers.length ? (prefs.lang === "fi" ? buildDigest : englishDigest)([], scorers, []) : "";
-    news = (digest ? `<p class="country-digest">${digest}</p>` : "") + countrySection(data, t, country, w.night, 99);
+    const nights = data.flatMap((d) => {
+      const pl = countryPlayers(d, country), id = d.game.game_id;
+      return [...pl.skaters.map((p) => ({ id: p.player_id, name: p.name, game: id, goalie: false, goals: p.goals, assists: p.assists, win: false })),
+        ...pl.goalies.map((p) => ({ id: p.player_id, name: p.name, game: id, goalie: true, goals: 0, assists: 0, win: p.decision === "W" }))];
+    });
+    const miles = nights.length ? await milestones(nights, prefs.lang) : [];
+    const list = miles.length ? `<ul class="country-miles">${miles.map((m) => `<li>${m}</li>`).join("")}</ul>` : "";
+    news = (digest ? `<div class="country-digest"><p>${digest}</p>${list}</div>` : "") + countrySection(data, t, country, w.night, 99);
     const card = await weekCard(env, t, prefs.lang, country);
     if (card) news += `<section class="country-week">${card}</section>`;
     if (!round.length) news = `<p class="empty-note">${w.none}</p>`;
