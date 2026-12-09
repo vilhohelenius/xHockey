@@ -261,3 +261,6 @@ table.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
 @media (max-width: 600px) {
   #country { padding-left: 0; padding-right: 0; }
 }
+
+/* Game page: use a tablet's width instead of the 480px phone column */
+@media (min-width: 600px) { .mh#game { max-width: 920px; } }

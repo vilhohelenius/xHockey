@@ -80,7 +80,7 @@ const en = {
   noGames: "No games on this day.",
   timezone: "Time zone",
   zoneGroups: ["Europe", "USA"],
-  primetime: { title: "Prime time", sub: (tz: string) => `Games starting 18:00–00:30 in ${tz} time.`, topMatchup: "Top matchup", showAll: "Show all (rest of the season)", empty: "No prime time games.", games: (n: number) => `${n} ${n === 1 ? "game" : "games"}`, rank: (n: number, div: string) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]} ${div}`, pts: (n: number) => `${n} pts` },
+  primetime: { title: "Prime time", sub: (tz: string) => `Games starting 14:00–00:30 in ${tz} time.`, topMatchup: "Top matchup", showAll: "Show all (rest of the season)", empty: "No prime time games.", games: (n: number) => `${n} ${n === 1 ? "game" : "games"}`, rank: (n: number, div: string) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]} ${div}`, pts: (n: number) => `${n} pts` },
   favorites: {
     title: "Favorites", place: (division: string, rank: number) => `${division}: #${rank}`, signIn: "Sign in to follow your teams and players.", manage: "Edit favorites",
     teams: "Teams", players: "Players", goalies: "Goalies", search: "Player name", find: "Search", add: "Add", remove: "Remove",
@@ -185,7 +185,7 @@ const fi: Dict = {
   noGames: "Ei otteluita tänä päivänä.",
   timezone: "Aikavyöhyke",
   zoneGroups: ["Eurooppa", "USA"],
-  primetime: { title: "Prime time", sub: (tz: string) => `Ottelut, jotka alkavat klo 18–00.30 (${tz}).`, topMatchup: "Päivän huippuottelu", showAll: "Näytä kaikki (loppukausi)", empty: "Ei prime time -otteluita.", games: (n: number) => `${n} ${n === 1 ? "ottelu" : "ottelua"}`, rank: (n: number, div: string) => `${n}. ${div}`, pts: (n: number) => `${n} p` },
+  primetime: { title: "Prime time", sub: (tz: string) => `Ottelut, jotka alkavat klo 14–00.30 (${tz}).`, topMatchup: "Päivän huippuottelu", showAll: "Näytä kaikki (loppukausi)", empty: "Ei prime time -otteluita.", games: (n: number) => `${n} ${n === 1 ? "ottelu" : "ottelua"}`, rank: (n: number, div: string) => `${n}. ${div}`, pts: (n: number) => `${n} p` },
   favorites: {
     title: "Suosikit", place: (division: string, rank: number) => `${division}: ${rank}. sija`, signIn: "Kirjaudu sisään seurataksesi joukkueita ja pelaajia.", manage: "Muokkaa suosikkeja",
     teams: "Joukkueet", players: "Pelaajat", goalies: "Maalivahdit", search: "Pelaajan nimi", find: "Hae", add: "Lisää", remove: "Poista",
