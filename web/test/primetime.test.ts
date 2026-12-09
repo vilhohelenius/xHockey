@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inPrimeTime, localParts, topMatchup } from "../functions/games/primetime.ts";
 
-test("prime time window is 18:00–00:30 local", () => {
-  assert.equal(inPrimeTime(17 * 60 + 59), false);
-  assert.equal(inPrimeTime(18 * 60), true);
+test("prime time window is 14:00–00:30 local", () => {
+  assert.equal(inPrimeTime(13 * 60 + 59), false);
+  assert.equal(inPrimeTime(14 * 60), true);
   assert.equal(inPrimeTime(30), true);
   assert.equal(inPrimeTime(31), false);
 });

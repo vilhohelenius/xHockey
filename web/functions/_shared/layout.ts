@@ -74,6 +74,7 @@ export function render(request: Request, page: Page): Response {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(page.title)} · xHockey</title>
+<style>html{background:#F2F2F4}@media(prefers-color-scheme:dark){html:not([data-theme="light"]){background:#0D0D0F}}html[data-theme="dark"]{background:#0D0D0F}</style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&display=swap">
 <link rel="preload" as="image" href="https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg"><link rel="preload" as="image" href="https://assets.nhle.com/logos/nhl/svg/TOR_dark.svg"><link rel="preload" as="image" href="https://assets.nhle.com/logos/nhl/svg/NSH_dark.svg">

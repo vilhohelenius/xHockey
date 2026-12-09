@@ -1,4 +1,4 @@
-// Prime time: games starting 18:00–00:30 in the chosen time zone, grouped by local day.
+// Prime time: games starting 14:00–00:30 in the chosen time zone, grouped by local day.
 // The next 5 days that have such games (with a "top matchup" tag per day) are open; the rest of the season expands below.
 import { getSession, type Env } from "../_shared/auth.ts";
 import { dicts } from "../_shared/i18n.ts";
@@ -13,7 +13,7 @@ export function localParts(iso: string, tz: string): { date: string; minutes: nu
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: tz, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
   return { date: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour) * 60 + Number(p.minute) };
 }
-export const inPrimeTime = (minutes: number) => minutes >= 18 * 60 || minutes <= 30;
+export const inPrimeTime = (minutes: number) => minutes >= 14 * 60 || minutes <= 30;
 
 /** Index of the day's best game: highest combined points percentage; -1 without standings for both teams. */
 export function topMatchup(games: GameRow[], standings: Map<string, StandingsRow>): number {
