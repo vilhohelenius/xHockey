@@ -34,7 +34,7 @@ export const playerHref = (id: number): string => `/player/${id}`;
 
 const FLAGS: Record<string, string> = {
   FIN: "fi", SWE: "se", CAN: "ca", USA: "us", CZE: "cz", SVK: "sk", SUI: "ch", GER: "de", AUT: "at", DEN: "dk", NOR: "no", LAT: "lv", LVA: "lv", RUS: "ru", SLO: "si", FRA: "fr",
-  GBR: "gb", AUS: "au", BLR: "by", UKR: "ua", POL: "pl", ITA: "it", JPN: "jp", KAZ: "kz", HUN: "hu", KOR: "kr", NLD: "nl", BEL: "be", ESP: "es", IRL: "ie", NZL: "nz",
+  GBR: "gb", DNK: "dk", CHE: "ch", DEU: "de", SVN: "si", LTU: "lt", EST: "ee", ROU: "ro", SRB: "rs", HRV: "hr", ISR: "il", CHN: "cn", BRA: "br", BHS: "bs", JAM: "jm", NGA: "ng", ARG: "ar", AUS: "au", BLR: "by", UKR: "ua", POL: "pl", ITA: "it", JPN: "jp", KAZ: "kz", HUN: "hu", KOR: "kr", NLD: "nl", BEL: "be", ESP: "es", IRL: "ie", NZL: "nz",
 };
 const flagImg = (iso: string) => `<img src="/static/flags/${iso}.svg" alt="" class="flag-img" loading="lazy">`;
 export const nationalityFlag = (code: string): string => (FLAGS[code] ? flagImg(FLAGS[code]) : "");

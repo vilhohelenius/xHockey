@@ -15,6 +15,7 @@ export interface TablePage extends Spec {
   teamGames?: boolean; // default minimum GP follows the teams' games
   team: (row: Row) => string;
   nameCell: (row: Row) => string;
+  enrich?: (env: Env, rows: Row[]) => Promise<void>; // adds what the name cell shows (nationality)
 }
 
 export const logo = (abbrev: string, size: number) =>
@@ -132,6 +133,7 @@ export const tablePage = (config: TablePage): PagesFunction<Env> => async ({ req
   const stored = (await env.XH.prepare(`SELECT *${points}, json_extract(data, '$."' || ?3 || '"') AS stats FROM ${config.table} WHERE season = ?1 AND "window" = ?2`)
     .bind(state.season, state.window, state.strength).all<Row>()).results;
   const all: Row[] = stored.map(({ data, stats, ...row }) => ({ ...row, ...JSON.parse(String(stats ?? "{}")), strength: state.strength }));
+  await config.enrich?.(env, all);
   // WAR: team values are already in team_rows; players and goalies get theirs from war_rows.
   const { extra, note } = tabs[state.tab] as Tab;
   if (state.tab === "war" && state.window === "season" && state.strength === "all") {

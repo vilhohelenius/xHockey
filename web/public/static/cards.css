@@ -143,8 +143,6 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
 .hero-back > .sc { flex: 0 0 100%; }
 .hero-back .sc-actions { flex: 1; text-align: left; justify-content: flex-start; margin: 8px 0 0; }
 .hero-back .hero-btn { margin: 8px 0 0 auto; }
-.who { display: inline-flex; align-items: center; gap: 8px; }
-.who-img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--bg); flex: none; }
 .cx .flag-img { width: 18px; height: 12px; border-radius: 2px; vertical-align: -1px; }
 .hero-meta .flag-img { width: 20px; height: 14px; border-radius: 2px; vertical-align: -2px; }
 .hero-back .sc { color: var(--text); }
@@ -224,9 +222,7 @@ table.cx-roster th:first-child { text-align: left; position: sticky; left: 0; z-
 table.cx-roster tbody th { font-weight: 500; }
 table.cx-roster th[aria-sort] button::after { content: " ▾"; font-size: 0.7em; }
 table.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
-.cx-roster .who { display: inline-flex; align-items: center; gap: 6px; }
 .cx-roster a, .mh .cx-roster a { text-decoration: none; color: inherit; }
-.cx-roster .jersey { color: var(--muted); font-size: 0.72rem; }
 .cx-roster-box .section-title { display: flex; align-items: center; gap: 8px; }
 
 /* Country page */
@@ -251,10 +247,7 @@ table.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
 .hero-star button[aria-pressed="true"] { color: #ffd43b; }
 @media (max-width: 600px) {
   table.cx-roster th, table.cx-roster td { padding: 6px 4px; font-size: .85rem; }
-  table.cx-roster th:first-child { max-width: 150px; white-space: normal; padding-right: 10px; }
-  .cx-roster .who { gap: 6px; }
-  .cx-roster .who-img { width: 24px; height: 24px; }
-  .cx-roster .tl { width: 20px; height: 20px; }
+  table.cx-roster th:first-child { padding-right: 10px; }
 }
 .country-digest p { margin: 0; }
 .country-miles { margin: 10px 0 0; padding-left: 1.2em; font-size: .95rem; }
@@ -269,4 +262,5 @@ table.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
   #country .yf th, #country .yf td { padding-left: 3px; padding-right: 3px; }
   #country .yf th:first-child, #country .yf td:first-child { padding-left: 6px; }
   #country .yf .player img:first-child { width: 32px; height: 32px; }
+  #country { padding-left: 0; padding-right: 0; }
 }
