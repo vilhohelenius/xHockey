@@ -9,6 +9,7 @@ import { clusters, isGameLive, latestRound, loadRoundCandidates, MAX_DAY_OFFSET,
 import type { GameRow } from "./mh/types.ts";
 import { dayOffset } from "./dayOffset.ts";
 import { readCookie, readPrefs, readTz, spoilerOn } from "./prefs.ts";
+import { detailBody, xgOf } from "./gameBody.ts";
 import { favoriteCards } from "./favoriteCards.ts";
 import { playerOfTheDay, seasonStats } from "./frontStats.ts";
 import { countryBox, countryPlayers, countrySection, gameCard, nextRoundSection, scoreStrips, type GameData } from "./scores.ts";
@@ -60,7 +61,7 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const country = readCountry(request);
   const title = countryTitle(country, prefs.lang);
   const word = `<h1 class="word" aria-label="xHockey"><span><b>x</b>HOCKEY</span></h1>`;
-  const script = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261209"><script src="/static/front.js" defer></script><script src="/static/card.js" defer></script>`;
+  const script = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261209"><script src="/static/front.js?v=20261209e" defer></script><script src="/static/card.js" defer></script>`;
   const page = (content: string, top: { before: string; mini: string }) => render(request, { path: "/", title: t.nav.scores, content: word + content + script, ...top, prefs });
 
   const tz = readTz(request);
@@ -113,14 +114,21 @@ ${missingMarker(missing)}</div>${missingBoxRetryScript(missing)}`, strip(true));
   }
 
   const offset = dayOffset(url.searchParams.get("day"), readCookie(request, "xh_day"), today);
-  const date = addDays(today, offset);
-  // Today also carries over games still running from yesterday.
-  const [from, to] = dayBounds(date, tz);
+  // As in Morning Hockey: every day of the window is in the page, so the arrows need no fetch.
+  const offsets = Array.from({ length: MAX_DAY_OFFSET - MIN_DAY_OFFSET + 1 }, (_, i) => MIN_DAY_OFFSET + i);
   const { results } = await db
-    .prepare("SELECT * FROM games WHERE date >= ? AND date <= ? AND ((start_time_utc >= ? AND start_time_utc < ?) OR (start_time_utc >= ? AND start_time_utc < ? AND is_finished = 0)) ORDER BY start_time_utc")
-    .bind(...near(date), from, to, dayBounds(addDays(date, -1), tz)[0], from)
+    .prepare("SELECT * FROM games WHERE date >= ? AND date <= ? AND start_time_utc >= ? AND start_time_utc < ? ORDER BY start_time_utc")
+    .bind(addDays(today, MIN_DAY_OFFSET - 2), addDays(today, MAX_DAY_OFFSET + 2), dayBounds(addDays(today, MIN_DAY_OFFSET), tz)[0], dayBounds(addDays(today, MAX_DAY_OFFSET), tz)[1])
     .all<GameRow>();
-  const day = await loadGames(db, selectDayGames(results, date, offset === 0, Date.now(), tz), budget);
+  const days: { o: number; date: string; data: GameData[] }[] = [];
+  let dayMissing = 0;
+  for (const o of offsets) {
+    const date = addDays(today, o);
+    const loaded = await loadGames(db, selectDayGames(results, date, o === 0, Date.now(), tz), budget);
+    dayMissing += loaded.missing;
+    days.push({ o, date, data: loaded.data });
+  }
+  const dayData = days.flatMap((d) => d.data);
 
   // After the day's games, so freshly fetched box scores are already cached.
   const round = await loadGames(db, current, budget);
@@ -130,13 +138,37 @@ ${missingMarker(missing)}</div>${missingBoxRetryScript(missing)}`, strip(true));
   const user = (await getSession(request, env))?.username;
   const favorites = user ? await favoriteCards(db, user, prefs.lang, t, tz) : "";
 
-  const live = day.data.filter((d) => offset === 0 && !d.game.is_finished && isGameLive(d.game));
-  const rest = day.data.filter((d) => !live.includes(d));
   const list = (games: GameData[]) => (games.length ? `<div class="game-list">${games.map((d) => gameCard(d, prefs.lang, t, country, false, false, tz)).join("")}</div>` : "");
-  const arrow = (to: number, label: string, sign: string) =>
-    to < MIN_DAY_OFFSET || to > MAX_DAY_OFFSET ? `<span class="arrow" aria-hidden="true">${sign}</span>` : `<a class="arrow" href="/?day=${to}${url.searchParams.get("spoiler") === "off" ? "&spoiler=off" : ""}" aria-label="${label}">${sign}</a>`;
-  const heading = offset === 0 ? s.today : offset === 1 ? s.tomorrow : offset === -1 ? s.yesterday : dayLabel(date, prefs.lang);
-  const sub = Math.abs(offset) <= 1 ? `${dayLabel(date, prefs.lang)} · ${s.games(day.data.length)}` : s.games(day.data.length);
+  const keep = url.searchParams.get("spoiler") === "off" ? "&spoiler=off" : "";
+  const arrow = (step: number) => `<a class="arrow" href="/?day=${offset + step}${keep}" data-step="${step}" aria-label="${step < 0 ? s.prevDay : s.nextDay}"${offset + step < MIN_DAY_OFFSET || offset + step > MAX_DAY_OFFSET ? ' aria-disabled="true"' : ""}>${step < 0 ? "‹" : "›"}</a>`;
+  const titleOf = (o: number, date: string) => (o === 0 ? s.today : o === 1 ? s.tomorrow : o === -1 ? s.yesterday : dayLabel(date, prefs.lang));
+  const subOf = (o: number, date: string, n: number) => (Math.abs(o) <= 1 ? `${dayLabel(date, prefs.lang)} · ${s.games(n)}` : s.games(n));
+  const panels = days.map(({ o, date, data }) => {
+    const live = data.filter((d) => o === 0 && !d.game.is_finished && isGameLive(d.game));
+    const rest = data.filter((d) => !live.includes(d));
+    return `<div class="day-panel" data-offset="${o}" data-date="${date}" data-title="${escapeHtml(titleOf(o, date))}" data-sub="${escapeHtml(subOf(o, date, data.length))}"${o === offset ? "" : " hidden"}>
+${data.length ? "" : `<p class="empty">${s.none}</p>`}
+${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list(rest)}
+</div>`;
+  }).join("");
+  const shown = days.find((d) => d.o === offset)!;
+
+  // Every played or running game's panel numbers ride along (inert <template>s), so a tap opens at once.
+  const played = dayData.filter((d) => d.box);
+  const xgRows: { game_id: number; team_id: number; xgf: number }[] = [];
+  for (let i = 0; i < played.length; i += 40) {
+    const ids = played.slice(i, i + 40).map((d) => d.game.game_id);
+    try {
+      xgRows.push(...(await db.prepare(`SELECT game_id, team_id, xgf FROM team_game_xg WHERE game_id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all<{ game_id: number; team_id: number; xgf: number }>()).results);
+    } catch (error) {
+      console.error("Team xG lookup failed:", error);
+    }
+  }
+  const links = await highlightLinks(db, played.filter((d) => d.game.is_finished).map((d) => d.game));
+  const details = played.map((d) => {
+    const video = d.game.is_finished && links.get(d.game.game_id);
+    return `<template id="d-${d.game.game_id}">${detailBody(d.game, d.box!, xgOf(d.game, xgRows.filter((r) => r.game_id === d.game.game_id)).row, prefs.lang, t, country)}${video ? `<a class="game-card-youtube" href="${escapeHtml(video)}" target="_blank" rel="noopener">▶ ${t.game.highlights}</a>` : ""}</template>`;
+  }).join("");
 
   // The spoiler shield's "show normal page" keeps scores here too.
   // Player of the Day changes when a night is over; until then (and until its numbers sync) the previous one stays.
@@ -149,13 +181,12 @@ ${missingMarker(missing)}</div>${missingBoxRetryScript(missing)}`, strip(true));
   };
   const [potd, stats, best] = await Promise.all([night(), seasonStats(env.XH, db, t), bestOfPeriods(env.XH, db, t, prefs.lang)]);
   // static/front.js refreshes while something is live, and from the next puck drop on.
-  const anyLive = [...day.data, ...round.data].some((d) => !d.game.is_finished && isGameLive(d.game));
-  const nextStart = [...day.data.map((d) => d.game), ...after].filter((g) => !g.is_finished && !isGameLive(g)).map((g) => g.start_time_utc).sort()[0] ?? "";
+  const anyLive = [...dayData, ...round.data].some((d) => !d.game.is_finished && isGameLive(d.game));
+  const nextStart = [...dayData.map((d) => d.game), ...after].filter((g) => !g.is_finished && !isGameLive(g)).map((g) => g.start_time_utc).sort()[0] ?? "";
 
-  return page(`<div data-swap><div class="day-nav">${arrow(offset - 1, s.prevDay, "‹")}<h2>${escapeHtml(heading)}<small>${escapeHtml(sub)}</small></h2>${arrow(offset + 1, s.nextDay, "›")}${refresh}</div>
-<div id="day" data-day="${offset ? date : ""}" ${panelLabels} data-live="${anyLive ? 1 : 0}" data-next="${nextStart}">
-${day.data.length ? "" : `<p class="empty">${s.none}</p>`}
-${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list(rest)}
+  return page(`<div data-swap><div class="day-nav">${arrow(-1)}<h2>${escapeHtml(titleOf(offset, shown.date))}<small>${escapeHtml(subOf(offset, shown.date, shown.data.length))}</small></h2>${arrow(1)}${refresh}</div>
+<div id="day" data-day="${offset ? shown.date : ""}" data-base="${offset}" ${panelLabels} data-live="${anyLive ? 1 : 0}" data-next="${nextStart}">
+${panels}${details}
 </div></div>
 <div class="below" data-swap>
 <div class="left">${nobodyYet && running.length ? countryBox(title, `<p class="empty">${s.countryPlaying} ${escapeHtml(running.flatMap((d) => [...(d.box?.awaySkaters ?? []), ...(d.box?.homeSkaters ?? [])]).filter((p) => p.nationality === country).map((p) => p.name).join(", ") || "–")}</p>`) : countrySection(round.data, t, country, title)}${potd}</div>
@@ -163,5 +194,5 @@ ${favorites}
 ${stats}
 ${best}
 ${nextRoundSection(nextGames, s.nextRound, prefs.lang, false, tz)}
-${missingMarker(day.missing + round.missing)}</div>${missingBoxRetryScript(day.missing + round.missing)}`, strip(false));
+${missingMarker(dayMissing + round.missing)}</div>${missingBoxRetryScript(dayMissing + round.missing)}`, strip(false));
 };

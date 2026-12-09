@@ -3,6 +3,7 @@
 import type { Env } from "../_shared/auth.ts";
 import { readCountry } from "../_shared/country.ts";
 import { dayLabel, localDate, timeLabel } from "../_shared/dates.ts";
+import { detailBody, xgOf } from "../_shared/gameBody.ts";
 import { gameScoreTable, onIceTable, shotMap, xgFlow, xgShare, type OnIce, type Shot } from "../_shared/gameCharts.ts";
 import { img, playerTables, statBars, statHeader, timeline } from "../_shared/gamePage.ts";
 import { dicts } from "../_shared/i18n.ts";
@@ -65,12 +66,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
       rows<{ data: string }>(db, "SELECT data FROM game_shot_maps WHERE game_id = ?", id),
       rows<{ data: string }>(db, "SELECT data FROM game_score_stats WHERE game_id = ?", id),
     ]);
-    const awayXg = teamXg.find((r) => r.team_id === TEAM_IDS[game.away_abbrev])?.xgf;
-    const homeXg = teamXg.find((r) => r.team_id === TEAM_IDS[game.home_abbrev])?.xgf;
-    const totals: [number, number] | null = awayXg === undefined || homeXg === undefined || awayXg + homeXg <= 0 ? null : [awayXg, homeXg];
-    const xgRow: TeamStatRow[] = totals
-      ? [{ label: "xG", away_value: totals[0].toFixed(2), home_value: totals[1].toFixed(2), away_pct: (100 * totals[0]) / (totals[0] + totals[1]), home_pct: (100 * totals[1]) / (totals[0] + totals[1]) }]
-      : [];
+    const { totals, row: xgRow } = xgOf(game, teamXg);
     const map = (list: Row[]) => new Map(list.map((r) => [r.player_id, r.v]));
     const shots: Shot[] = shotRows[0] ? JSON.parse(shotRows[0].data) : [];
     const counts: Record<string, GameScoreCounts> | null = scoreRows[0] ? JSON.parse(scoreRows[0].data) : null;
@@ -78,9 +74,6 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
     const sideOf = (s: "away" | "home", color: string) => ({ abbrev: game[`${s}_abbrev`], color, logo: game[`${s}_logo`], skaters: box[`${s}Skaters`] });
     const away = sideOf("away", ca), home = sideOf("home", ch);
     const homeId = TEAM_IDS[game.home_abbrev];
-
-    let events = timeline(buildTimeline(box.goals, box.penalties, game.away_abbrev, box.shootout, box.goalieChanges), game.away_abbrev, prefs.lang, t, PENALTY_REASONS_FI);
-    if (country !== "FIN") events = events.replaceAll('<img src="/static/flags/fi.svg" alt="" class="flag-img" loading="lazy">', "");
 
     // "Both" merges the two rosters into one table, with the team logo beside each name.
     type Team = "away" | "home" | "both";
@@ -100,10 +93,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
 <h3 class="section-title">${s === "both" ? `${img(game.away_logo, "nav-icon")}${esc(game.away_abbrev)} – ${esc(game.home_abbrev)}${img(game.home_logo, "nav-icon")}` : `${img(game[`${s}_logo`], "nav-icon")}${esc(game[`${s}_name`])}`}</h3>
 ${views.map((v, i) => `<div class="player-view-section${i ? " is-hidden" : ""}" data-pview="${v.key}">${v.html(s)}</div>`).join("")}</section></div>`).join("");
 
-    body = `<section class="team-detail game-report"><div class="team-detail-body">
-<div class="tp-section"><p class="tp-section-title">${t.game.timeline}</p>${events}</div>
-<div class="tp-section"><p class="tp-section-title">${t.game.teamStats}</p>${statHeader(game.away_abbrev, game.home_abbrev)}${statBars([...box.teamStats, ...xgRow], prefs.lang, game.away_abbrev, game.home_abbrev)}</div>
-</div></section>
+    body = `<section class="team-detail game-report">${detailBody(game, box, xgRow, prefs.lang, t, country)}</section>
 ${shots.length ? `<div class="game-duo">${shotMap(shots, homeId, away, home, t)}${xgFlow(shots, homeId, away, home, totals, box.goals, t)}</div>` : ""}
 <h2 class="section-title">${t.game.players}</h2>
 ${teamPicker(game, t.game.both)}${picker}${players}
