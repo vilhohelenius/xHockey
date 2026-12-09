@@ -5,12 +5,12 @@
   var state = { kind: "skaters", pos: "", team: "", gp: 1 };
   function view(name) {
     root.querySelectorAll("[data-view-pane]").forEach(function (p) { p.hidden = p.dataset.viewPane !== name; });
-    root.querySelectorAll("#country-views button").forEach(function (b) { b.classList.toggle("active", b.dataset.view === name); });
+    root.querySelectorAll("#country-views button").forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.view === name); });
     try { history.replaceState(null, "", name === "table" ? "#table" : location.pathname + location.search); } catch (e) {}
   }
   function apply() {
     root.querySelectorAll("#country-tables .cx-roster-wrap").forEach(function (w) { w.hidden = w.dataset.kind !== state.kind; });
-    root.querySelectorAll(".pills[data-for]").forEach(function (p) { p.hidden = state.kind !== "skaters"; });
+    root.querySelectorAll(".seg[data-for]").forEach(function (p) { p.hidden = state.kind !== "skaters"; });
     root.querySelectorAll("#country-tables tbody tr").forEach(function (r) {
       var pos = r.dataset.pos, ok = (!state.pos || (state.pos === "D" ? pos === "D" : pos !== "D" && pos !== "G")) &&
         (!state.team || r.dataset.team === state.team) && Number(r.dataset.gp) >= state.gp;
@@ -24,7 +24,7 @@
     else if (b.dataset.kind) { state.kind = b.dataset.kind; set(b); apply(); }
     else if (b.dataset.pos !== undefined) { state.pos = b.dataset.pos; set(b); apply(); }
   });
-  function set(b) { b.parentNode.querySelectorAll("button").forEach(function (o) { o.classList.toggle("active", o === b); }); }
+  function set(b) { b.parentNode.querySelectorAll("button").forEach(function (o) { o.setAttribute("aria-pressed", o === b); }); }
   root.addEventListener("change", function (e) {
     if (e.target.id === "cf-team") state.team = e.target.value;
     if (e.target.id === "cf-gp") state.gp = Number(e.target.value);

@@ -139,3 +139,16 @@ document.addEventListener("submit", async (e) => {
     button.textContent = add ? "★" : "☆";
     button.setAttribute("aria-pressed", String(add));
 });
+
+// Help popovers open next to their ⓘ button, kept inside the viewport.
+document.addEventListener("toggle", function (e) {
+  var pop = e.target;
+  if (!pop.classList || !pop.classList.contains("help-pop") || e.newState !== "open") return;
+  var btn = document.querySelector('[popovertarget="' + pop.id + '"]');
+  if (!btn) return;
+  var r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, m = 8;
+  var left = Math.min(Math.max(m, r.left + r.width / 2 - w / 2), innerWidth - w - m);
+  var top = r.bottom + 4;
+  if (top + h > innerHeight - m) top = Math.max(m, r.top - h - 4);
+  pop.style.cssText += ";margin:0;inset:auto;left:" + left + "px;top:" + top + "px";
+}, true);
