@@ -141,11 +141,12 @@ export async function playerOfTheDay(xh: D1Database, mh: D1Database, games: Game
 }
 
 /** The archive: the saved card; a night from before saving began is computed with today's season numbers. */
-export async function archiveCard(xh: D1Database, mh: D1Database, night: { date: string; saved?: string; load: () => Promise<GameData[]> }, t: Dict, lang: Lang): Promise<string> {
+export async function archiveCard(xh: D1Database, mh: D1Database, night: { date: string; saved?: string; load: () => Promise<GameData[]> }, t: Dict, lang: Lang, only?: (nationality: string) => boolean): Promise<string> {
   try {
-    const won: Winner | null = night.saved ? JSON.parse(night.saved) : await winner(xh, mh, await night.load(), t);
+    // Saved cards are the whole league's winner; a country has to be computed.
+    const won: Winner | null = night.saved && !only ? JSON.parse(night.saved) : await winner(xh, mh, await night.load(), t, only);
     if (!won) return "";
-    const note = night.saved ? "" : `<small class="potd-now">${t.front.potdNow}</small>`;
+    const note = night.saved && !only ? "" : `<small class="potd-now">${t.front.potdNow}</small>`;
     return nightCard(won, night.date, t, lang, `<a class="potd-all" href="/games/${Number(won.game)}?show=1">${t.front.potdGame}</a>${note}`);
   } catch (error) {
     console.error("Player of the Day card failed:", error);
