@@ -7,7 +7,7 @@ import { gameScore, type GameScoreCounts } from "./mh/gameScore.ts";
 import type { StandingsRow } from "./mh/types.ts";
 import type { GameData } from "./scores.ts";
 import { PACE } from "./xh/stats.ts";
-import { compactCard, goalieCard, role, skaterCard, type Row } from "./xh/skaterCard.ts";
+import { compactCard, goalieCard, percentileText, role, skaterCard, type Row } from "./xh/skaterCard.ts";
 import { TEAM_COLORS, TEAM_NAMES } from "./xh/teamColors.ts";
 
 const MH = "https://morning-hockey.pages.dev";
@@ -30,7 +30,7 @@ export function candidates(games: GameData[], counts: Map<number, Record<string,
       const c = counts.get(game.game_id)?.[p.player_id];
       if (!c) return [];
       const score = gameScore(c).total;
-      return [{ ...who(p), score, tiles: [[f.gameScore, score.toFixed(2)], ["G", String(p.goals)], ["A", String(p.assists)], ["PTS", String(p.points)], ["TOI", p.toi]] as [string, string][] }];
+      return [{ ...who(p), score, tiles: [[f.gameScore, score.toFixed(2)], ["G+A", `${p.goals}+${p.assists}`], ["+/-", signed(p.plus_minus)], [p.position === "D" ? "BLK" : f.shots, String(p.position === "D" ? p.blocked_shots : p.shots)], ["TOI", p.toi]] as [string, string][] }];
     });
     const goalies = side(box.awayGoalies, box.homeGoalies).filter((p) => p.shots_against > 0).map((p) => {
       const score = 0.1 * p.saves - 0.75 * (p.shots_against - p.saves);
@@ -47,7 +47,7 @@ async function gameCounts(mh: D1Database, ids: number[]): Promise<Map<number, Re
   return new Map(results.map((r) => [r.game_id, JSON.parse(r.data) as Record<string, GameScoreCounts>]));
 }
 
-// v 2: skater tiles are GS, G, A, PTS, TOI and `line` is the season line. Older snapshots have neither.
+// v 3: skater tiles are GS, G+A, +/-, SOG (BLK for D), TOI and the season line has WAR percentile. v 2: GS, G, A, PTS, TOI; older snapshots have neither.
 interface Winner { game: number; tiles: [string, string][]; rows: Row[]; v?: number; line?: string[][] }
 
 const rate = (value: number) => value.toFixed(3).replace(/^0/, "");
@@ -60,15 +60,14 @@ async function seasonLine(xh: D1Database, row: Row, t: Dict): Promise<string[][]
       WHERE season = ? AND "window" = 'season' AND id = ?`).bind(row.season, row.id).first<{ a: string | null; f: string | null }>();
   const all = found?.a ? (JSON.parse(found.a) as Record<string, number>) : {};
   const five = found?.f ? (JSON.parse(found.f) as Record<string, number>) : {};
-  const war = all.box_war === undefined ? "–" : all.box_war.toFixed(2);
   const gp = Number(row.gp ?? 0);
   if (goalie) {
     const gsax = all.xga === undefined ? "–" : signed(all.xga - (all.gsax_goals ?? 0), 1);
-    return [[f.savePct, all.sog ? rate(1 - (all.goals ?? 0) / all.sog) : "–"], ["Box WAR", war], ["GSAx", gsax], [f.games, String(gp)]];
+    return [[f.savePct, all.sog ? rate(1 - (all.goals ?? 0) / all.sog) : "–"], ["WAR %", percentileText(row, "war")], ["GSAx", gsax], [f.games, String(gp)]];
   }
   const points = (all.goals ?? 0) + (all.a1 ?? 0) + (all.a2 ?? 0);
   const on = (five.on_xg_for ?? 0) + (five.on_xg_against ?? 0);
-  return [["PTS", String(points)], ["Box WAR", war], ["xGF% 5v5", on ? `${((100 * five.on_xg_for) / on).toFixed(1)}%` : "–"], [f.pointsPer84, gp ? String(Math.round((PACE * points) / gp)) : "–"]];
+  return [["PTS", String(points)], ["WAR %", percentileText(row, "war")], ["xGF% 5v5", on ? `${((100 * five.on_xg_for) / on).toFixed(1)}%` : "–"], [f.pointsPer84, gp ? String(Math.round((PACE * points) / gp)) : "–"]];
 }
 
 async function winner(xh: D1Database, mh: D1Database, games: GameData[], t: Dict): Promise<Winner | null> {
@@ -86,7 +85,7 @@ async function winner(xh: D1Database, mh: D1Database, games: GameData[], t: Dict
         ORDER BY w.season DESC`).bind(best.id).all<Row>();
     if (!stored.length) continue;
     const rows = stored.map(({ stats, ...row }) => ({ ...row, ...JSON.parse(String(stats)) }) as Row);
-    return { v: 2, game: best.game, tiles: best.tiles, rows: rows.slice(0, 1), line: await seasonLine(xh, rows[0], t).catch(() => []) };
+    return { v: 3, game: best.game, tiles: best.tiles, rows: rows.slice(0, 1), line: await seasonLine(xh, rows[0], t).catch(() => []) };
   }
   return null;
 }
@@ -95,7 +94,7 @@ function nightCard(won: Winner, date: string, t: Dict, lang: Lang, after: string
   // Tile labels are stored as shown when saved; relabel by position so the viewer's language applies.
   const { rows } = won;
   const f = t.front;
-  const labels = rows[0].position === "G" ? [f.gameScore, "SV%", "GSAx", f.saves, "TOI"] : won.v ? [f.gameScore, "G", "A", "PTS", "TOI"] : [f.gameScore, "G+A", "+/-", f.shots, "TOI"];
+  const labels = rows[0].position === "G" ? [f.gameScore, "SV%", "GSAx", f.saves, "TOI"] : won.v === 3 ? [f.gameScore, "G+A", "+/-", rows[0].position === "D" ? "BLK" : f.shots, "TOI"] : won.v ? [f.gameScore, "G", "A", "PTS", "TOI"] : [f.gameScore, "G+A", "+/-", f.shots, "TOI"];
   const night = `<h2>${f.potd} · ${esc(dayLabel(date, lang))}</h2><div class="sc-tiles sc-game" data-cols="5">${won.tiles
     .map(([, value], i) => `<div class="sc-tile${i ? "" : " sc-total"}"><span>${labels[i]}</span><b>${esc(value)}</b></div>`).join("")}</div><p class="sc-season">${f.potdSeason(`${String(rows[0].season).slice(0, 4)}-${String(rows[0].season).slice(6)}`)}</p>`;
   // Snapshots from before the trimmed card keep their full card.
