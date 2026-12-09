@@ -156,12 +156,12 @@ export async function archiveCard(xh: D1Database, mh: D1Database, night: { date:
 interface Highlight { link: string; title: string; team: string; name: string; value: string; detail: string; player: number; headshot: string }
 interface Leader { full: string; short: string; team: string; face?: string; href: string; value: string }
 
-const color = (team: string) => TEAM_COLORS[team] ?? "var(--accent)";
+export const color = (team: string) => TEAM_COLORS[team] ?? "var(--accent)";
 const logo = (team: string, size: number) => ["light", "dark"].map((theme) =>
   `<img class="sc-logo-${theme}" src="https://assets.nhle.com/logos/nhl/svg/${esc(team)}_${theme}.svg" alt="" width="${size}" height="${size}" loading="lazy">`).join("");
-const face = (src: string, team: string, size: number) =>
+export const face = (src: string, team: string, size: number) =>
   `<img class="face ov-face" style="--team:${color(team)}" src="${esc(src)}" alt="" width="${size}" height="${size}" loading="lazy">`;
-const short = (name: string) => name.replace(/^(\S)\S+ /, "$1. ");
+export const short = (name: string) => name.replace(/^(\S)\S+ /, "$1. ");
 const person = (id: number, name: string, team: string, headshot: string, value: string): Leader =>
   ({ full: name, short: short(name), team, face: headshot, href: `/player/${Number(id)}`, value });
 const club = (team: string, value: string): Leader =>
