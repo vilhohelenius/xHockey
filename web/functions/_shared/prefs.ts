@@ -35,10 +35,19 @@ export const safeNext = (value: string | null): string =>
 // Spoiler shield is a per-browser cookie, like in Morning Hockey (no schema change).
 export const spoilerOn = (request: Request): boolean => readCookie(request, "spoiler") === "on";
 
-// Time zone for Prime time (a per-browser cookie like the country). Other pages still show Finnish time.
-export const TIMEZONES = { "Europe/Helsinki": "Helsinki", "Europe/Berlin": "Central Europe", "Europe/London": "London", "America/New_York": "New York", "America/Los_Angeles": "Los Angeles" } as const;
-export type Timezone = keyof typeof TIMEZONES;
+// Time zone for the whole app. One zone per distinct clock in Europe and the USA (Dublin follows London, Berlin follows Paris...).
+export const EUROPE_ZONES = {
+  "Atlantic/Reykjavik": "Reykjavik", "Europe/Lisbon": "Lisbon", "Europe/London": "London / Dublin", "Europe/Paris": "Paris / Berlin / Rome",
+  "Europe/Helsinki": "Helsinki / Athens / Kyiv", "Europe/Istanbul": "Istanbul", "Europe/Moscow": "Moscow",
+} as const;
+export const US_ZONES = {
+  "America/New_York": "Eastern", "America/Chicago": "Central", "America/Denver": "Mountain", "America/Phoenix": "Arizona",
+  "America/Los_Angeles": "Pacific", "America/Anchorage": "Alaska", "Pacific/Honolulu": "Hawaii",
+} as const;
+export const TIMEZONES: Record<string, string> = { ...EUROPE_ZONES, ...US_ZONES };
+export const DEFAULT_TZ = "Europe/Helsinki";
+export type Timezone = string;
 export const readTz = (request: Request): Timezone => {
   const v = readCookie(request, "tz")?.replace("%2F", "/") ?? "";
-  return Object.hasOwn(TIMEZONES, v) ? (v as Timezone) : "Europe/Helsinki";
+  return Object.hasOwn(TIMEZONES, v) ? v : DEFAULT_TZ;
 };

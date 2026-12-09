@@ -2,13 +2,13 @@
 // With the spoiler shield on, only the latest round is shown, scores hidden until marked seen.
 import { getSession, type Env } from "./auth.ts";
 import { countryTitle, readCountry } from "./country.ts";
-import { addDays, dayLabel, helsinkiToday } from "./dates.ts";
+import { addDays, dayBounds, dayLabel, localDate, todayIn } from "./dates.ts";
 import { escapeHtml, render } from "./layout.ts";
 import { getBoxScore, loadBoxScoreRows, missingBoxRetryScript, missingMarker } from "./mh/boxScoreCache.ts";
 import { clusters, isGameLive, latestRound, loadRoundCandidates, MAX_DAY_OFFSET, MIN_DAY_OFFSET, roundDone, roundKey, selectDayGames } from "./mh/dayGames.ts";
 import type { GameRow } from "./mh/types.ts";
 import { dayOffset } from "./dayOffset.ts";
-import { readCookie, readPrefs, spoilerOn } from "./prefs.ts";
+import { readCookie, readPrefs, readTz, spoilerOn } from "./prefs.ts";
 import { favoriteCards } from "./favoriteCards.ts";
 import { playerOfTheDay, seasonStats } from "./frontStats.ts";
 import { countryBox, countryPlayers, countrySection, gameCard, nextRoundSection, scoreStrips, type GameData } from "./scores.ts";
@@ -60,7 +60,8 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const script = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261209"><script src="/static/front.js" defer></script><script src="/static/card.js" defer></script>`;
   const page = (content: string, top: { before: string; mini: string }) => render(request, { path: "/", title: t.nav.scores, content: word + content + script, ...top, prefs });
 
-  const today = helsinkiToday();
+  const tz = readTz(request);
+  const today = todayIn(tz);
   const budget = { left: 5 };
   // The top bar follows game rounds, not the viewed day or the calendar: the latest started round, then the next one.
   const candidates = await loadRoundCandidates(db);
@@ -73,10 +74,11 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const rounds = clusters([...current.slice(-1), ...after]);
   const tonight = current.length ? (rounds.shift() ?? []).slice(1) : [];
   const upcoming = rounds[0] ?? [];
-  const strip = (hidden: boolean) => scoreStrips([...current, ...tonight], upcoming, hidden, prefs.lang, t, country);
+  const strip = (hidden: boolean) => scoreStrips([...current, ...tonight], upcoming, hidden, prefs.lang, t, country, tz);
 
-  const next = await db.prepare("SELECT date FROM games WHERE is_finished = 0 AND date > ? ORDER BY date LIMIT 1").bind(today).first<{ date: string }>();
-  const nextGames = next ? (await db.prepare("SELECT * FROM games WHERE date = ? ORDER BY start_time_utc").bind(next.date).all<GameRow>()).results : [];
+  // "Next round" = the games of the first local day after today that has any.
+  const next = await db.prepare("SELECT start_time_utc FROM games WHERE is_finished = 0 AND start_time_utc >= ? ORDER BY start_time_utc LIMIT 1").bind(dayBounds(addDays(today, 1), tz)[0]).first<{ start_time_utc: string }>();
+  const nextGames = next ? (await db.prepare("SELECT * FROM games WHERE start_time_utc >= ? AND start_time_utc < ? ORDER BY start_time_utc").bind(...dayBounds(localDate(next.start_time_utc, tz), tz)).all<GameRow>()).results : [];
   const panelLabels = `data-full="${s.fullStats}" data-close="${s.close}"`;
   const refresh = `<button type="button" class="arrow refresh" aria-label="${s.refresh}" title="${s.refresh}"><svg aria-hidden="true"><use href="/static/icons.svg#i-refresh"></use></svg></button>`;
 
@@ -98,9 +100,9 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
       const links = await highlightLinks(db, round.filter((g) => g.is_finished));
       for (const d of data) d.youtube = links.get(d.game.game_id);
       return page(`<div id="spoiler" data-swap data-round="${escapeHtml(key)}" data-user="${user ? 1 : 0}" data-seen="${[...seen].join(",")}" ${panelLabels}>
-<div class="day-nav"><h2>${s.latestResults}<small>${escapeHtml(dayLabel(round[0].date, prefs.lang))} · ${s.games(round.length)}</small></h2>${refresh}</div>
+<div class="day-nav"><h2>${s.latestResults}<small>${escapeHtml(dayLabel(localDate(round[0].start_time_utc, tz), prefs.lang))} · ${s.games(round.length)}</small></h2>${refresh}</div>
 <p class="bulk"><button type="button" class="btn" id="check-all">${s.checkAll}</button></p>
-<div class="game-list">${data.map((d) => gameCard(d, prefs.lang, t, country, true)).join("")}</div>
+<div class="game-list">${data.map((d) => gameCard(d, prefs.lang, t, country, true, false, tz)).join("")}</div>
 <p class="bulk"><a class="btn" href="/?spoiler=off">${s.exitSpoiler}</a></p>
 <dialog id="leave"><p>${s.exitConfirm}</p><form method="dialog"><button class="btn" value="stay">${s.stay}</button> <button class="btn" value="leave">${s.leave}</button></form></dialog>
 ${missingMarker(missing)}</div>${missingBoxRetryScript(missing)}`, strip(true));
@@ -110,11 +112,12 @@ ${missingMarker(missing)}</div>${missingBoxRetryScript(missing)}`, strip(true));
   const offset = dayOffset(url.searchParams.get("day"), readCookie(request, "xh_day"), today);
   const date = addDays(today, offset);
   // Today also carries over games still running from yesterday.
+  const [from, to] = dayBounds(date, tz);
   const { results } = await db
-    .prepare("SELECT * FROM games WHERE date = ? OR (date = ? AND is_finished = 0) ORDER BY start_time_utc")
-    .bind(date, addDays(date, -1))
+    .prepare("SELECT * FROM games WHERE (start_time_utc >= ? AND start_time_utc < ?) OR (start_time_utc >= ? AND start_time_utc < ? AND is_finished = 0) ORDER BY start_time_utc")
+    .bind(from, to, dayBounds(addDays(date, -1), tz)[0], from)
     .all<GameRow>();
-  const day = await loadGames(db, selectDayGames(results, date, offset === 0), budget);
+  const day = await loadGames(db, selectDayGames(results, date, offset === 0, Date.now(), tz), budget);
 
   // After the day's games, so freshly fetched box scores are already cached.
   const round = await loadGames(db, current, budget);
@@ -122,11 +125,11 @@ ${missingMarker(missing)}</div>${missingBoxRetryScript(missing)}`, strip(true));
   const nobodyYet = round.data.every((d) => !countryPlayers(d, country).skaters.length && !countryPlayers(d, country).goalies.length);
 
   const user = (await getSession(request, env))?.username;
-  const favorites = user ? await favoriteCards(db, user, prefs.lang, t) : "";
+  const favorites = user ? await favoriteCards(db, user, prefs.lang, t, tz) : "";
 
   const live = day.data.filter((d) => offset === 0 && !d.game.is_finished && isGameLive(d.game));
   const rest = day.data.filter((d) => !live.includes(d));
-  const list = (games: GameData[]) => (games.length ? `<div class="game-list">${games.map((d) => gameCard(d, prefs.lang, t, country)).join("")}</div>` : "");
+  const list = (games: GameData[]) => (games.length ? `<div class="game-list">${games.map((d) => gameCard(d, prefs.lang, t, country, false, false, tz)).join("")}</div>` : "");
   const arrow = (to: number, label: string, sign: string) =>
     to < MIN_DAY_OFFSET || to > MAX_DAY_OFFSET ? `<span class="arrow" aria-hidden="true">${sign}</span>` : `<a class="arrow" href="/?day=${to}${url.searchParams.get("spoiler") === "off" ? "&spoiler=off" : ""}" aria-label="${label}">${sign}</a>`;
   const heading = offset === 0 ? s.today : offset === 1 ? s.tomorrow : offset === -1 ? s.yesterday : dayLabel(date, prefs.lang);
@@ -156,6 +159,6 @@ ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list
 ${favorites}
 ${stats}
 ${best}
-${nextRoundSection(nextGames, s.nextRound, prefs.lang)}
+${nextRoundSection(nextGames, s.nextRound, prefs.lang, false, tz)}
 ${missingMarker(day.missing + round.missing)}</div>${missingBoxRetryScript(day.missing + round.missing)}`, strip(false));
 };

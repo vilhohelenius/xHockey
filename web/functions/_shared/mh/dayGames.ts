@@ -8,6 +8,7 @@
 // it finishes.
 
 import type { GameRow } from "./types.ts";
+import { localDate } from "../dates.ts";
 
 // Browsable window: yesterday .. three days ahead (asymmetric).
 export const MIN_DAY_OFFSET = -1;
@@ -41,11 +42,12 @@ export function clampDayOffset(raw: string | null | undefined): number {
 // contain games of `day` plus earlier-dated games. Games dated `day` are
 // always included; earlier-dated games are included only on the today view
 // (isToday) and only while live. Sorted by start time.
-export function selectDayGames(rows: GameRow[], day: string, isToday: boolean, now: number = Date.now()): GameRow[] {
+export function selectDayGames(rows: GameRow[], day: string, isToday: boolean, now: number = Date.now(), tz: string = "Europe/Helsinki"): GameRow[] {
   return rows
     .filter((g) => {
-      if (g.date === day) return true;
-      if (!isToday || g.date > day) return false;
+      const date = localDate(g.start_time_utc, tz);
+      if (date === day) return true;
+      if (!isToday || date > day) return false;
       return isGameLive(g, now) && now - new Date(g.start_time_utc).getTime() <= MAX_LIVE_AGE_MS;
     })
     .sort((a, b) => a.start_time_utc.localeCompare(b.start_time_utc) || a.game_id - b.game_id);

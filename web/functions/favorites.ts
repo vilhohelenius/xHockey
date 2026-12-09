@@ -1,13 +1,13 @@
 // Favorite teams and players (tables shared with Morning Hockey): last night, tonight, season and last-5 stats.
 import { getSession, type Env } from "./_shared/auth.ts";
-import { timeLabel, dayLabel } from "./_shared/dates.ts";
+import { timeLabel, dayLabel, localDate } from "./_shared/dates.ts";
 import { loadGames } from "./_shared/front.ts";
 import { dicts } from "./_shared/i18n.ts";
 import { escapeHtml as esc, render } from "./_shared/layout.ts";
 import { latestRound, loadRoundCandidates } from "./_shared/mh/dayGames.ts";
 import { buildDigest, currentSeasonId, fetchPlayerGameLog, goalieLast, MAX_FAVORITE_PLAYERS, skaterLast, teamLast, teamNickname } from "./_shared/mh/favorites.ts";
 import type { GameRow, StandingsRow } from "./_shared/mh/types.ts";
-import { readPrefs, safeNext, spoilerOn } from "./_shared/prefs.ts";
+import { readPrefs, readTz, safeNext, spoilerOn } from "./_shared/prefs.ts";
 import { englishDigest } from "./_shared/digest.ts";
 import { favoriteCardGrid } from "./_shared/favoriteCards.ts";
 import { PACE } from "./_shared/xh/stats.ts";
@@ -106,10 +106,11 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   }
 
   // ---- next games with a favorite in them ----
-  const nextDate = upcoming[0]?.date;
-  const tonight = upcoming.filter((g) => g.date === nextDate).map((g) => {
+  const tz = readTz(request);
+  const nextDate = upcoming[0] && localDate(upcoming[0].start_time_utc, tz);
+  const tonight = upcoming.filter((g) => localDate(g.start_time_utc, tz) === nextDate).map((g) => {
     const names = [...skaters, ...goalies].filter((p) => plays(g, p.team_abbrev)).map((p) => p.name);
-    return `<li><a href="/games/${g.game_id}"><span><b>${esc(g.away_abbrev)} @ ${esc(g.home_abbrev)}</b>${names.length ? `<small>${names.map(esc).join(", ")}</small>` : ""}</span><span>${timeLabel(g.start_time_utc, prefs.lang)}</span></a></li>`;
+    return `<li><a href="/games/${g.game_id}"><span><b>${esc(g.away_abbrev)} @ ${esc(g.home_abbrev)}</b>${names.length ? `<small>${names.map(esc).join(", ")}</small>` : ""}</span><span>${timeLabel(g.start_time_utc, prefs.lang, tz)}</span></a></li>`;
   }).join("");
 
   // ---- stats ----
@@ -131,7 +132,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     return `<tr><td>${playerLink(p, "G")}</td><td>${p.games_played}</td><td>${p.wins}</td><td><b>${pct(p.save_pct)}</b></td><td>${p.goals_against_average.toFixed(2)}</td><td>${pct(l.savePct)}</td><td>${remove(p.player_id)}</td></tr>`;
   });
 
-  const cards = await favoriteCardGrid(db, user, prefs.lang, t);
+  const cards = await favoriteCardGrid(db, user, prefs.lang, t, readTz(request));
   const side = `${night}${tonight ? `<section class="panel"><h2>${s.next} · ${esc(dayLabel(nextDate!, prefs.lang))}</h2><ul class="fav-list">${tonight}</ul></section>` : ""}`;
   return page(`${cards}<div class="favorites"><div class="fav-side">${side}</div><div class="fav-main">${table(s.teams, s.teamColumns, teamRows, "fav-teams")}${table(s.players, s.skaterColumns, skaterRows, "fav-skaters")}${table(s.goalies, s.goalieColumns, goalieRows, "fav-goalies")}${manage}</div></div>`);
 };
