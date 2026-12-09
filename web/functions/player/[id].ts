@@ -8,7 +8,7 @@ import type { Row } from "../_shared/xh/stats.ts";
 
 export const cardPage = (request: Request, path: string, title: string, content: string, status = 200, style = "") =>
 {
-  const res = render(request, { path, title, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css"><link rel="stylesheet" href="/static/stats.css"><link rel="stylesheet" href="/static/cards.css"><script src="/static/chart.js" defer></script><script src="/static/roster.js" defer></script><script src="/static/card.js" defer></script><div class="team-card" style="${style}">${content}</div>` });
+  const res = render(request, { path, title, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261209"><link rel="stylesheet" href="/static/stats.css"><link rel="stylesheet" href="/static/cards.css"><script src="/static/chart.js" defer></script><script src="/static/roster.js" defer></script><script src="/static/card.js" defer></script><div class="team-card" style="${style}">${content}</div>` });
   return status === 200 ? res : new Response(res.body, { status, headers: res.headers });
 };
 
