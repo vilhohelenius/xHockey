@@ -209,14 +209,18 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
 .chart-filters { justify-content: center; align-items: end; }
 .chart-filters select { font: inherit; font-size: 0.85rem; padding: 6px 12px; background: var(--card-bg); color: var(--text); border: 1px solid var(--border); border-radius: 20px; }
 
-/* Roster tables (team page, game preview): no rank column, the name stays put while the numbers scroll. */
-.cx-roster thead button { all: unset; cursor: pointer; }
-.cx-roster thead th:first-child, .cx-roster tbody th { text-align: left; position: sticky; left: 0; z-index: 1; background: var(--card-bg); }
-.cx-roster tbody tr:nth-child(odd) > th { background: var(--st-stripe); }
-.cx-roster th[aria-sort] button::after { content: " ▾"; font-size: 0.7em; }
-.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
+/* Roster tables (team page, game preview): own base styles so the shared .porssi-table rules (sticky 2nd column) do not apply. */
+.cx-roster-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 0 0 24px 0; background: var(--card-bg); margin-bottom: 12px; }
+table.cx-roster { --st-stripe: color-mix(in srgb, var(--card-bg) 94%, var(--text)); width: 100%; border-collapse: separate; border-spacing: 0; font-variant-numeric: tabular-nums; font-size: 0.88rem; }
+table.cx-roster th, table.cx-roster td { padding: 8px 8px; text-align: center; white-space: nowrap; background: var(--card-bg); position: static; }
+table.cx-roster tbody tr:nth-child(odd) > * { background: var(--st-stripe); }
+table.cx-roster thead th { font-family: var(--font-display); font-weight: 600; font-size: 1rem; letter-spacing: 0.03em; border-bottom: 1px solid var(--border); }
+table.cx-roster thead button { all: unset; cursor: pointer; }
+table.cx-roster th:first-child { text-align: left; position: sticky; left: 0; z-index: 1; border-right: 1px solid var(--border); }
+table.cx-roster tbody th { font-weight: 500; }
+table.cx-roster th[aria-sort] button::after { content: " ▾"; font-size: 0.7em; }
+table.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
 .cx-roster .who { display: inline-flex; align-items: center; gap: 6px; }
-.cx-roster .jersey { color: var(--muted, #888); font-size: 0.72rem; margin-left: 2px; }
+.cx-roster a, .mh .cx-roster a { text-decoration: none; color: inherit; }
+.cx-roster .jersey { color: var(--muted); font-size: 0.72rem; }
 .cx-roster-box .section-title { display: flex; align-items: center; gap: 8px; }
-.cx-roster thead th:first-child, .cx-roster tbody th { min-width: 11rem; }
-.mh .cx-roster a { text-decoration: none; color: inherit; }

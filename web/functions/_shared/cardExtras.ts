@@ -154,7 +154,7 @@ export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, S
 // ---------- roster (team page and game preview) ----------
 const pctOf = (o: Record<string, number>) => ((o.on_xg_for ?? 0) || (o.on_xg_against ?? 0) ? (100 * (o.on_xg_for ?? 0)) / ((o.on_xg_for ?? 0) + (o.on_xg_against ?? 0)) : null);
 const sortable = (label: string, head: [string, boolean?][], rows: string) =>
-  `<div class="table-wrap cx-wrap" tabindex="0" role="region" aria-label="${esc(label)}"><table class="porssi-table cx cx-roster"><thead><tr>${head.map(([h, asc]) => `<th scope="col"${asc ? " data-asc" : ""}><button type="button">${h}</button></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  `<div class="cx-roster-wrap" tabindex="0" role="region" aria-label="${esc(label)}"><table class="cx cx-roster"><thead><tr>${head.map(([h, asc]) => `<th scope="col"${asc ? " data-asc" : ""}><button type="button">${h}</button></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
 const td = (v: number | string | null, text: string | number, strong = false) => `<td data-v="${v ?? -999}">${strong ? `<b>${text}</b>` : text}</td>`;
 
 /** Skater and goalie tables, sortable: sticky name (photo, flag, small jersey number), points from the NHL, ixG / xGF% / WAR from xHockey. */
