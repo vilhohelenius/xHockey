@@ -16,20 +16,3 @@ search?.addEventListener("input", () => {
 document.querySelector("form.table-filters")?.addEventListener("change", (e) => {
   if (e.target.name !== "team") e.target.form.requestSubmit();
 });
-
-// Favorite stars toggle without reloading the table (the server answers 204, or 409 when the limit is reached).
-document.querySelectorAll("form.fav-star").forEach((form) =>
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const button = form.querySelector("button");
-    const add = button.value === "add";
-    const body = new FormData(form);
-    body.set("action", button.value);
-    const res = await fetch("/favorites", { method: "POST", body, headers: { "x-fetch": "1" } });
-    if (res.status === 409) return void (button.title = "Favorites are full");
-    if (!res.ok) return;
-    button.value = add ? "remove" : "add";
-    button.textContent = add ? "★" : "☆";
-    button.setAttribute("aria-pressed", String(add));
-  }),
-);

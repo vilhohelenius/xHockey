@@ -186,5 +186,7 @@ document.addEventListener("click", (e) => {
   front.hidden = showBack;
   back.hidden = !showBack;
   if (showBack) back.querySelector(".sc-share")?.dispatchEvent(new Event("preload"));
-  hero.scrollIntoView({ block: "nearest" });
+  // The other side is a different height: keep its top in view.
+  const top = hero.getBoundingClientRect().top;
+  if (top < 0 || top > 120) scrollBy(0, top - 70);
 });

@@ -122,3 +122,20 @@ document.addEventListener("click", function (event) {
   var link = event.target.closest && event.target.closest("a.back-link");
   if (link && history.length > 1 && document.referrer.indexOf(location.origin) === 0) { event.preventDefault(); history.back(); }
 });
+
+// Favorite stars toggle without reloading the table (the server answers 204, or 409 when the limit is reached).
+document.addEventListener("submit", async (e) => {
+    const form = e.target.closest && e.target.closest("form.fav-star");
+    if (!form) return;
+    e.preventDefault();
+    const button = form.querySelector("button");
+    const add = button.value === "add";
+    const body = new FormData(form);
+    body.set("action", button.value);
+    const res = await fetch("/favorites", { method: "POST", body, headers: { "x-fetch": "1" } });
+    if (res.status === 409) return void (button.title = "Favorites are full");
+    if (!res.ok) return;
+    button.value = add ? "remove" : "add";
+    button.textContent = add ? "★" : "☆";
+    button.setAttribute("aria-pressed", String(add));
+});
