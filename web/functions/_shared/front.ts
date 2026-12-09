@@ -12,6 +12,7 @@ import { readCookie, readPrefs, spoilerOn } from "./prefs.ts";
 import { favoriteCards } from "./favoriteCards.ts";
 import { playerOfTheDay, seasonStats } from "./frontStats.ts";
 import { countryBox, countryPlayers, countrySection, gameCard, nextRoundSection, scoreStrips, type GameData } from "./scores.ts";
+import { bestOfPeriods } from "./periodTop.ts";
 import { highlightLinks } from "./youtube.ts";
 import { dicts } from "./i18n.ts";
 
@@ -140,7 +141,7 @@ ${missingMarker(missing)}</div>${missingBoxRetryScript(missing)}`, strip(true));
     const before = await loadGames(db, earlier, budget);
     return before.missing ? "" : playerOfTheDay(env.XH, db, before.data, t, prefs.lang);
   };
-  const [potd, stats] = await Promise.all([night(), seasonStats(env.XH, db, t)]);
+  const [potd, stats, best] = await Promise.all([night(), seasonStats(env.XH, db, t), bestOfPeriods(env.XH, db, t, prefs.lang)]);
   // static/front.js refreshes while something is live, and from the next puck drop on.
   const anyLive = [...day.data, ...round.data].some((d) => !d.game.is_finished && isGameLive(d.game));
   const nextStart = [...day.data.map((d) => d.game), ...after].filter((g) => !g.is_finished && !isGameLive(g)).map((g) => g.start_time_utc).sort()[0] ?? "";
@@ -154,6 +155,7 @@ ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list
 <div class="left">${nobodyYet && running.length ? countryBox(title, `<p class="empty">${s.countryPlaying} ${escapeHtml(running.flatMap((d) => [...(d.box?.awaySkaters ?? []), ...(d.box?.homeSkaters ?? [])]).filter((p) => p.nationality === country).map((p) => p.name).join(", ") || "–")}</p>`) : countrySection(round.data, t, country, title)}${potd}</div>
 ${favorites}
 ${stats}
+${best}
 ${nextRoundSection(nextGames, s.nextRound, prefs.lang)}
 ${missingMarker(day.missing + round.missing)}</div>${missingBoxRetryScript(day.missing + round.missing)}`, strip(false));
 };

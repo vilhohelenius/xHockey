@@ -209,3 +209,9 @@
 @media (max-width: 480px) { .potd .sc .sc-game[data-cols="6"] b { font-size: 1rem; } }
 .potd-top-seg { max-width: 300px; margin-bottom: 12px; }
 [data-top][hidden] { display: none; }
+
+.x-best-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.x-best { display: grid; justify-items: center; gap: 2px; padding: 10px 6px; text-align: center; color: inherit; text-decoration: none; background: var(--card-bg, var(--bg)); border-top: 3px solid var(--team); border-radius: 0 0 12px 12px; min-width: 0; }
+.x-best b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 1.3rem var(--font-display); }
+.x-best span { font-size: .85rem; }
+.x-best small { font-size: .7rem; opacity: .7; text-transform: uppercase; letter-spacing: .03em; }

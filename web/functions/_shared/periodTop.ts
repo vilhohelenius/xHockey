@@ -1,13 +1,13 @@
 // Players of the Week and of the Month: the three best average Game Scores of the latest finished
 // week (Monday–Sunday) or month, counting North American game days. A period closes when all its
 // games are finished and the next open game belongs to a later period. Saved once in period_top.
-import { addDays, shortDate } from "./dates.ts";
+import { addDays, helsinkiToday, shortDate } from "./dates.ts";
 import type { Dict, Lang } from "./i18n.ts";
 import { escapeHtml as esc } from "./layout.ts";
 import { gameScore, type GameScoreCounts } from "./mh/gameScore.ts";
 import { getCachedBoxScores } from "./mh/boxScoreCache.ts";
 import type { GameRow } from "./mh/types.ts";
-import { gameCounts, playerCard } from "./frontStats.ts";
+import { color, face, gameCounts, playerCard, short } from "./frontStats.ts";
 import { compactCard, type Row } from "./xh/skaterCard.ts";
 
 export type Kind = "week" | "month";
@@ -17,7 +17,7 @@ const CHUNK = 80; // D1 allows 100 bound parameters per query
 /** The game's day in North America: start time minus 10 h (Helsinki dates would push Sunday night into Monday). */
 const gameDay = (g: GameRow) => new Date(Date.parse(g.start_time_utc) - 10 * 36e5).toISOString().slice(0, 10);
 
-function period(day: string, kind: Kind): { start: string; end: string } {
+export function period(day: string, kind: Kind): { start: string; end: string } {
   if (kind === "week") {
     const start = addDays(day, -((new Date(`${day}T12:00:00Z`).getUTCDay() + 6) % 7));
     return { start, end: addDays(start, 6) };
@@ -121,4 +121,41 @@ export function topCards(saved: Saved, kind: Kind, t: Dict, lang: Lang): string 
       .map((value, j) => `<div class="sc-tile${j ? "" : " sc-total"}"><span>${labels[j]}</span><b>${esc(value)}</b></div>`).join("")}</div><p class="sc-season">${f.potdSeason(`${String(p.rows[0].season).slice(0, 4)}-${String(p.rows[0].season).slice(6)}`)}</p>`;
     return `<div class="potd">${compactCard(p.rows[0], p.line, night)}</div>`;
   }).join("");
+}
+
+/** The saved top three of the newest closed period; the games are only read once the next period may have closed. */
+async function newest(xh: D1Database, mh: D1Database, kind: Kind, t: Dict): Promise<Saved | null> {
+  let saved: Saved | null = null;
+  try {
+    const row = await mh.prepare("SELECT data FROM period_top WHERE key LIKE ? ORDER BY key DESC LIMIT 1").bind(`${kind}:%`).first<{ data: string }>();
+    saved = row ? (JSON.parse(row.data) as Saved) : null;
+  } catch {
+    // table not created yet
+  }
+  const today = new Date(Date.now() - 10 * 36e5).toISOString().slice(0, 10);
+  if (saved && period(addDays(saved.end, 1), kind).end >= today) return saved;
+  // ponytail: reads the season's games (~1300 rows) while a period may just have closed; fine for a few views a day.
+  const { results } = await mh.prepare("SELECT * FROM games ORDER BY start_time_utc").all<GameRow>();
+  return (await periodTop(xh, mh, results, kind, t)) ?? saved;
+}
+
+/** Front page bottom: the best of the latest week and month as two small cards side by side. */
+export async function bestOfPeriods(xh: D1Database, mh: D1Database, t: Dict, lang: Lang): Promise<string> {
+  const f = t.front;
+  try {
+    const cards = (await Promise.all((["week", "month"] as Kind[]).map(async (kind) => {
+      const saved = await newest(xh, mh, kind, t);
+      const p = saved?.picks[0];
+      if (!saved || !p) return "";
+      const row = p.rows[0];
+      const games = p.tiles[5];
+      const what = p.goalie ? `${p.tiles[1]} SV%` : `${p.tiles[1].split("+").reduce((n, v) => n + Number(v), 0)} P`;
+      const when = kind === "week" ? `${shortDate(saved.start, lang)}–${shortDate(saved.end, lang)}` : new Intl.DateTimeFormat(lang === "fi" ? "fi-FI" : "en-GB", { month: "long", timeZone: "UTC" }).format(new Date(`${saved.start}T12:00:00Z`));
+      return `<a class="x-best" href="/potd" style="--team:${color(String(row.team))}"><small>${kind === "week" ? f.potw : f.potm}</small>${row.headshot ? face(String(row.headshot), String(row.team), 44) : ""}<b>${esc(short(String(row.name)))}</b><span>${esc(what)} · ${games} ${esc(f.gamesShort)}</span><small>${esc(when)}</small></a>`;
+    }))).filter(Boolean);
+    return cards.length ? `<section class="x-best-pair">${cards.join("")}</section>` : "";
+  } catch (error) {
+    console.error("Best of the week and month failed:", error);
+    return "";
+  }
 }
