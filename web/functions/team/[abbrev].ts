@@ -59,5 +59,5 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const color = teamColor(abbrev);
   return cardPage(request, "/teams", TEAM_NAMES[abbrev] ?? abbrev,
     flipCard(teamFront(abbrev, season, division, odds ? playoffShare(odds) : null), summary(abbrev, selected, season, nav, odds), color)
-      + top + (odds ? forecast(abbrev, odds, opponents) : "") + main + statsTable(season, find("l10"), warRanks) + warSummary(season) + await skaters(selected), 200, `--team:${color}`);
+      + top + main + statsTable(season, find("l10"), warRanks) + warSummary(season) + (odds ? forecast(abbrev, odds, opponents) : "") + await skaters(selected), 200, `--team:${color}`);
 };
