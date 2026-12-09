@@ -16,7 +16,7 @@ import { highlightLinks } from "./youtube.ts";
 import { dicts } from "./i18n.ts";
 
 // Box scores (cached in D1, shared with Morning Hockey) and goalie GSAx for many games, one query per table.
-export async function loadGames(db: D1Database, games: GameRow[]): Promise<{ data: GameData[]; missing: number }> {
+export async function loadGames(db: D1Database, games: GameRow[], budget?: { left: number }): Promise<{ data: GameData[]; missing: number }> {
   const started = games.filter((g) => g.is_finished || isGameLive(g));
   const ids = started.map((g) => g.game_id);
   const rows = await loadBoxScoreRows(db, ids);
@@ -40,7 +40,7 @@ export async function loadGames(db: D1Database, games: GameRow[]): Promise<{ dat
       data.push({ game, box: null });
       continue;
     }
-    const { box, fetchError } = await getBoxScore(db, game, rows);
+    const { box, fetchError } = await getBoxScore(db, game, rows, budget);
     if (fetchError || !box) missing++;
     data.push({ game, box, gsax: gsax.get(game.game_id) });
   }
@@ -60,6 +60,7 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const page = (content: string, top: { before: string; mini: string }) => render(request, { path: "/", title: t.nav.scores, content: word + content + script, ...top, prefs });
 
   const today = helsinkiToday();
+  const budget = { left: 5 };
   // The top bar follows game rounds, not the viewed day or the calendar: the latest started round, then the next one.
   const candidates = await loadRoundCandidates(db);
   // games.is_finished lags the real state; getBoxScore heals it, so refresh running games first.
@@ -83,7 +84,7 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
     const key = roundKey(round);
     // The bypass cookie holds the key of a round already revealed in full.
     if (key && decodeURIComponent(readCookie(request, "spoiler_seen") ?? "") !== key) {
-      const { data, missing } = await loadGames(db, round);
+      const { data, missing } = await loadGames(db, round, budget);
       const links = await highlightLinks(db, round.filter((g) => g.is_finished));
       for (const d of data) d.youtube = links.get(d.game.game_id);
       return page(`<div id="spoiler" data-round="${escapeHtml(key)}" ${panelLabels}>
@@ -103,10 +104,10 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
     .prepare("SELECT * FROM games WHERE date = ? OR (date = ? AND is_finished = 0) ORDER BY start_time_utc")
     .bind(date, addDays(date, -1))
     .all<GameRow>();
-  const day = await loadGames(db, selectDayGames(results, date, offset === 0));
+  const day = await loadGames(db, selectDayGames(results, date, offset === 0), budget);
 
   // After the day's games, so freshly fetched box scores are already cached.
-  const round = await loadGames(db, current);
+  const round = await loadGames(db, current, budget);
   const running = round.data.filter((d) => !d.game.is_finished);
   const nobodyYet = round.data.every((d) => !countryPlayers(d, country).skaters.length && !countryPlayers(d, country).goalies.length);
 
@@ -124,10 +125,11 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   // The spoiler shield's "show normal page" keeps scores here too.
   // Player of the Day changes when a night is over; until then (and until its numbers sync) the previous one stays.
   const night = async () => {
-    const own = roundDone(current, after[0]?.start_time_utc) ? await playerOfTheDay(env.XH, db, round.data, t, prefs.lang) : "";
+    const own = roundDone(current, after[0]?.start_time_utc) && !round.missing ? await playerOfTheDay(env.XH, db, round.data, t, prefs.lang) : "";
     if (own || !current.length) return own;
     const earlier = latestRound(candidates.filter((g) => g.start_time_utc < current[0].start_time_utc));
-    return playerOfTheDay(env.XH, db, (await loadGames(db, earlier)).data, t, prefs.lang);
+    const before = await loadGames(db, earlier, budget);
+    return before.missing ? "" : playerOfTheDay(env.XH, db, before.data, t, prefs.lang);
   };
   const [potd, stats] = await Promise.all([night(), seasonStats(env.XH, db, t)]);
   // static/front.js refreshes while something is live, and from the next puck drop on.

@@ -265,6 +265,7 @@ export async function getBoxScore(
   db: D1Database,
   game: GameRow,
   preloaded?: Map<number, GameBoxScoreRow>,
+  budget?: { left: number },
 ): Promise<{ box: ParsedBoxScore | null; fetchError: boolean }> {
   const cached = preloaded
     ? (preloaded.get(game.game_id) ?? null)
@@ -280,6 +281,9 @@ export async function getBoxScore(
     }
     return { box, fetchError: false };
   }
+
+  // A request may make at most 50 subrequests (free plan) and one game costs ~7: past the budget, leave the rest for the retry reload.
+  if (budget && budget.left-- <= 0) return { box: cached ? fromCacheRow(cached) : null, fetchError: true };
 
   try {
     const box = await fetchAndParseBoxScore(game);
