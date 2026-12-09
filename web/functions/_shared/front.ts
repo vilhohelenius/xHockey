@@ -62,8 +62,8 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const country = readCountry(request);
   const title = countryTitle(country, prefs.lang);
   const word = `<h1 class="word" aria-label="xHockey"><span><b>x</b>HOCKEY</span></h1>`;
-  const script = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261209"><script src="/static/front.js?v=20261209f" defer></script><script src="/static/card.js" defer></script>`;
-  const page = (content: string, top: { before: string; mini: string }) => render(request, { path: "/", title: t.nav.scores, content: word + content + script, ...top, prefs });
+  const script = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261209"><script src="/static/front.js?v=20261210a" defer></script><script src="/static/card.js" defer></script>`;
+  const page = (content: string, top: { before: string; mini: string }, headers?: Headers) => render(request, { path: "/", title: t.nav.scores, content: word + content + script, ...top, prefs, headers });
 
   const tz = readTz(request);
   const today = todayIn(tz);
@@ -206,8 +206,14 @@ ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list
   const anyLive = [...dayData, ...round.data].some((d) => !d.game.is_finished && isGameLive(d.game));
   const nextStart = [...dayData.map((d) => d.game), ...after].filter((g) => !g.is_finished && !isGameLive(g)).map((g) => g.start_time_utc).sort()[0] ?? "";
 
+  // Cached by the browser (Vary: Cookie), so Back shows the page at once: 60 s while something is live, otherwise up to 30 min,
+  // never past the next puck drop or midnight; a page with missing box scores is not kept.
+  const toMidnight = (Date.parse(dayBounds(addDays(today, 1), tz)[0]) - Date.now()) / 1000;
+  const toNext = (Date.parse(nextStart) - Date.now()) / 1000;
+  const ttl = Math.max(15, dayMissing + round.missing ? 0 : Math.floor(anyLive ? 60 : Math.min(1800, toMidnight, Number.isNaN(toNext) ? 1800 : toNext)));
+  const cache = new Headers({ "cache-control": `private, max-age=${ttl}`, vary: "Cookie" });
   return page(`<div data-swap><div class="day-nav">${arrow(-1)}<h2>${escapeHtml(titleOf(offset, shown.date))}<small>${escapeHtml(subOf(offset, shown.date, shown.data.length))}</small></h2>${arrow(1)}${refresh}</div>
-<div id="day" data-day="${offset ? shown.date : ""}" data-base="${offset}" ${panelLabels} data-live="${anyLive ? 1 : 0}" data-next="${nextStart}">
+<div id="day" data-day="${offset ? shown.date : ""}" data-base="${offset}" ${panelLabels} data-live="${anyLive ? 1 : 0}" data-next="${nextStart}" data-rendered="${Date.now()}" data-ttl="${ttl}" data-ver="${readCookie(request, "xh_v") ?? ""}">
 ${panels}${details}
 </div></div>
 <div class="below" data-swap>
@@ -216,5 +222,5 @@ ${favorites}
 ${stats}
 ${best}
 ${nextRoundSection(nextGames, s.nextRound, prefs.lang, false, tz)}
-${missingMarker(dayMissing + round.missing)}</div>${missingBoxRetryScript(dayMissing + round.missing)}`, strip(false));
+${missingMarker(dayMissing + round.missing)}</div>${missingBoxRetryScript(dayMissing + round.missing)}`, strip(false), cache);
 };

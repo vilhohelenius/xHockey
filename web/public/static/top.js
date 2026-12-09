@@ -116,3 +116,9 @@
     window.swap(link.href);
   });
 })();
+
+// "Back to scores" goes back in history when the visitor came from this site, so the front page returns from cache at its old scroll position.
+document.addEventListener("click", function (event) {
+  var link = event.target.closest && event.target.closest("a.back-link");
+  if (link && history.length > 1 && document.referrer.indexOf(location.origin) === 0) { event.preventDefault(); history.back(); }
+});
