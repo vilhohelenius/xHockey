@@ -396,3 +396,4 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 .glossary { width: 100%; border-collapse: collapse; }
 .glossary th, .glossary td { padding: 6px 8px; text-align: left; vertical-align: top; border-top: 1px solid var(--border, #ddd); }
 .glossary th { white-space: nowrap; width: 1%; }
+.team-link{display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none}.team-link:hover abbr{text-decoration:underline}

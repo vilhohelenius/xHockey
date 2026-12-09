@@ -29,9 +29,11 @@ Source: route lists of Morning Hockey (MH), xHockey Classic and this app. "Done"
 | Points streaks | MH roadmap | none | Check |
 | Playoff series views | planned | none | Spring |
 
-## Proposed order (for the user to prioritise)
-1. Teams index (placeholder in the main menu).
-2. Bingo, Prime time, Archive (three menu links off the app).
-3. Analytics charts.
-4. Bug report, highlights toggle, basic leaders view if the stats pages do not cover them.
-5. Playoff series views in spring.
+## Decisions (user 2026-12-09)
+- Teams index: dropped; standings link to team pages instead (done).
+- MH Analytics page: dropped (team map exists; points-race and team charts not needed).
+- Basic leaders: covered by `/stats/*`. YouTube highlights: work.
+- To build, with better look and usability than MH: Prime time, Bingo, Archive, Bug report. Points streaks to be integrated somehow.
+- Later: Odotetut season-totals table (phase 5), playoff series views (spring).
+
+Order: Prime time, Bingo, Archive, Bug report, Points streaks. Mockup first for each.

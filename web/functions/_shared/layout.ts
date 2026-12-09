@@ -10,7 +10,6 @@ export const SECTIONS = [
   ["games", "/games"],
   ["standings", "/standings"],
   ["stats", "/stats"],
-  ["teams", "/teams"],
   ["forecasts", "/forecasts"],
 ] as const;
 
@@ -53,7 +52,7 @@ export function render(request: Request, page: Page): Response {
   const link = ([label, href]: string[]) => `<a href="${href}"${href === page.path ? ' aria-current="page"' : ""}>${label}</a>`;
   const sub: Record<string, string[][]> = {
     games: [[t.top.schedule, "/games"], [t.top.best, "/potd"], [t.top.primetime, `${MH}/primetime`], [t.top.bingo, `${MH}/bingo`], [t.top.archive, `${MH}/arkisto`]],
-    stats: [[t.top.advPlayers, "/stats/players"], [t.top.advGoalies, "/stats/goalies"], [t.top.advTeams, "/stats/teams"], [t.top.lines, "/stats/lines"], [t.top.compare, "/compare"], [t.top.countries, "/country"], [t.top.analytics, `${MH}/analytiikka`]],
+    stats: [[t.top.advPlayers, "/stats/players"], [t.top.advGoalies, "/stats/goalies"], [t.top.advTeams, "/stats/teams"], [t.top.lines, "/stats/lines"], [t.top.compare, "/compare"], [t.top.countries, "/country"]],
   };
   const nav = SECTIONS.map(([key, href]) => sub[key]
     ? `<div class="group"><a href="${href}"${href === page.path ? ' aria-current="page"' : ""}>${t.nav[key]} ▾</a><div>${sub[key].map(link).join("")}</div></div>`
