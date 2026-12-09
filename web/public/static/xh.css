@@ -210,3 +210,9 @@
 .potd-top-seg { max-width: 300px; margin-bottom: 12px; }
 [data-top][hidden] { display: none; }
 
+
+.below > .x-stats.x-best { grid-column: 1 / -1; grid-row: auto; max-width: 560px; }
+.x-best-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-evenly; gap: 6px; width: 100%; }
+.x-best-stats span { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.x-best-stats b { font: 600 1.35rem/1 var(--font-display); white-space: nowrap; }
+.x-best-stats small { font-size: .65rem; }

@@ -161,11 +161,11 @@ export async function bestOfPeriods(xh: D1Database, mh: D1Database, t: Dict, lan
       if (!saved || !p) return "";
       const row = p.rows[0];
       const [ga, goals, assists] = [p.tiles[1], ...p.tiles[1].split("+").map(Number)];
-      const what = p.goalie ? `${p.tiles[1]} SV%` : `${ga}=${goals + assists}`;
+      const cells: [string, string][] = [[p.tiles[0], f.gameScoreShort], p.goalie ? [p.tiles[1], "SV%"] : [`${ga}=${goals + assists}`, "G+A=P"], [p.tiles[5], f.gamesShort]];
       const team = String(row.team);
-      return `<a class="ov-tile" href="/potd?view=${kind}" style="--team:${color(team)}"><small>${kind === "week" ? f.potw : f.potm}</small><span class="ov-who">${row.headshot ? face(String(row.headshot), team, 44) : ""}<b>${esc(String(row.name))}</b></span><strong>${esc(p.tiles[0])}</strong><small>${f.gameScoreAvg}</small><small>${esc(what)} · ${p.tiles[5]} ${esc(f.gamesShort)}</small><small>${esc(periodRange(saved.start, saved.end, kind, lang))}</small></a>`;
+      return `<a class="ov-tile" href="/potd?view=${kind}" style="--team:${color(team)}"><small>${kind === "week" ? f.potw : f.potm}<br>${esc(periodRange(saved.start, saved.end, kind, lang))}</small><span class="ov-who">${row.headshot ? face(String(row.headshot), team, 44) : ""}<b>${esc(String(row.name))}</b></span><span class="x-best-stats">${cells.map(([v, l]) => `<span><b>${esc(v)}</b><small>${esc(l)}</small></span>`).join("")}</span></a>`;
     }))).filter(Boolean);
-    return cards.length ? `<section class="x-stats"><div class="x-tiles">${cards.join("")}</div></section>` : "";
+    return cards.length ? `<section class="x-stats x-best"><div class="x-tiles">${cards.join("")}</div></section>` : "";
   } catch (error) {
     console.error("Best of the week and month failed:", error);
     return "";
