@@ -7,7 +7,7 @@ import { escapeHtml as esc } from "./layout.ts";
 import { gameScore, type GameScoreCounts } from "./mh/gameScore.ts";
 import { getCachedBoxScores } from "./mh/boxScoreCache.ts";
 import type { GameRow } from "./mh/types.ts";
-import { color, face, gameCounts, playerCard, short } from "./frontStats.ts";
+import { color, face, gameCounts, playerCard } from "./frontStats.ts";
 import { compactCard, type Row } from "./xh/skaterCard.ts";
 
 export type Kind = "week" | "month";
@@ -160,12 +160,12 @@ export async function bestOfPeriods(xh: D1Database, mh: D1Database, t: Dict, lan
       const p = saved?.picks[0];
       if (!saved || !p) return "";
       const row = p.rows[0];
-      const games = p.tiles[5];
-      const what = p.goalie ? `${p.tiles[1]} SV%` : `${p.tiles[1].split("+").reduce((n, v) => n + Number(v), 0)} P`;
-      const when = kind === "week" ? `${shortDate(saved.start, lang)}–${shortDate(saved.end, lang)}` : new Intl.DateTimeFormat(lang === "fi" ? "fi-FI" : "en-GB", { month: "long", timeZone: "UTC" }).format(new Date(`${saved.start}T12:00:00Z`));
-      return `<a class="x-best" href="/potd?view=${kind}" style="--team:${color(String(row.team))}"><small>${kind === "week" ? f.potw : f.potm}</small>${row.headshot ? face(String(row.headshot), String(row.team), 44) : ""}<b>${esc(short(String(row.name)))}</b><span>${esc(what)} · ${games} ${esc(f.gamesShort)}</span><small>${esc(when)}</small></a>`;
+      const [ga, goals, assists] = [p.tiles[1], ...p.tiles[1].split("+").map(Number)];
+      const what = p.goalie ? `${p.tiles[1]} SV%` : `${ga}=${goals + assists}`;
+      const team = String(row.team);
+      return `<a class="ov-tile" href="/potd?view=${kind}" style="--team:${color(team)}"><small>${kind === "week" ? f.potw : f.potm}</small><span class="ov-who">${row.headshot ? face(String(row.headshot), team, 44) : ""}<b>${esc(String(row.name))}</b></span><strong>${esc(p.tiles[0])}</strong><small>${f.gameScoreAvg}</small><small>${esc(what)} · ${p.tiles[5]} ${esc(f.gamesShort)}</small><small>${esc(periodRange(saved.start, saved.end, kind, lang))}</small></a>`;
     }))).filter(Boolean);
-    return cards.length ? `<section class="x-best-pair">${cards.join("")}</section>` : "";
+    return cards.length ? `<section class="x-stats"><div class="x-tiles">${cards.join("")}</div></section>` : "";
   } catch (error) {
     console.error("Best of the week and month failed:", error);
     return "";
