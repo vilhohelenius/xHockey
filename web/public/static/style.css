@@ -397,3 +397,22 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 .glossary th, .glossary td { padding: 6px 8px; text-align: left; vertical-align: top; border-top: 1px solid var(--border, #ddd); }
 .glossary th { white-space: nowrap; width: 1%; }
 .team-link{display:inline-flex;align-items:center;gap:6px;color:inherit;text-decoration:none}.team-link:hover abbr{text-decoration:underline}
+
+/* Prime time */
+.pt-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr)); gap: 16px; align-items: start; margin-top: 12px; }
+.pt-day h2 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 4px; font-size: 1.05rem; }
+.pt-day h2 small { color: var(--muted); font-weight: 400; }
+.pt-day ul { list-style: none; margin: 0; padding: 0; }
+.pt-day li + li { border-top: 1px solid var(--border); }
+.pt-day li.pt-top { background: color-mix(in srgb, var(--accent) 8%, transparent); border-radius: 8px; }
+.pt-day a { display: grid; grid-template-columns: 48px 1fr auto; align-items: center; gap: 8px; padding: 10px 4px; color: inherit; text-decoration: none; }
+.pt-day .when { color: var(--muted); font-variant-numeric: tabular-nums; }
+.pt-teams { display: grid; gap: 4px; }
+.pt-team { display: flex; align-items: center; gap: 8px; }
+.pt-team img { width: 26px; height: 26px; }
+.pt-team small { color: var(--muted); margin-left: auto; font-variant-numeric: tabular-nums; }
+.pt-team.fav b::after { content: " ★"; color: var(--accent); }
+.pt-side { display: grid; justify-items: end; gap: 4px; }
+.pt-tag { font-size: .72rem; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--accent); color: var(--accent); white-space: nowrap; }
+.pt-res { font-variant-numeric: tabular-nums; color: var(--muted); min-width: 44px; text-align: right; }
+.pt-more { text-align: center; margin: 16px 0; }

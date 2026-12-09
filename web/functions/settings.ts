@@ -2,7 +2,7 @@ import { ACCENTS, COUNTRIES, countryName, readAccent, readCountry, type Country 
 import { getSession, type Env } from "./_shared/auth.ts";
 import { dicts } from "./_shared/i18n.ts";
 import { escapeHtml, render, segmented } from "./_shared/layout.ts";
-import { LANGS, readPrefs, setPrefCookies, spoilerOn, THEMES, toPrefs } from "./_shared/prefs.ts";
+import { LANGS, readPrefs, readTz, setPrefCookies, spoilerOn, THEMES, TIMEZONES, toPrefs } from "./_shared/prefs.ts";
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const prefs = readPrefs(request);
@@ -26,6 +26,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   ${new URL(request.url).searchParams.has("noteam") ? `<p role="alert">${t.accentNoTeam}</p>` : ""}
   <h2>${t.country}</h2>
   ${segmented(t.country, (Object.keys(COUNTRIES) as Country[]).map((v) => ({ label: countryName(v, prefs.lang), name: "country", value: v, on: readCountry(request) === v })))}
+  <h2>${t.timezone}</h2>
+  ${segmented(t.timezone, Object.entries(TIMEZONES).map(([v, label]) => ({ label, name: "tz", value: v, on: readTz(request) === v })))}
   <h2>${t.spoiler}</h2>
   ${segmented(t.spoiler, ["on", "off"].map((v) => ({ label: v === "on" ? t.on : t.off, name: "spoiler", value: v, on: spoilerOn(request) === (v === "on") })))}
 </form>
@@ -48,6 +50,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const keep = (name: string, value: string) => headers.append("Set-Cookie", `${name}=${value}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`);
   const country = String(form.get("country") ?? "");
   if (Object.hasOwn(COUNTRIES, country)) keep("country", country);
+  const tz = String(form.get("tz") ?? "");
+  if (Object.hasOwn(TIMEZONES, tz)) keep("tz", tz.replace("/", "%2F"));
   const accent = ACCENTS.find((v) => v === form.get("accent"));
   if (accent === "team") {
     // The first team the user added to favorites.
