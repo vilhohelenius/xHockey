@@ -203,3 +203,9 @@
 .potd-pages a { min-width: 38px; padding: 8px; text-align: center; border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg); color: var(--text); font-weight: 600; text-decoration: none; }
 .potd-pages a[aria-current] { background: var(--accent); border-color: var(--accent); color: #fff; }
 .sc .sc-season { margin: 12px 0 6px; padding-top: 10px; border-top: 2px solid var(--team, var(--accent)); font: 600 1.05rem/1.1 var(--font-display); text-transform: uppercase; color: var(--muted); }
+
+.potd .sc .sc-tiles.sc-game[data-cols="6"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.potd .sc .sc-game[data-cols="6"] b { font-size: 1.3rem; }
+@media (max-width: 480px) { .potd .sc .sc-game[data-cols="6"] b { font-size: 1rem; } }
+.potd-top-seg { max-width: 300px; margin-bottom: 12px; }
+[data-top][hidden] { display: none; }

@@ -70,22 +70,28 @@ async function seasonLine(xh: D1Database, row: Row, t: Dict): Promise<string[][]
   return [["PTS", String(points)], ["WAR %", percentileText(row, "war")], ["xGF% 5v5", on ? `${((100 * five.on_xg_for) / on).toFixed(1)}%` : "–"], [f.pointsPer84, gp ? String(Math.round((PACE * points) / gp)) : "–"]];
 }
 
+/** The player's newest season row and season line; null when the card data does not know them. */
+export async function playerCard(xh: D1Database, id: number, t: Dict): Promise<{ rows: Row[]; line: string[][] } | null> {
+  // Each season is a primary key lookup; the recursive part jumps along the key.
+  const { results: stored } = await xh.prepare(`WITH RECURSIVE s(season) AS (
+      SELECT MAX(season) FROM war_rows
+      UNION ALL SELECT (SELECT MAX(season) FROM war_rows WHERE season < s.season) FROM s WHERE season IS NOT NULL
+    ) SELECT w.season, id, name, team, headshot, position, gp, json_extract(data, '$.all') AS stats
+      FROM s CROSS JOIN war_rows w ON w.season = s.season AND w."window" = 'season' AND w.id = ?
+      ORDER BY w.season DESC`).bind(id).all<Row>();
+  if (!stored.length) return null;
+  const rows = stored.map(({ stats, ...row }) => ({ ...row, ...JSON.parse(String(stats)) }) as Row);
+  return { rows: rows.slice(0, 1), line: await seasonLine(xh, rows[0], t).catch(() => []) };
+}
+
 export async function winner(xh: D1Database, mh: D1Database, games: GameData[], t: Dict, only?: (nationality: string) => boolean): Promise<Winner | null> {
   const ids = games.filter((d) => d.box).map((d) => d.game.game_id);
   if (!ids.length) return null;
   const counts = await gameCounts(mh, ids);
   // A player the card data does not know yet (debut) is passed over.
   for (const best of candidates(games, counts, t, only).slice(0, 3)) {
-    // Each season is a primary key lookup; the recursive part jumps along the key.
-    const { results: stored } = await xh.prepare(`WITH RECURSIVE s(season) AS (
-        SELECT MAX(season) FROM war_rows
-        UNION ALL SELECT (SELECT MAX(season) FROM war_rows WHERE season < s.season) FROM s WHERE season IS NOT NULL
-      ) SELECT w.season, id, name, team, headshot, position, gp, json_extract(data, '$.all') AS stats
-        FROM s CROSS JOIN war_rows w ON w.season = s.season AND w."window" = 'season' AND w.id = ?
-        ORDER BY w.season DESC`).bind(best.id).all<Row>();
-    if (!stored.length) continue;
-    const rows = stored.map(({ stats, ...row }) => ({ ...row, ...JSON.parse(String(stats)) }) as Row);
-    return { v: 3, game: best.game, tiles: best.tiles, rows: rows.slice(0, 1), line: await seasonLine(xh, rows[0], t).catch(() => []) };
+    const card = await playerCard(xh, best.id, t);
+    if (card) return { v: 3, game: best.game, tiles: best.tiles, ...card };
   }
   return null;
 }
