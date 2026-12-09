@@ -221,7 +221,7 @@ function renderLines(ctx: Ctx, title: string, lines: TableLine[], cutAfter: numb
     .map((l, i) => {
       const r = l.r;
       const s = sim.get(r.abbrev);
-      return `<div class="enn-row${cols}${l.in ? " in" : ""}${ctx.fav.has(r.abbrev) ? " fav" : ""}"><span class="tm"><small>${l.lead}</small>${teamLink(r, 24)}</span><span>${r.games_played}</span><span>${r.points}</span>${
+      return `<div class="enn-row${cols}${l.in ? " is-in" : ""}${ctx.fav.has(r.abbrev) ? " fav" : ""}"><span class="tm"><small>${l.lead}</small>${teamLink(r, 24)}</span><span>${r.games_played}</span><span>${r.points}</span>${
         s ? `<b>${Math.round(s.exp_points)}</b><span>${odds(ctx, r.abbrev, s.p_playoffs, "playoffs")} %</span><span>${s.p_cup == null ? "–" : `${odds(ctx, r.abbrev, s.p_cup)} %`}</span>` : ""
       }</div>${i === cutAfter ? `<div class="pf-cut"></div>` : ""}`;
     })
@@ -558,7 +558,20 @@ async function renderTeamTab(db: D1Database, ctx: Ctx, simRows: SimRow[], previo
     tr("Ennustepisteet", "Projected points"),
   )}${stat(s.p_cup == null ? "–" : `${odds(ctx, abbrev, s.p_cup)}%`, "Stanley Cup", deltaPoints(s.p_cup, before?.p_cup))}</div>
 ${renderTrend(history, abbrev)}`;
-  return `<div class="enn-grid"><div>${main}${renderOpponents(ctx, s, opponents)}</div><aside>${renderAffecting(ctx, tonight, abbrev, s.p_playoffs)}</aside></div>`;
+  return `<div class="enn-grid"><div>${main}${renderOpponents(ctx, s, opponents)}</div><aside>${renderMore(ctx, s, before, simRows)}${renderAffecting(ctx, tonight, abbrev, s.p_playoffs)}</aside></div>`;
+}
+
+// Every stage's odds for one team, plus its power rank: fills the right column when no game is on.
+function renderMore(ctx: Ctx, s: SimRow, before: SimRow | undefined, simRows: SimRow[]): string {
+  const stages = stagesList().filter((st) => st.pick(s) != null && simRows.some((x) => st.pick(x)));
+  const rank = powerRanks(simRows.filter((x) => ctx.rows.has(x.abbrev)), []).find((x) => x.row.abbrev === s.abbrev);
+  const bars = stages.map((st) => {
+    const p = st.pick(s) ?? 0;
+    const d = before ? deltaPoints(p, st.pick(before)) : 0;
+    return `<div class="enn-more" style="--tc:${color(s.abbrev)}"><span>${escapeHtml(st.label)}</span><span class="track"><span style="width:${Math.max(p * 100, 1).toFixed(1)}%"></span></span><b>${odds(ctx, s.abbrev, p, st.goal)}%</b>${deltaHtml(d)}</div>`;
+  }).join("");
+  const power = rank ? `<p class="pf-note">${tr("Power ranking", "Power ranking")}: #${rank.rank}</p>` : "";
+  return bars ? `<div class="enn-card"><h3>${tr("Todennäköisyydet vaiheittain", "Odds by stage")}</h3>${bars}${power}</div>` : "";
 }
 
 function renderForecastInfo(sim: SimRow[]): string {
@@ -674,7 +687,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
     return renderStandings(ctx, views[mode], sim, mode, bracket);
   };
   const standingsHtml = sim.size
-    ? `<div class="pf-sort"><span>${tr("Järjestys", "Order")}</span>${tabs("srt", [["srtp", tr("Pisteet", "Points")], ["srtx", "xP"]], "standings-tab", 1)}</div>` +
+    ? `<div class="pf-sort"><span>${tr("Järjestys", "Order")}</span>${tabs("srt", [["srtp", tr("Pisteet", "Points")], ["srtx", "xP"]], "enn-chip", 1)}</div>` +
       pane("srt", "srtp", standings("p"), false) +
       pane("srt", "srtx", standings("x"), true)
     : standings("p");
@@ -702,7 +715,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
 <div class="enn">
 ${
   hasOdds
-    ? tabs("top", topTabs, "standings-tab", active === "jk" && teamHtml ? 1 : 0) +
+    ? tabs("top", topTabs, "enn-chip", active === "jk" && teamHtml ? 1 : 0) +
       pane(
         "top",
         "po",
