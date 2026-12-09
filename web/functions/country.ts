@@ -13,16 +13,15 @@ import { getCachedBoxScores } from "./_shared/mh/boxScoreCache.ts";
 import { latestRound, loadRoundCandidates } from "./_shared/mh/dayGames.ts";
 import { buildDigest } from "./_shared/mh/favorites.ts";
 import type { GameRow, TeamRosterGoalieRow, TeamRosterSkaterRow } from "./_shared/mh/types.ts";
-import { readPrefs, spoilerOn } from "./_shared/prefs.ts";
+import { readPrefs } from "./_shared/prefs.ts";
 import { countryBox, countryPlayers, countrySection, type GameData } from "./_shared/scores.ts";
 
 const words = {
-  en: { news: "News", table: "Table", skaters: "Skaters", goalies: "Goalies", position: "Position", all: "All", team: "Team", allTeams: "All teams", minGp: "Min GP", week: "Best game of the week", night: "Last night", shield: "The spoiler shield is on, so last night's games are hidden.", show: "Show anyway", none: "No players from this country in the latest games.", empty: "No players found." },
-  fi: { news: "Uutiset", table: "Taulukko", skaters: "Kenttäpelaajat", goalies: "Maalivahdit", position: "Pelipaikka", all: "Kaikki", team: "Joukkue", allTeams: "Kaikki joukkueet", minGp: "Min. otteluita", week: "Viikon paras peli", night: "Viime yö", shield: "Tulospiilo on päällä, joten viime yön ottelut on piilotettu.", show: "Näytä silti", none: "Tämän maan pelaajia ei ollut viimeisimmissä peleissä.", empty: "Pelaajia ei löytynyt." },
+  en: { news: "News", table: "Table", skaters: "Skaters", goalies: "Goalies", position: "Position", all: "All", team: "Team", allTeams: "All teams", minGp: "Min GP", week: "Best game of the week", night: "Last night", none: "No players from this country in the latest games.", empty: "No players found." },
+  fi: { news: "Uutiset", table: "Taulukko", skaters: "Kenttäpelaajat", goalies: "Maalivahdit", position: "Pelipaikka", all: "Kaikki", team: "Joukkue", allTeams: "Kaikki joukkueet", minGp: "Min. otteluita", week: "Viikon paras peli", night: "Viime yö", none: "Tämän maan pelaajia ei ollut viimeisimmissä peleissä.", empty: "Pelaajia ei löytynyt." },
 };
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
-  const url = new URL(request.url);
   const prefs = readPrefs(request);
   const t = dicts[prefs.lang];
   const w = words[prefs.lang];
@@ -30,10 +29,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const mh = env.MH;
 
   // News: the latest round's players, then the week's best game.
-  const hidden = spoilerOn(request) && url.searchParams.get("spoiler") !== "off";
   let news = "";
-  if (hidden) news = `<p class="empty-note">${w.shield} <a class="btn" href="/country?spoiler=off">${w.show}</a></p>`;
-  else {
+  {
     const round = latestRound(await loadRoundCandidates(mh));
     const { data } = await loadGames(mh, round, { left: 3 });
     const scorers = data.flatMap((d) => countryPlayers(d, country).skaters).filter((p) => p.points > 0)
