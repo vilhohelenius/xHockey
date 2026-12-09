@@ -442,6 +442,7 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 .who-name small { font-size: .72rem; font-weight: 400; color: var(--muted); }
 .who-name b { font-weight: 600; }
 .who-tags { display: inline-flex; align-items: center; gap: 5px; flex: none; }
-.who-tags img { width: 18px; height: 18px; object-fit: contain; }
-.who-tags .flag-img { width: 18px; height: 12px; border-radius: 2px; }
+.who-tags > span { display: inline-flex; align-items: center; }
+.who-tags img { width: 22px; height: 22px; object-fit: contain; }
+.who-tags .flag-img { width: 20px; height: 14px; border-radius: 2px; }
 .who .jersey { color: var(--muted); font-size: .72rem; }
