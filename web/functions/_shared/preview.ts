@@ -6,6 +6,7 @@ import { escapeHtml as esc } from "./layout.ts";
 import { buildPreviewTeamStats } from "./mh/boxscore.ts";
 import { computeFormGuide } from "./mh/formGuide.ts";
 import { TEAM_IDS } from "./mh/teamIds.ts";
+import { rosterTables, rosterXh } from "./cardExtras.ts";
 import type { GameRow, TeamRosterGoalieRow, TeamRosterSkaterRow, TeamSeasonStatsRow, TeamStatRow } from "./mh/types.ts";
 
 // Missing tables or rows (not synced yet) just hide their block.
@@ -66,26 +67,12 @@ const signed = (n: number) => `${n > 0 ? "+" : ""}${n}`;
 const attrs = (values: Record<string, string | number>) => Object.entries(values).map(([k, v]) => `data-${k}="${esc(String(v))}"`).join(" ");
 const tds = (values: (string | number)[]) => values.map((v) => `<td>${v}</td>`).join("");
 
-function rosters(game: GameRow, skaters: TeamRosterSkaterRow[], goalies: TeamRosterGoalieRow[], gsax: Map<number, number | null>, t: Dict, country: string): string {
-  const meta = (p: TeamRosterSkaterRow | TeamRosterGoalieRow, pos?: string) =>
-    `#${p.sweater_number} · ${nationalityFlag(p.nationality)}${pos ? ` <span class="pos-tag">${esc(pos)}</span>` : ""}`;
+// The team page's roster tables, one team at a time behind the picker.
+function rosters(game: GameRow, skaters: TeamRosterSkaterRow[], goalies: TeamRosterGoalieRow[], extra: Awaited<ReturnType<typeof rosterXh>>): string {
   const section = (side: "away" | "home") => {
-    const abbrev = game[`${side}_abbrev`], name = esc(game[`${side}_name`]);
-    const mine = skaters.filter((p) => p.team_abbrev === abbrev);
-    const showPim = mine.some((p) => p.penalty_minutes !== undefined);
-    const rows = mine.map((p, i) => `<tr${own(p.nationality, country)} ${attrs({ rank: i + 1, name: p.name, gp: p.games_played, g: p.goals, a: p.assists, pts: p.points, pm: p.plus_minus, pim: p.penalty_minutes ?? 0, toi: p.avg_toi_seconds })}><td class="col-rank">${i + 1}</td>${
-      playerCell(p, meta(p, p.position))}${tds([p.games_played, p.goals, p.assists])}<td class="stat-strong">${p.points}</td>${tds([signed(p.plus_minus), ...(showPim ? [p.penalty_minutes ?? 0] : []), toi(p.avg_toi_seconds)])}</tr>`).join("");
-    const keepers = goalies.filter((p) => p.team_abbrev === abbrev);
-    const goalieRows = keepers.map((p, i) => {
-      const v = gsax.get(p.player_id);
-      return `<tr${own(p.nationality, country)} ${attrs({ rank: i + 1, name: p.name, gp: p.games_played, w: p.wins, so: p.shutouts, gaa: p.goals_against_average, svp: p.save_pct, gsax: v ?? -1000 })}><td class="col-rank">${i + 1}</td>${
-        playerCell(p, meta(p))}${tds([p.games_played, p.wins, p.shutouts, p.goals_against_average.toFixed(2)])}<td class="stat-strong">${p.save_pct.toFixed(3)}</td>${tds(gsax.size ? [v == null ? "–" : v.toFixed(2)] : [])}</tr>`;
-    }).join("");
-    const head: Head = [t.game.player, "name"];
-    const title = (suffix: string) => `<h2 class="section-title">${img(game[`${side}_logo`], "nav-icon")} ${name} – ${suffix}</h2>`;
-    return `<div class="roster-team-section${side === "home" ? " is-hidden" : ""}" data-team="${side}">
-<section>${title(t.game.roster)}${sortTable([head, ["GP", "gp"], ["G", "g"], ["A", "a"], ["PTS", "pts"], ["+/-", "pm"], ...(showPim ? [["PIM", "pim"] as Head] : []), ["TOI/GP", "toi"]], rows, true)}</section>
-${goalieRows && `<section>${title(t.game.goaliesTitle)}${sortTable([head, ["GP", "gp"], ["W", "w"], ["SO", "so"], ["GAA", "gaa", true], ["SV%", "svp"], ...(gsax.size ? [["GSAx", "gsax"] as Head] : [])], goalieRows, true)}</section>`}</div>`;
+    const abbrev = game[`${side}_abbrev`];
+    return `<div class="roster-team-section${side === "home" ? " is-hidden" : ""}" data-team="${side}"><section class="cx-roster-box">
+<h2 class="section-title">${img(game[`${side}_logo`], "nav-icon")} ${esc(game[`${side}_name`])}</h2>${rosterTables(abbrev, skaters.filter((p) => p.team_abbrev === abbrev), goalies.filter((p) => p.team_abbrev === abbrev), extra.xg, extra.wars)}</section></div>`;
   };
   return teamPicker(game) + section("away") + section("home");
 }
@@ -95,7 +82,7 @@ export const teamPicker = (game: GameRow, both = "") => {
   return `<div class="roster-team-picker seg">${button("away", esc(game.away_abbrev))}${button("home", esc(game.home_abbrev))}${both ? button("both", both) : ""}</div>`;
 };
 
-export async function preview(db: D1Database, game: GameRow, lang: Lang, t: Dict, country: string): Promise<string> {
+export async function preview(db: D1Database, xh: D1Database, game: GameRow, lang: Lang, t: Dict, country: string): Promise<string> {
   const teams = [game.away_abbrev, game.home_abbrev] as const;
   const ids = teams.map((a) => TEAM_IDS[a]);
   const [prob, roster, goalies, season, recent, xg] = await Promise.all([
@@ -148,5 +135,5 @@ export async function preview(db: D1Database, game: GameRow, lang: Lang, t: Dict
     return `<span class="form-chips${i ? " form-chips-end" : ""}">${results.map((r) => `<span class="form-chip result-${r.toLowerCase()}">${r === "OTL" ? t.game.otShort : t.game.result[r]}</span>`).join("") || "–"}</span>`;
   });
   sections += section(t.game.teamSeason, `${header}<div class="gd-stat-row gd-form-row">${chips[0]}<span class="gd-stat-label">${t.game.lastFive}</span>${chips[1]}</div>${statBars(rows, lang, ...teams)}`);
-  return `<section class="team-detail"><div class="team-detail-body">${sections}</div></section>${roster.length ? rosters(game, skaters, goalies, gsax, t, country) : ""}`;
+  return `<section class="team-detail"><div class="team-detail-body">${sections}</div></section>${roster.length ? rosters(game, skaters, goalies, await rosterXh(xh, [...roster, ...goalies].map((p) => p.player_id))) : ""}`;
 }

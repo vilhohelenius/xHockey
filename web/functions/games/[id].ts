@@ -53,7 +53,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   if (hidden) {
     body = `<p class="empty-note"><a class="btn" href="${path}?show=1">${t.game.showScore}</a></p>`;
   } else if (!started) {
-    body = await preview(db, game, prefs.lang, t, country);
+    body = await preview(db, env.XH, game, prefs.lang, t, country);
   } else if (!box || fetchError) {
     body = `<p class="empty-note">${t.game.unavailable}</p>`;
   } else {
@@ -120,13 +120,13 @@ ${onice.size ? xgShare(away, home, onice, t) : ""}`;
     return `<a class="team ${s}" href="/team/${esc(game[`${s}_abbrev`])}">${s === "away" ? logo + name : name + logo}</a>`;
   };
   const youtube = hidden ? undefined : links.get(id);
-  const content = `<link rel="stylesheet" href="/static/mh.css"><div class="mh" id="game"${live && !hidden ? " data-live" : ""}>
+  const content = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/cards.css"><div class="mh" id="game"${live && !hidden ? " data-live" : ""}>
 <div class="game-head"><a class="back-link" href="/">← ${t.game.back}</a><span>${esc(dayLabel(game.date, prefs.lang))}</span></div>
 <section class="game-card jersey-card" style="--ca:${ca};--ch:${ch}">
 <div class="score-row${note ? " has-note" : ""}"><span class="jc-half jc-away" data-abbr="${esc(game.away_abbrev)}" aria-hidden="true"></span><span class="jc-half jc-home" data-abbr="${esc(game.home_abbrev)}" aria-hidden="true"></span>${team("away")}<div class="score">${score}</div>${team("home")}${note ? `<span class="score-note">${note}</span>` : ""}</div>
 ${hidden ? "" : game.is_finished ? `<p class="mt-final-label">${t.game.final}</p>` : live ? `<p class="live-tag"><span class="live-dot"></span>${esc(liveLabel(box?.live ?? null, t.scores))}</p>` : ""}
 ${youtube ? `<a class="game-card-youtube" href="${esc(youtube)}" target="_blank" rel="noopener">▶ ${t.game.highlights}</a>` : ""}
 </section>
-${body}</div><script src="/static/game.js" defer></script>`;
+${body}</div><script src="/static/game.js" defer></script><script src="/static/roster.js" defer></script>`;
   return render(request, { path: "/", prefs, title: `${game.away_abbrev} – ${game.home_abbrev}`, content });
 };

@@ -208,3 +208,15 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
 /* Many tabs on a narrow screen: the row scrolls, not the page. */
 .chart-filters { justify-content: center; align-items: end; }
 .chart-filters select { font: inherit; font-size: 0.85rem; padding: 6px 12px; background: var(--card-bg); color: var(--text); border: 1px solid var(--border); border-radius: 20px; }
+
+/* Roster tables (team page, game preview): no rank column, the name stays put while the numbers scroll. */
+.cx-roster thead button { all: unset; cursor: pointer; }
+.cx-roster thead th:first-child, .cx-roster tbody th { text-align: left; position: sticky; left: 0; z-index: 1; background: var(--card-bg); }
+.cx-roster tbody tr:nth-child(odd) > th { background: var(--st-stripe); }
+.cx-roster th[aria-sort] button::after { content: " ▾"; font-size: 0.7em; }
+.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
+.cx-roster .who { display: inline-flex; align-items: center; gap: 6px; }
+.cx-roster .jersey { color: var(--muted, #888); font-size: 0.72rem; margin-left: 2px; }
+.cx-roster-box .section-title { display: flex; align-items: center; gap: 8px; }
+.cx-roster thead th:first-child, .cx-roster tbody th { min-width: 11rem; }
+.mh .cx-roster a { text-decoration: none; color: inherit; }
