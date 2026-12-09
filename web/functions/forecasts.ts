@@ -9,7 +9,7 @@ import type { Env } from "./_shared/auth.ts";
 import { getSession } from "./_shared/auth.ts";
 import { shortDate as shortDateL, timeLabel } from "./_shared/dates.ts";
 import { escapeHtml, render } from "./_shared/layout.ts";
-import { readPrefs } from "./_shared/prefs.ts";
+import { readPrefs, readTz } from "./_shared/prefs.ts";
 import { deltaPoints, formatOdds, movers, outcomes, powerRanks, swing, type GameOdds, type Goal } from "./_shared/mh/forecast.ts";
 import { TEAM_COLORS } from "./_shared/mh/teamColors.ts";
 import type { StandingsRow } from "./_shared/mh/types.ts";
@@ -17,6 +17,7 @@ import type { StandingsRow } from "./_shared/mh/types.ts";
 const icon = (name: string) => `<svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-${name}"></use></svg>`;
 // The page is written in Finnish; tr() gives the English text when that language is chosen.
 let EN = false;
+let TZ: string | undefined; // time zone of the current request, set next to EN
 const tr = (fi: string, en: string) => (EN ? en : fi);
 const shortDate = (d: string) => shortDateL(d, EN ? "en" : "fi");
 
@@ -395,7 +396,7 @@ async function fetchTonight(db: D1Database, asOf: string): Promise<Tonight> {
 
 const startTime = (iso: string) => {
   if (!iso) return "";
-  return timeLabel(iso, EN ? "en" : "fi");
+  return timeLabel(iso, EN ? "en" : "fi", TZ);
 };
 
 const side = (ctx: Ctx, abbrev: string, extra = "") => `<div class="enn-side">${teamLink(ctx.rows.get(abbrev)!, 48, false)}<b>${escapeHtml(abbrev)}</b>${extra}</div>`;
@@ -641,6 +642,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const db = context.env.MH;
   const prefs = readPrefs(context.request);
   EN = prefs.lang === "en";
+  TZ = readTz(context.request);
 
   const { results: rows } = await db
     .prepare("SELECT * FROM standings_rows ORDER BY conference, division, division_rank")

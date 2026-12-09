@@ -2,7 +2,8 @@ import { ACCENTS, COUNTRIES, countryName, readAccent, readCountry, type Country 
 import { getSession, type Env } from "./_shared/auth.ts";
 import { dicts } from "./_shared/i18n.ts";
 import { escapeHtml, render, segmented } from "./_shared/layout.ts";
-import { LANGS, readPrefs, readTz, setPrefCookies, spoilerOn, THEMES, TIMEZONES, toPrefs } from "./_shared/prefs.ts";
+import { EUROPE_ZONES, LANGS, readPrefs, readTz, setPrefCookies, spoilerOn, THEMES, TIMEZONES, toPrefs, US_ZONES } from "./_shared/prefs.ts";
+import { cookieLine, saveSettings } from "./_shared/settings.ts";
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const prefs = readPrefs(request);
@@ -27,7 +28,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   <h2>${t.country}</h2>
   ${segmented(t.country, (Object.keys(COUNTRIES) as Country[]).map((v) => ({ label: countryName(v, prefs.lang), name: "country", value: v, on: readCountry(request) === v })))}
   <h2>${t.timezone}</h2>
-  ${segmented(t.timezone, Object.entries(TIMEZONES).map(([v, label]) => ({ label, name: "tz", value: v, on: readTz(request) === v })))}
+  ${[EUROPE_ZONES, US_ZONES].map((zones, i) => segmented(`${t.timezone} · ${t.zoneGroups[i]}`, Object.entries(zones).map(([v, label]) => ({ label, name: "tz", value: v, on: readTz(request) === v })))).join("")}
   <h2>${t.spoiler}</h2>
   ${segmented(t.spoiler, ["on", "off"].map((v) => ({ label: v === "on" ? t.on : t.off, name: "spoiler", value: v, on: spoilerOn(request) === (v === "on") })))}
 </form>
@@ -47,11 +48,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   }
   const headers = new Headers({ Location: "/settings" });
   setPrefCookies(headers, prefs);
-  const keep = (name: string, value: string) => headers.append("Set-Cookie", `${name}=${value}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`);
+  const changes: Record<string, string> = {};
+  const keep = (name: string, value: string) => { changes[name] = value; headers.append("Set-Cookie", cookieLine(name, value)); };
   const country = String(form.get("country") ?? "");
   if (Object.hasOwn(COUNTRIES, country)) keep("country", country);
   const tz = String(form.get("tz") ?? "");
-  if (Object.hasOwn(TIMEZONES, tz)) keep("tz", tz.replace("/", "%2F"));
+  if (Object.hasOwn(TIMEZONES, tz)) keep("tz", tz);
   const accent = ACCENTS.find((v) => v === form.get("accent"));
   if (accent === "team") {
     // The first team the user added to favorites.
@@ -60,6 +62,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     else headers.set("Location", "/settings?noteam=1");
   } else if (accent) keep("accent", accent);
   const spoiler = form.get("spoiler");
-  if (spoiler === "on" || spoiler === "off") headers.append("Set-Cookie", `spoiler=${spoiler}; Path=/; Max-Age=31536000; SameSite=Lax; Secure`);
+  if (spoiler === "on" || spoiler === "off") keep("spoiler", spoiler);
+  if (user) await saveSettings(env.MH, user, changes);
   return new Response(null, { status: 303, headers });
 };

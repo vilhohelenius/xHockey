@@ -2,7 +2,8 @@
 // signature need not be re-verified (per Google's docs); iss and aud are still checked.
 import { cookie, createSession, type Env } from "../_shared/auth.ts";
 import { dictFor, render } from "../_shared/layout.ts";
-import { readCookie, safeNext, setPrefCookies, toPrefs } from "../_shared/prefs.ts";
+import { readCookie, safeNext } from "../_shared/prefs.ts";
+import { syncSettings } from "../_shared/settings.ts";
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url);
@@ -38,9 +39,6 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const headers = new Headers({ Location: user ? target : `/login/join?next=${encodeURIComponent(target)}` });
   headers.append("Set-Cookie", await createSession(env, claims.sub, user?.username ?? null));
   headers.append("Set-Cookie", cookie("xh_oauth", "", 0, "/login"));
-  if (user) {
-    const saved = await env.MH.prepare("SELECT lang, theme FROM user_prefs WHERE username = ?").bind(user.username).first<{ lang: string; theme: string }>();
-    if (saved) setPrefCookies(headers, toPrefs(saved.lang, saved.theme));
-  }
+  if (user) await syncSettings(env, request, user.username, headers);
   return new Response(null, { status: 303, headers });
 };

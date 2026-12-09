@@ -1,6 +1,6 @@
 // Rendering for the front page: game cards (also in spoiler mode), country players, next game day.
 import type { Country } from "./country.ts";
-import { dayLabel, timeLabel } from "./dates.ts";
+import { dayLabel, localDate, timeLabel } from "./dates.ts";
 import type { Dict, Lang } from "./i18n.ts";
 import { escapeHtml as esc } from "./layout.ts";
 import type { LiveStatus, ParsedBoxScore } from "./mh/boxScoreCache.ts";
@@ -40,7 +40,7 @@ export function countryPlayers({ game, box }: GameData, country: Country) {
   };
 }
 
-export function gameCard(data: GameData, lang: Lang, t: Dict, country: Country, spoiler = false, strip = false): string {
+export function gameCard(data: GameData, lang: Lang, t: Dict, country: Country, spoiler = false, strip = false, tz?: string): string {
   const { game, box, gsax } = data;
   const s = t.scores;
   const live = !game.is_finished && isGameLive(game);
@@ -57,7 +57,7 @@ export function gameCard(data: GameData, lang: Lang, t: Dict, country: Country, 
   ].join("");
   const stats = lines ? `<div class="finn-stats">${lines}</div>` : "";
   const note = game.is_finished && game.final_type !== "REG" ? (game.final_type === "OT" ? s.ot : s.so) : "";
-  const score = spoiler ? "?–?" : started ? `${game.away_score}<span class="dash">–</span>${game.home_score}` : `<span class="score-time">${timeLabel(game.start_time_utc, lang)}</span>`;
+  const score = spoiler ? "?–?" : started ? `${game.away_score}<span class="dash">–</span>${game.home_score}` : `<span class="score-time">${timeLabel(game.start_time_utc, lang, tz)}</span>`;
   const [ca, ch] = jerseyColors(game.away_abbrev, game.home_abbrev);
   const team = (abbrev: string, logo: string, side: "away" | "home") => {
     const img = `<img src="${esc(logo)}" alt="" class="logo" loading="lazy">`;
@@ -115,31 +115,31 @@ export function countrySection(games: GameData[], t: Dict, country: Country, tit
 export const countryBox = (title: string, body: string): string =>
   `<section class="country-box"><h2 class="country-head">${esc(title)}</h2>${body}</section>`;
 
-export function nextRoundSection(games: GameRow[], title: string, lang: Lang, withDay = false): string {
+export function nextRoundSection(games: GameRow[], title: string, lang: Lang, withDay = false, tz?: string): string {
   const cells = games.map((g) => {
     const [ca, ch] = jerseyColors(g.away_abbrev, g.home_abbrev);
-    return `<a class="next-game" style="--ca:${ca};--ch:${ch}" href="/games/${g.game_id}"><span><img src="${esc(g.away_logo)}" alt="" loading="lazy"> – <img src="${esc(g.home_logo)}" alt="" loading="lazy"></span><span>${esc(g.away_abbrev)} – ${esc(g.home_abbrev)}</span>${withDay ? `<small>${esc(dayLabel(g.date, lang))}</small>` : ""}<b>${timeLabel(g.start_time_utc, lang)}</b></a>`;
+    return `<a class="next-game" style="--ca:${ca};--ch:${ch}" href="/games/${g.game_id}"><span><img src="${esc(g.away_logo)}" alt="" loading="lazy"> – <img src="${esc(g.home_logo)}" alt="" loading="lazy"></span><span>${esc(g.away_abbrev)} – ${esc(g.home_abbrev)}</span>${withDay ? `<small>${esc(dayLabel(localDate(g.start_time_utc, tz), lang))}</small>` : ""}<b>${timeLabel(g.start_time_utc, lang, tz)}</b></a>`;
   });
   return games.length ? `<section class="panel"><h2>${title}</h2><div class="next-grid">${cells.join("")}</div></section>` : "";
 }
 
 // Score strips: full score rows on wide screens, small boxes (logos, score, colours) in the phone top bar.
 // Each item sits in a .drum wrapper that static/top.js turns.
-export function scoreStrips(current: GameRow[], upcoming: GameRow[], hidden: boolean, lang: Lang, t: Dict, country: Country): { before: string; mini: string } {
+export function scoreStrips(current: GameRow[], upcoming: GameRow[], hidden: boolean, lang: Lang, t: Dict, country: Country, tz?: string): { before: string; mini: string } {
   const drum = (html: string) => `<span class="drum">${html}</span>`;
   const small = (game: GameRow, hide: boolean) => {
     const started = !!game.is_finished || isGameLive(game);
     const [ca, ch] = jerseyColors(game.away_abbrev, game.home_abbrev);
-    const middle = !started ? timeLabel(game.start_time_utc, lang) : hide ? "?–?" : `${game.away_score}–${game.home_score}`;
+    const middle = !started ? timeLabel(game.start_time_utc, lang, tz) : hide ? "?–?" : `${game.away_score}–${game.home_score}`;
     return `<a class="mini-game" style="--ca:${ca};--ch:${ch}" href="/games/${game.game_id}${started && !hide ? "?show=1" : ""}" aria-label="${esc(game.away_abbrev)} – ${esc(game.home_abbrev)}"><img src="${esc(game.away_logo)}" alt=""><b${started ? "" : ' class="soon"'}>${middle}</b><img src="${esc(game.home_logo)}" alt="">${!game.is_finished && started ? '<span class="live-dot"></span>' : ""}</a>`;
   };
   const row = (cell: (g: GameRow, hide: boolean) => string) => {
-    const later = upcoming.length ? drum(`<span class="strip-day">${esc(dayLabel(upcoming[0].date, lang))}</span>`) : "";
+    const later = upcoming.length ? drum(`<span class="strip-day">${esc(dayLabel(localDate(upcoming[0].start_time_utc, tz), lang))}</span>`) : "";
     return current.map((g) => drum(cell(g, hidden))).join("") + later + upcoming.map((g) => drum(cell(g, false))).join("");
   };
   if (!current.length && !upcoming.length) return { before: "", mini: "" };
   return {
-    before: `<div class="strip" data-swap>${row((g, hide) => gameCard({ game: g, box: null }, lang, t, country, hide, true))}</div>`,
+    before: `<div class="strip" data-swap>${row((g, hide) => gameCard({ game: g, box: null }, lang, t, country, hide, true, tz))}</div>`,
     mini: `<div class="drumbar" data-swap>${row(small)}</div>`,
   };
 }

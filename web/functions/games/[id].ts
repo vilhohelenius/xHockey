@@ -2,7 +2,7 @@
 // player stats (basic / on-ice xG / Game Score switch client-side). Unplayed games show a preview.
 import type { Env } from "../_shared/auth.ts";
 import { readCountry } from "../_shared/country.ts";
-import { dayLabel, timeLabel } from "../_shared/dates.ts";
+import { dayLabel, localDate, timeLabel } from "../_shared/dates.ts";
 import { gameScoreTable, onIceTable, shotMap, xgFlow, xgShare, type OnIce, type Shot } from "../_shared/gameCharts.ts";
 import { img, playerTables, statBars, statHeader, timeline } from "../_shared/gamePage.ts";
 import { dicts } from "../_shared/i18n.ts";
@@ -14,7 +14,7 @@ import type { GameScoreCounts } from "../_shared/mh/gameScore.ts";
 import { jerseyColors } from "../_shared/mh/teamColors.ts";
 import { TEAM_IDS } from "../_shared/mh/teamIds.ts";
 import type { GameRow, TeamStatRow } from "../_shared/mh/types.ts";
-import { readPrefs, spoilerOn } from "../_shared/prefs.ts";
+import { readPrefs, readTz, spoilerOn } from "../_shared/prefs.ts";
 import { preview, teamPicker } from "../_shared/preview.ts";
 import { liveLabel } from "../_shared/scores.ts";
 import { highlightLinks } from "../_shared/youtube.ts";
@@ -113,7 +113,7 @@ ${onice.size ? xgShare(away, home, onice, t) : ""}`;
   const note = !hidden && game.is_finished && game.final_type !== "REG" ? (game.final_type === "OT" ? t.scores.ot : t.scores.so) : "";
   const score = hidden ? "?–?" : started
     ? `<span>${game.away_score}</span><span class="dash">–</span><span>${game.home_score}</span>`
-    : `<span class="score-time">${timeLabel(game.start_time_utc, prefs.lang)}</span>`;
+    : `<span class="score-time">${timeLabel(game.start_time_utc, prefs.lang, readTz(request))}</span>`;
   const team = (s: "away" | "home") => {
     const logo = img(game[`${s}_logo`], "logo"), name = `<span class="abbrev">${esc(game[`${s}_abbrev`])}</span>`;
     // Team pages are not built yet; link to Morning Hockey's.
@@ -121,7 +121,7 @@ ${onice.size ? xgShare(away, home, onice, t) : ""}`;
   };
   const youtube = hidden ? undefined : links.get(id);
   const content = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/cards.css"><div class="mh" id="game"${live && !hidden ? " data-live" : ""}>
-<div class="game-head"><a class="back-link" href="/">← ${t.game.back}</a><span>${esc(dayLabel(game.date, prefs.lang))}</span></div>
+<div class="game-head"><a class="back-link" href="/">← ${t.game.back}</a><span>${esc(dayLabel(localDate(game.start_time_utc, readTz(request)), prefs.lang))}</span></div>
 <section class="game-card jersey-card" style="--ca:${ca};--ch:${ch}">
 <div class="score-row${note ? " has-note" : ""}"><span class="jc-half jc-away" data-abbr="${esc(game.away_abbrev)}" aria-hidden="true"></span><span class="jc-half jc-home" data-abbr="${esc(game.home_abbrev)}" aria-hidden="true"></span>${team("away")}<div class="score">${score}</div>${team("home")}${note ? `<span class="score-note">${note}</span>` : ""}</div>
 ${hidden ? "" : game.is_finished ? `<p class="mt-final-label">${t.game.final}</p>` : live ? `<p class="live-tag"><span class="live-dot"></span>${esc(liveLabel(box?.live ?? null, t.scores))}</p>` : ""}

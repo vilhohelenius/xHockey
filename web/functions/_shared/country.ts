@@ -1,5 +1,5 @@
 // The "selected country" and accent colour settings. Per-browser cookies, like the spoiler shield.
-// ponytail: not synced between devices; that needs two new user_prefs columns in production.
+// Saved to the account too (user_settings, see settings.ts), so they follow the user between devices.
 import type { Lang } from "./i18n.ts";
 import { TEAM_COLORS } from "./mh/teamColors.ts";
 import { readCookie } from "./prefs.ts";
