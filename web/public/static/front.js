@@ -180,21 +180,13 @@
   rememberDay();
   document.addEventListener("swapped", rememberDay);
 
-  // Back from the game page, a team page, ...: this history entry remembers the scroll position and the open card.
-  history.scrollRestoration = "manual";
-  function saveState() { try { history.replaceState({ y: scrollY, open: open ? open.id : null }, ""); } catch (e) {} }
+  // Back from the game page, a team page, ...: the browser restores the scroll itself (as in Morning Hockey); the open card is remembered in the history entry.
+  function saveState() { try { history.replaceState({ open: open ? open.id : null }, ""); } catch (e) {} }
   addEventListener("pagehide", saveState);
-  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "hidden") saveState(); });
   document.addEventListener("click", function (event) { if (event.target.closest("a[href]")) saveState(); }, true);
   var saved = history.state;
-  if (saved && typeof saved.y === "number") {
-    var again = saved.open && document.querySelector('#day a.game-card[href^="/games/' + saved.open + '"]');
-    if (again) again.click();
-    var restore = function () { scrollTo(0, saved.y); };
-    restore();
-    addEventListener("load", restore);
-    setTimeout(restore, 300);
-  }
+  var again = saved && saved.open && document.querySelector('#day a.game-card[href^="/games/' + saved.open + '"]');
+  if (again) again.click();
 
   // Column sorting of the country tables: first click descending (names ascending), then reversed.
   document.addEventListener("click", function (event) {
