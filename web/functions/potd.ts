@@ -7,6 +7,7 @@ import { dicts } from "./_shared/i18n.ts";
 import { render } from "./_shared/layout.ts";
 import { clusters, roundDone } from "./_shared/mh/dayGames.ts";
 import type { GameRow } from "./_shared/mh/types.ts";
+import { periodTop, topCards, type Kind } from "./_shared/periodTop.ts";
 import { readPrefs } from "./_shared/prefs.ts";
 
 const PER_PAGE = 12;
@@ -28,6 +29,13 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   // A night without Game Score data would crown a goalie by default.
   const nights = clusters(started).filter((r) => roundDone(r, next?.start_time_utc) && r.some((g) => withData.has(g.game_id))).reverse();
 
+  const tops = await Promise.all((["week", "month"] as Kind[]).map(async (kind) => {
+    const saved = await periodTop(env.XH, env.MH, games.results, kind, t).catch((error) => (console.error("Period top three failed:", error), null));
+    return saved?.picks.length ? `<div class="potd-grid" data-top="${kind}"${kind === "week" ? "" : " hidden"}>${topCards(saved, kind, t, prefs.lang)}</div>` : "";
+  }));
+  if (!tops[0]) tops[1] = tops[1].replace(" hidden", "");
+  const topBox = tops.some(Boolean) ? `${tops[0] && tops[1] ? `<div class="seg potd-top-seg" role="group">${(["week", "month"] as Kind[]).filter((_, i) => tops[i]).map((k, i) => `<button type="button" data-show="${k}" aria-pressed="${i === 0}">${k === "week" ? f.weekLabel : f.monthLabel}</button>`).join("")}</div>` : ""}${tops.join("")}<script>document.querySelectorAll(".potd-top-seg button").forEach(function(b){b.onclick=function(){document.querySelectorAll(".potd-top-seg button").forEach(function(x){x.setAttribute("aria-pressed",String(x===b))});document.querySelectorAll("[data-top]").forEach(function(g){g.hidden=g.dataset.top!==b.dataset.show})}})</script>` : "";
+
   const pages = Math.max(1, Math.ceil(nights.length / PER_PAGE));
   const current = Math.min(pages, Math.max(1, Math.trunc(Number(url.searchParams.get("page"))) || 1));
   const from = (current - 1) * PER_PAGE;
@@ -43,5 +51,5 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
   const numbers = Array.from({ length: pages }, (_, i) => `<a href="/potd?page=${i + 1}"${i + 1 === current ? ' aria-current="page"' : ""}>${i + 1}</a>`).join("");
   const nav = `<nav class="potd-pages" aria-label="${f.potdPages}"><small>${from + 1}–${Math.min(from + PER_PAGE, nights.length)} / ${nights.length} ${f.potdNights}</small>${pages > 1 ? `<div>${numbers}</div>` : ""}</nav>`;
-  return page(`${nav}<div class="potd-grid">${cards.join("")}</div>${pages > 1 ? nav : ""}`);
+  return page(`${topBox}${nav}<div class="potd-grid">${cards.join("")}</div>${pages > 1 ? nav : ""}`);
 };
