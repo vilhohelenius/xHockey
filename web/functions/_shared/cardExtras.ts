@@ -23,8 +23,8 @@ export const logo = (abbrev: string, cls = "tl") =>
 const teamLink = (abbrev: string) => `<a class="tl-link" href="/team/${esc(abbrev)}">${logo(abbrev)}${esc(abbrev)}</a>`;
 
 /** A player cell: headshot, linked name and the nationality flag. */
-const who = (id: number, name: string, headshot: string, nation: string, jersey?: number) =>
-  `<span class="who">${headshot ? `<img class="who-img" src="${esc(headshot)}" alt="" loading="lazy" width="28" height="28">` : ""}<a href="/player/${id}">${esc(name)}</a>${nationalityFlag(nation)}${jersey ? `<small class="jersey">#${jersey}</small>` : ""}</span>`;
+const who = (id: number, name: string, headshot: string, nation: string, jersey?: number | string) =>
+  `<span class="who">${headshot ? `<img class="who-img" src="${esc(headshot)}" alt="" loading="lazy" width="28" height="28">` : ""}<a href="/player/${id}">${esc(name)}</a>${nationalityFlag(nation)}${jersey ? `<small class="jersey">${typeof jersey === "number" ? `#${jersey}` : esc(jersey)}</small>` : ""}</span>`;
 
 /** A stats-page style table: rank column, a name column, then numbers. */
 interface TRow { rank: string | number; name: string; team?: string; cells: (string | number)[]; me?: boolean }
@@ -154,41 +154,47 @@ export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, S
 // ---------- roster (team page and game preview) ----------
 const pctOf = (o: Record<string, number>) => ((o.on_xg_for ?? 0) || (o.on_xg_against ?? 0) ? (100 * (o.on_xg_for ?? 0)) / ((o.on_xg_for ?? 0) + (o.on_xg_against ?? 0)) : null);
 const sortable = (label: string, head: [string, boolean?][], rows: string) =>
-  `<div class="cx-roster-wrap" tabindex="0" role="region" aria-label="${esc(label)}"><table class="cx cx-roster"><thead><tr>${head.map(([h, asc]) => `<th scope="col"${asc ? " data-asc" : ""}><button type="button">${h}</button></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  `<div class="cx-roster-wrap" data-kind="${label.toLowerCase()}" tabindex="0" role="region" aria-label="${esc(label)}"><table class="cx cx-roster"><thead><tr>${head.map(([h, asc]) => `<th scope="col"${asc ? " data-asc" : ""}><button type="button">${h}</button></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
 const td = (v: number | string | null, text: string | number, strong = false) => `<td data-v="${v ?? -999}">${strong ? `<b>${text}</b>` : text}</td>`;
 
 /** Skater and goalie tables, sortable: sticky name (photo, flag, small jersey number), points from the NHL, ixG / xGF% / WAR from xHockey. */
-export function rosterTables(abbrev: string, skaters: TeamRosterSkaterRow[], goalies: TeamRosterGoalieRow[], xg: Map<number, SeasonXg>, wars: Map<number, Row>): string {
-  const row = (name: string, id: number, who_: string, cells: string) => `<tr><th scope="row" data-v="${esc(name)}">${who_}</th>${cells}</tr>`;
+export function rosterTables(abbrev: string, skaters: TeamRosterSkaterRow[], goalies: TeamRosterGoalieRow[], xg: Map<number, SeasonXg>, wars: Map<number, Row>, byTeam = false): string {
+  // byTeam (a country's players): the team abbreviation sits where the jersey number would, and rows carry what the filters read.
+  const row = (name: string, id: number, who_: string, cells: string, attrs = "") => `<tr${attrs}><th scope="row" data-v="${esc(name)}">${who_}</th>${cells}</tr>`;
   const war = (id: number) => wars.get(id) ? td(num(wars.get(id), "war"), num(wars.get(id), "war").toFixed(2)) : td(null, "–");
   const sk = sortable("Skaters", [["Skater"], ["Pos"], ["GP"], ["G"], ["A"], ["P"], ["+/-"], ["ixG"], ["xGF%"], ["WAR"]], skaters.map((p) => {
     const x = xg.get(p.player_id);
-    return row(p.name, p.player_id, who(p.player_id, p.name, p.headshot, p.nationality, p.sweater_number),
+    return row(p.name, p.player_id, who(p.player_id, p.name, p.headshot, p.nationality, byTeam ? p.team_abbrev : p.sweater_number),
       `<td data-v="${esc(p.position)}">${esc(p.position)}</td>${td(p.games_played, p.games_played)}${td(p.goals, p.goals)}${td(p.assists, p.assists)}${td(p.points, p.points, true)}${td(p.plus_minus, signed(p.plus_minus))}`
-      + `${x?.all.xg !== undefined ? td(x.all.xg, x.all.xg.toFixed(1)) : td(null, "–")}${x ? td(pctOf(x.all), xgfPct(x.all)) : td(null, "–")}${war(p.player_id)}`);
+      + `${x?.all.xg !== undefined ? td(x.all.xg, x.all.xg.toFixed(1)) : td(null, "–")}${x ? td(pctOf(x.all), xgfPct(x.all)) : td(null, "–")}${war(p.player_id)}`, byTeam ? ` data-pos="${esc(p.position)}" data-team="${esc(p.team_abbrev)}" data-gp="${p.games_played}"` : "");
   }).join(""));
   const gl = goalies.length ? sortable("Goalies", [["Goalie"], ["GP"], ["W"], ["L"], ["OTL"], ["GAA", true], ["SV%"], ["WAR"]], goalies.map((g) =>
     row(g.name, g.player_id, who(g.player_id, g.name, g.headshot, g.nationality, g.sweater_number),
-      `${td(g.games_played, g.games_played)}${td(g.wins, g.wins)}${td(g.losses, g.losses)}${td(g.ot_losses, g.ot_losses)}${td(g.goals_against_average, g.goals_against_average.toFixed(2))}${td(g.save_pct, sv(g.save_pct))}${war(g.player_id)}`)).join("")) : "";
+      `${td(g.games_played, g.games_played)}${td(g.wins, g.wins)}${td(g.losses, g.losses)}${td(g.ot_losses, g.ot_losses)}${td(g.goals_against_average, g.goals_against_average.toFixed(2))}${td(g.save_pct, sv(g.save_pct))}${war(g.player_id)}`, byTeam ? ` data-pos="G" data-team="${esc(g.team_abbrev)}" data-gp="${g.games_played}"` : "")).join("")) : "";
   return sk + gl + `<p class="card-note">Points from the NHL; ixG, xGF% (on-ice, all situations) and WAR from xHockey.</p>`;
 }
 
 /** xG and WAR of the given players' current season, by id (primary-key lookups, no table scans). */
 export async function rosterXh(xh: D1Database, ids: number[]): Promise<{ xg: Map<number, SeasonXg>; wars: Map<number, Row> }> {
-  const none = { xg: new Map<number, SeasonXg>(), wars: new Map<number, Row>() };
-  if (!ids.length) return none;
+  const out = { xg: new Map<number, SeasonXg>(), wars: new Map<number, Row>() };
+  if (!ids.length) return out;
   try {
     const season = (await xh.prepare("SELECT MAX(season) AS s FROM team_rows").first<{ s: number }>())?.s;
-    const list = ids.map(() => "?").join(",");
-    const [x, w] = await Promise.all([
-      xh.prepare(`SELECT id, json_extract(data, '$.all') AS a FROM skater_rows WHERE season = ? AND "window" = 'season' AND id IN (${list})`).bind(season, ...ids).all<{ id: number; a: string | null }>(),
-      xh.prepare(`SELECT id, json_extract(data, '$.all.war') AS war FROM war_rows WHERE season = ? AND "window" = 'season' AND id IN (${list})`).bind(season, ...ids).all<Row>(),
-    ]);
-    return { xg: new Map(x.results.map((r) => [r.id, { all: r.a ? JSON.parse(r.a) : {}, five: {} } as SeasonXg])), wars: new Map(w.results.map((r) => [Number(r.id), r])) };
+    // D1 takes 100 bound values a query
+    for (let i = 0; i < ids.length; i += 90) {
+      const part = ids.slice(i, i + 90);
+      const list = part.map(() => "?").join(",");
+      const [x, w] = await Promise.all([
+        xh.prepare(`SELECT id, json_extract(data, '$.all') AS a FROM skater_rows WHERE season = ? AND "window" = 'season' AND id IN (${list})`).bind(season, ...part).all<{ id: number; a: string | null }>(),
+        xh.prepare(`SELECT id, json_extract(data, '$.all.war') AS war FROM war_rows WHERE season = ? AND "window" = 'season' AND id IN (${list})`).bind(season, ...part).all<Row>(),
+      ]);
+      for (const r of x.results) out.xg.set(r.id, { all: r.a ? JSON.parse(r.a) : {}, five: {} } as SeasonXg);
+      for (const r of w.results) out.wars.set(Number(r.id), r);
+    }
   } catch (error) {
     console.error("Roster xG lookup failed:", error);
-    return none;
   }
+  return out;
 }
 
 // ---------- team ----------
