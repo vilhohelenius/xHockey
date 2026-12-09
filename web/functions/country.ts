@@ -36,7 +36,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const scorers = data.flatMap((d) => countryPlayers(d, country).skaters).filter((p) => p.points > 0)
       .map((p) => ({ lastName: p.name.slice(p.name.lastIndexOf(" ") + 1), goals: p.goals, assists: p.assists }));
     const digest = scorers.length ? (prefs.lang === "fi" ? buildDigest : englishDigest)([], scorers, []) : "";
-    news = (digest ? `<p class="country-digest">${digest}</p>` : "") + countrySection(data, t, country, w.night);
+    news = (digest ? `<p class="country-digest">${digest}</p>` : "") + countrySection(data, t, country, w.night, 99);
     const card = await weekCard(env, t, prefs.lang, country);
     if (card) news += `<section class="country-week">${card}</section>`;
     if (!round.length) news = `<p class="empty-note">${w.none}</p>`;
@@ -57,7 +57,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
   const body = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/cards.css"><link rel="stylesheet" href="/static/xh.css?v=20261209"><div class="mh" id="country">
 <div class="page-header"><h1>${nationalityFlag(country)} ${esc(countryTitle(country, prefs.lang))}</h1></div>
-<nav class="seg" id="country-views"><button type="button" aria-pressed="true" data-view="news">${w.news}</button><button type="button" aria-pressed="false" data-view="table">${w.table}</button></nav>
+<nav class="seg" id="country-views" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" aria-pressed="true" data-view="news">${w.news}</button><button type="button" aria-pressed="false" data-view="table">${w.table}</button></nav>
 <div data-view-pane="news">${news}</div><div data-view-pane="table" hidden>${table}</div></div>
 <script src="/static/roster.js" defer></script><script src="/static/country.js" defer></script>`;
   return render(request, { path: "/country", title: countryTitle(country, prefs.lang), content: body, prefs });
@@ -74,7 +74,7 @@ async function weekCard(env: Env, t: (typeof dicts)["en"], lang: "en" | "fi", co
     const boxes = await getCachedBoxScores(env.MH, ids);
     const games: GameData[] = results.map((game) => ({ game, box: boxes.get(game.game_id) ?? null }));
     const won = await winner(env.XH, env.MH, games, t, (nation) => nation === country);
-    return won ? nightCard(won, today, t, lang, "", words[lang].week) : "";
+    return won ? nightCard(won, today, t, lang, "", `${countryTitle(country, lang)} · ${words[lang].week}`) : "";
   } catch (error) {
     console.error("Best of the week failed:", error);
     return "";

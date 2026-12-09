@@ -140,15 +140,14 @@ document.addEventListener("submit", async (e) => {
     button.setAttribute("aria-pressed", String(add));
 });
 
-// Help popovers open next to their ⓘ button, kept inside the viewport.
-document.addEventListener("toggle", function (e) {
+// Help popovers open next to their ⓘ button, kept inside the viewport (placed before they show, so no flash in the middle).
+document.addEventListener("beforetoggle", function (e) {
   var pop = e.target;
   if (!pop.classList || !pop.classList.contains("help-pop") || e.newState !== "open") return;
   var btn = document.querySelector('[popovertarget="' + pop.id + '"]');
   if (!btn) return;
-  var r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight, m = 8;
+  var r = btn.getBoundingClientRect(), w = Math.min(320, innerWidth * 0.9), m = 8;
   var left = Math.min(Math.max(m, r.left + r.width / 2 - w / 2), innerWidth - w - m);
-  var top = r.bottom + 4;
-  if (top + h > innerHeight - m) top = Math.max(m, r.top - h - 4);
-  pop.style.cssText += ";margin:0;inset:auto;left:" + left + "px;top:" + top + "px";
+  var v = r.top > innerHeight / 2 ? "bottom:" + (innerHeight - r.top + 4) + "px;top:auto" : "top:" + (r.bottom + 4) + "px;bottom:auto";
+  pop.style.cssText += ";margin:0;inset:auto;right:auto;left:" + left + "px;" + v;
 }, true);

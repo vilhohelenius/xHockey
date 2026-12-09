@@ -85,7 +85,7 @@ ${data.youtube ? `<a class="card-line youtube" href="${esc(data.youtube)}" targe
 }
 
 // Morning Hockey's "Yön suomalaiset" table (finnishNight.ts), in the selected country's color.
-export function countrySection(games: GameData[], t: Dict, country: Country, title: string): string {
+export function countrySection(games: GameData[], t: Dict, country: Country, title: string, limit = 5): string {
   if (!games.length) return "";
   const s = t.scores;
   const all = games.flatMap((d) => {
@@ -107,8 +107,8 @@ export function countrySection(games: GameData[], t: Dict, country: Country, tit
   const table = (head: string[], rows: string[]) =>
     rows.length ? `<div class="yf-scroll"><table class="yf"><thead><tr>${head.map((h, i) => (i === head.length - 1 ? `<th>${h}</th>` : `<th><button type="button">${h}</button></th>`)).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : "";
   const body =
-    table([s.skater, "G", "A", "PTS", "+/-", "TOI", s.game], skaters.slice(0, 5).map((p) => `<tr>${name(p, p.position)}<td>${p.goals}</td><td>${p.assists}</td><td class="pts">${p.points}</td><td>${signed(p.plus_minus)}</td><td>${esc(p.toi)}</td>${p.game}</tr>`)) +
-    table([s.goalie, "SV", "SV%", "W/L", "TOI", s.game], goalies.slice(0, 5).map((p) => `<tr>${name(p, "G")}<td>${p.saves}/${p.shots_against}</td><td class="pts">${p.shots_against ? p.save_pct.toFixed(3) : "–"}</td><td>${p.decision === "W" || p.decision === "L" ? p.decision : p.decision ? "OTL" : "–"}</td><td>${esc(p.toi)}</td>${p.game}</tr>`));
+    table([s.skater, "G", "A", "PTS", "+/-", "TOI", s.game], skaters.slice(0, limit).map((p) => `<tr>${name(p, p.position)}<td>${p.goals}</td><td>${p.assists}</td><td class="pts">${p.points}</td><td>${signed(p.plus_minus)}</td><td>${esc(p.toi)}</td>${p.game}</tr>`)) +
+    table([s.goalie, "SV", "SV%", "W/L", "TOI", s.game], goalies.slice(0, limit).map((p) => `<tr>${name(p, "G")}<td>${p.saves}/${p.shots_against}</td><td class="pts">${p.shots_against ? p.save_pct.toFixed(3) : "–"}</td><td>${p.decision === "W" || p.decision === "L" ? p.decision : p.decision ? "OTL" : "–"}</td><td>${esc(p.toi)}</td>${p.game}</tr>`));
   return countryBox(title, body || `<p class="empty">${s.countryNone}</p>`);
 }
 
