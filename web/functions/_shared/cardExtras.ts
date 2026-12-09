@@ -20,11 +20,12 @@ const NAME_TO_ABBREV = Object.fromEntries(Object.entries(TEAM_NAMES).map(([a, n]
 /** A team logo, light and dark variant (the theme CSS shows one). */
 export const logo = (abbrev: string, cls = "tl") =>
   abbrev ? `<img class="${cls} tl-light" src="https://assets.nhle.com/logos/nhl/svg/${esc(abbrev)}_light.svg" alt="" loading="lazy"><img class="${cls} tl-dark" src="https://assets.nhle.com/logos/nhl/svg/${esc(abbrev)}_dark.svg" alt="" loading="lazy">` : "";
+const teamLogo = (abbrev: string) => `<a class="tl-link" href="/team/${esc(abbrev)}" title="${esc(abbrev)}">${logo(abbrev)}</a>`;
 const teamLink = (abbrev: string) => `<a class="tl-link" href="/team/${esc(abbrev)}">${logo(abbrev)}${esc(abbrev)}</a>`;
 
 /** A player cell: headshot, linked name and the nationality flag. */
-const who = (id: number, name: string, headshot: string, nation: string, jersey?: number | string) =>
-  `<span class="who">${headshot ? `<img class="who-img" src="${esc(headshot)}" alt="" loading="lazy" width="28" height="28">` : ""}<a href="/player/${id}">${esc(name)}</a>${nationalityFlag(nation)}${jersey ? `<small class="jersey">${typeof jersey === "number" ? `#${jersey}` : esc(jersey)}</small>` : ""}</span>`;
+const who = (id: number, name: string, headshot: string, nation: string, jersey?: number | string, after = "") =>
+  `<span class="who">${headshot ? `<img class="who-img" src="${esc(headshot)}" alt="" loading="lazy" width="28" height="28">` : ""}<a href="/player/${id}">${esc(name)}</a>${nationalityFlag(nation)}${after}${jersey ? `<small class="jersey">${typeof jersey === "number" ? `#${jersey}` : esc(jersey)}</small>` : ""}</span>`;
 
 /** A stats-page style table: rank column, a name column, then numbers. */
 interface TRow { rank: string | number; name: string; team?: string; cells: (string | number)[]; me?: boolean }
@@ -175,12 +176,12 @@ export function rosterTables(abbrev: string, skaters: TeamRosterSkaterRow[], goa
   const war = (id: number) => wars.get(id) ? td(num(wars.get(id), "war"), num(wars.get(id), "war").toFixed(2)) : td(null, "–");
   const sk = sortable("Skaters", [["Skater"], ["Pos"], ["GP"], ["G"], ["A"], ["P"], ["+/-"], ["ixG"], ["xGF%"], ["WAR"]], skaters.map((p) => {
     const x = xg.get(p.player_id);
-    return row(p.name, p.player_id, who(p.player_id, p.name, p.headshot, p.nationality, byTeam ? p.team_abbrev : p.sweater_number),
+    return row(p.name, p.player_id, who(p.player_id, p.name, p.headshot, byTeam ? "" : p.nationality, byTeam ? undefined : p.sweater_number, byTeam ? teamLogo(p.team_abbrev) : ""),
       `<td data-v="${esc(p.position)}">${esc(p.position)}</td>${td(p.games_played, p.games_played)}${td(p.goals, p.goals)}${td(p.assists, p.assists)}${td(p.points, p.points, true)}${td(p.plus_minus, signed(p.plus_minus))}`
       + `${x?.all.xg !== undefined ? td(x.all.xg, x.all.xg.toFixed(1)) : td(null, "–")}${x ? td(pctOf(x.all), xgfPct(x.all)) : td(null, "–")}${war(p.player_id)}`, byTeam ? ` data-pos="${esc(p.position)}" data-team="${esc(p.team_abbrev)}" data-gp="${p.games_played}"` : "");
   }).join(""));
   const gl = goalies.length ? sortable("Goalies", [["Goalie"], ["GP"], ["W"], ["L"], ["OTL"], ["GAA", true], ["SV%"], ["WAR"]], goalies.map((g) =>
-    row(g.name, g.player_id, who(g.player_id, g.name, g.headshot, g.nationality, g.sweater_number),
+    row(g.name, g.player_id, who(g.player_id, g.name, g.headshot, byTeam ? "" : g.nationality, byTeam ? undefined : g.sweater_number, byTeam ? teamLogo(g.team_abbrev) : ""),
       `${td(g.games_played, g.games_played)}${td(g.wins, g.wins)}${td(g.losses, g.losses)}${td(g.ot_losses, g.ot_losses)}${td(g.goals_against_average, g.goals_against_average.toFixed(2))}${td(g.save_pct, sv(g.save_pct))}${war(g.player_id)}`, byTeam ? ` data-pos="G" data-team="${esc(g.team_abbrev)}" data-gp="${g.games_played}"` : "")).join("")) : "";
   return sk + gl + `<p class="card-note">Points from the NHL; ixG, xGF% (on-ice, all situations) and WAR from xHockey.</p>`;
 }

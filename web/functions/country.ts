@@ -2,18 +2,18 @@
 import type { Env } from "./_shared/auth.ts";
 import { rosterTables, rosterXh } from "./_shared/cardExtras.ts";
 import { countryTitle, readCountry, type Country } from "./_shared/country.ts";
-import { addDays, helsinkiToday, shortDate } from "./_shared/dates.ts";
+import { helsinkiToday, shortDate } from "./_shared/dates.ts";
 import { englishDigest } from "./_shared/digest.ts";
 import { loadGames } from "./_shared/front.ts";
 import { nightCard, winner } from "./_shared/frontStats.ts";
 import { milestones } from "./_shared/milestones.ts";
+import { newest, topCards } from "./_shared/periodTop.ts";
 import { nationalityFlag } from "./_shared/gamePage.ts";
 import { dicts } from "./_shared/i18n.ts";
 import { escapeHtml as esc, render } from "./_shared/layout.ts";
-import { getCachedBoxScores } from "./_shared/mh/boxScoreCache.ts";
 import { latestRound, loadRoundCandidates } from "./_shared/mh/dayGames.ts";
 import { buildDigest } from "./_shared/mh/favorites.ts";
-import type { GameRow, TeamRosterGoalieRow, TeamRosterSkaterRow } from "./_shared/mh/types.ts";
+import type { TeamRosterGoalieRow, TeamRosterSkaterRow } from "./_shared/mh/types.ts";
 import { readPrefs } from "./_shared/prefs.ts";
 import { countryBox, countryPlayers, countrySection, type GameData } from "./_shared/scores.ts";
 
@@ -45,8 +45,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const miles = nights.length ? await milestones(nights, prefs.lang) : [];
     const list = miles.length ? `<ul class="country-miles">${miles.map((m) => `<li>${m}</li>`).join("")}</ul>` : "";
     news = (digest ? `<div class="country-digest"><p>${digest}</p>${list}</div>` : "") + countrySection(data, t, country, w.night, 99);
-    const card = await weekCard(env, t, prefs.lang, country);
-    if (card) news += `<section class="country-week">${card}</section>`;
+    const cards = await topCards3(env, data, t, prefs.lang, country);
+    if (cards) news += `<div class="country-week">${cards}</div>`;
     if (!round.length) news = `<p class="empty-note">${w.none}</p>`;
   }
 
@@ -71,22 +71,26 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   return render(request, { path: "/country", title: countryTitle(country, prefs.lang), content: body, prefs });
 };
 
-/** The best single game of the last seven days by a player of the country, as a trimmed card. Cached box scores only. */
-async function weekCard(env: Env, t: (typeof dicts)["en"], lang: "en" | "fi", country: Country): Promise<string> {
+/** Player of the day (the latest round), of the week and of the month among the country's players; week and month are saved per country. */
+async function topCards3(env: Env, data: GameData[], t: (typeof dicts)["en"], lang: "en" | "fi", country: Country): Promise<string> {
+  const out: string[] = [];
   try {
-    const today = helsinkiToday();
-    const { results } = await env.MH.prepare("SELECT * FROM games WHERE is_finished = 1 AND date >= ? AND date <= ? ORDER BY start_time_utc LIMIT 95")
-      .bind(addDays(today, -7), today).all<GameRow>();
-    if (!results.length) return "";
-    const ids = results.map((g) => g.game_id);
-    const boxes = await getCachedBoxScores(env.MH, ids);
-    const games: GameData[] = results.map((game) => ({ game, box: boxes.get(game.game_id) ?? null }));
-    const won = await winner(env.XH, env.MH, games, t, (nation) => nation === country);
-    const g = results.find((r) => r.game_id === won?.game);
-    const link = g ? `<a class="potd-all" href="/games/${g.game_id}?show=1">${esc(g.away_abbrev)} @ ${esc(g.home_abbrev)} · ${esc(shortDate(g.date, lang))} →</a>` : "";
-    return won ? nightCard(won, today, t, lang, link, `${countryTitle(country, lang)} · ${words[lang].week}`) : "";
+    const won = await winner(env.XH, env.MH, data, t, (nation) => nation === country);
+    if (won) {
+      const g = data.find((d) => d.game.game_id === won.game)?.game;
+      const link = g ? `<a class="potd-all" href="/games/${g.game_id}?show=1">${esc(g.away_abbrev)} @ ${esc(g.home_abbrev)} · ${esc(shortDate(g.date, lang))} →</a>` : "";
+      out.push(nightCard(won, g?.date ?? helsinkiToday(), t, lang, link));
+    }
   } catch (error) {
-    console.error("Best of the week failed:", error);
-    return "";
+    console.error("Country player of the day failed:", error);
   }
+  for (const kind of ["week", "month"] as const) {
+    try {
+      const saved = await newest(env.XH, env.MH, kind, t, country);
+      if (saved?.picks.length) out.push(topCards({ ...saved, picks: saved.picks.slice(0, 1) }, kind, t, lang, false));
+    } catch (error) {
+      console.error(`Country player of the ${kind} failed:`, error);
+    }
+  }
+  return out.join("");
 }

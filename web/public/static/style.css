@@ -432,5 +432,4 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 .star-tiles .star-gs { background: #f5c84c; color: #141417; }
 .star-tiles .star-gs small { color: inherit; opacity: .7; }
 
-.country-more { display: block; margin: -4px 0 14px; padding: 10px 14px; text-align: center; font-weight: 600; color: var(--text); text-decoration: none; background: var(--card-bg); border: 1px solid var(--border); border-radius: 0 0 14px 0; }
-.country-more:hover { border-color: var(--accent); }
+.country-more { display: block; width: fit-content; margin: 0 0 14px; padding: 6px 0; font-size: .8rem; font-weight: 600; }
