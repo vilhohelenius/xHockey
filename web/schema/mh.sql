@@ -63,3 +63,6 @@ CREATE TABLE IF NOT EXISTS favorite_players (
 
 -- Player of the Day card as it was on its night (new in xHockey).
 CREATE TABLE IF NOT EXISTS potd_cards (night_game_id INTEGER PRIMARY KEY, data TEXT NOT NULL, saved_at TEXT NOT NULL);
+
+-- Games whose result a signed-in user has marked seen behind the spoiler shield (new in xHockey).
+CREATE TABLE IF NOT EXISTS spoiler_seen (username TEXT NOT NULL, game_id INTEGER NOT NULL, PRIMARY KEY (username, game_id));

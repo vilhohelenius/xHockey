@@ -117,53 +117,80 @@
     th.setAttribute("aria-sort", dir);
   });
 
-  var root = document.getElementById("spoiler");
-  if (!root) return;
-  var boxes = [].slice.call(root.querySelectorAll(".seen-toggle"));
+  // Spoiler view. Seen games live in localStorage and, when signed in, in the account (data-seen), so every device agrees.
+  // It is rebuilt in place when box scores arrive late, so everything is bound again after each swap.
+  var root = null, boxes = [];
   var all = function () { return boxes.every(function (b) { return b.checked; }); };
   function load() { try { return JSON.parse(localStorage.getItem("spoiler_seen") || "[]"); } catch (e) { return []; } }
   function remember(id) {
     try { localStorage.setItem("spoiler_seen", JSON.stringify(load().filter(function (x) { return x !== id; }).concat(id).slice(-300))); } catch (e) {}
   }
+  function save(ids) {
+    if (root.dataset.user !== "1" || !ids.length) return;
+    fetch("/spoiler-seen", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ids: ids }), keepalive: true }).catch(function () {});
+  }
   // One-way: a revealed result cannot be hidden again.
-  function check(box) {
+  function check(box, quiet) {
+    var fresh = !box.checked;
     box.checked = true;
     box.disabled = true;
     remember(box.id);
     if (all()) document.cookie = "spoiler_seen=" + encodeURIComponent(root.dataset.round) + "; path=/; max-age=259200; samesite=lax";
+    if (fresh && !quiet) save([box.id.replace("seen-", "")]);
   }
   function show(card) {
     var body = card.querySelector(".spoiler-body");
     body.querySelector(".score").textContent = body.dataset.score;
     card.classList.add("shown");
   }
-  var seen = load();
-  boxes.forEach(function (box) {
-    var card = box.parentNode, body = card.querySelector(".spoiler-body"), id = box.id.replace("seen-", "");
-    // Once marked seen, a tap anywhere on the score reveals it and opens the game panel.
-    var reveal = function () {
-      show(card);
-      toggle(id, body, root.dataset, body, function (panel) { card.after(panel); });
-    };
-    box.addEventListener("change", function () { check(box); });
-    card.querySelector(".reveal").addEventListener("click", reveal);
-    body.addEventListener("click", function (event) { if (box.checked && !event.target.closest("a")) reveal(); });
-    var link = card.querySelector(".youtube");
-    if (link) link.addEventListener("click", function () { check(box); });
-    if (seen.indexOf(box.id) >= 0) { check(box); show(card); }
-  });
-  document.getElementById("check-all").addEventListener("click", function () { boxes.forEach(check); });
+  function bindSpoiler() {
+    root = document.getElementById("spoiler");
+    if (!root) return;
+    boxes = [].slice.call(root.querySelectorAll(".seen-toggle"));
+    var account = (root.dataset.seen || "").split(",").filter(Boolean);
+    var seen = load();
+    var upload = [];
+    boxes.forEach(function (box) {
+      var card = box.parentNode, body = card.querySelector(".spoiler-body"), id = box.id.replace("seen-", "");
+      // Once marked seen, a tap anywhere on the score reveals it and opens the game panel (wide, after the card).
+      var reveal = function () {
+        show(card);
+        toggle(id, body, root.dataset, body, function (panel) { card.after(panel); });
+      };
+      box.addEventListener("change", function () { check(box); });
+      card.querySelector(".reveal").addEventListener("click", reveal);
+      body.addEventListener("click", function (event) { if (box.checked && !event.target.closest("a")) reveal(); });
+      var link = card.querySelector(".youtube");
+      if (link) link.addEventListener("click", function () { check(box); });
+      var inAccount = account.indexOf(id) >= 0;
+      if (inAccount || seen.indexOf(box.id) >= 0) {
+        check(box, true);
+        show(card);
+        if (!inAccount) upload.push(id);
+      }
+    });
+    save(upload);
+    root.querySelector("#check-all").addEventListener("click", function () {
+      var ids = [];
+      boxes.forEach(function (b) { if (!b.checked) ids.push(b.id.replace("seen-", "")); check(b, true); });
+      save(ids);
+    });
+  }
+  bindSpoiler();
+  document.addEventListener("swapped", bindSpoiler);
 
   // Leaving before everything is revealed: other pages may show results.
-  var dialog = document.getElementById("leave");
   var target = null;
   document.addEventListener("click", function (event) {
     var link = event.target.closest("a[href]");
-    if (!link || link.target || link.classList.contains("game-detail-full") || all()) return;
+    var dialog = document.getElementById("leave");
+    if (!root || !dialog || !document.contains(root) || !link || link.target || link.classList.contains("game-detail-full") || all()) return;
     event.preventDefault();
     target = link.href;
     dialog.returnValue = "";
     dialog.showModal();
   });
-  dialog.addEventListener("close", function () { if (dialog.returnValue === "leave" && target) location.href = target; });
+  document.addEventListener("close", function (event) {
+    if (event.target.id === "leave" && event.target.returnValue === "leave" && target) location.href = target;
+  }, true);
 })();

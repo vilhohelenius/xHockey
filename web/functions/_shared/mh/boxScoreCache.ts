@@ -362,24 +362,25 @@ export async function getBoxScore(
 }
 
 // A page that listed games whose box score fetch failed (e.g. a first view
-// right after many games finished: each uncached game costs 6 NHL fetches,
-// and one request has a limited fetch budget) reloads itself shortly so the
-// already-cached games are free and the rest get their turn. Max 5 tries per 10 min,
-// and never once the visitor has started revealing results.
+// right after many games finished: one request has a limited fetch budget)
+// swaps itself in place a few times so the already-cached games are free and
+// the rest get their turn. The marker sits inside the swapped block, so each
+// fresh copy says whether anything is still missing.
+export const missingMarker = (missing: number): string => `<i hidden data-missing="${missing}"></i>`;
+
 export function missingBoxRetryScript(missing: number): string {
   if (!missing) return "";
   return `<script>
 (function () {
-  try {
-    if (document.querySelector(".spoiler-reveal-toggle:checked")) return;
-    // Time-bucketed (10 min) so an exhausted budget doesn't block this page
-    // for the rest of the browser session.
-    var key = "box-retry:" + location.pathname + location.search + ":" + Math.floor(Date.now() / 600000);
-    var tries = Number(sessionStorage.getItem(key) || 0);
-    if (tries >= 5) return;
-    sessionStorage.setItem(key, String(tries + 1));
-    setTimeout(function () { location.reload(); }, 1000);
-  } catch (e) {}
+  var tries = 0;
+  function more() { var m = document.querySelector("[data-missing]"); return m && m.dataset.missing !== "0"; }
+  function tick() {
+    if (tries++ >= 6 || !more() || !window.swap) return;
+    // A spoiler view rebuilds its cards: not while a game panel is open.
+    if (document.querySelector("#spoiler .expand")) return setTimeout(tick, 3000);
+    setTimeout(function () { window.swap(location.href, true).then(tick, tick); }, 1200);
+  }
+  addEventListener("DOMContentLoaded", tick);
 })();
 </script>`;
 }

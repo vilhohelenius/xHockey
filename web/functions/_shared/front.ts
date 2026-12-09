@@ -4,7 +4,7 @@ import { getSession, type Env } from "./auth.ts";
 import { countryTitle, readCountry } from "./country.ts";
 import { addDays, dayLabel, helsinkiToday } from "./dates.ts";
 import { escapeHtml, render } from "./layout.ts";
-import { getBoxScore, loadBoxScoreRows, missingBoxRetryScript } from "./mh/boxScoreCache.ts";
+import { getBoxScore, loadBoxScoreRows, missingBoxRetryScript, missingMarker } from "./mh/boxScoreCache.ts";
 import { clusters, isGameLive, latestRound, loadRoundCandidates, MAX_DAY_OFFSET, MIN_DAY_OFFSET, roundDone, roundKey, selectDayGames } from "./mh/dayGames.ts";
 import type { GameRow } from "./mh/types.ts";
 import { dayOffset } from "./dayOffset.ts";
@@ -83,17 +83,26 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
     const round = current;
     const key = roundKey(round);
     // The bypass cookie holds the key of a round already revealed in full.
-    if (key && decodeURIComponent(readCookie(request, "spoiler_seen") ?? "") !== key) {
+    // Signed in: what was marked seen on any device is in the account.
+    const user = (await getSession(request, env))?.username ?? null;
+    const seen = new Set<number>();
+    if (user && round.length) {
+      const { results } = await db.prepare(`SELECT game_id FROM spoiler_seen WHERE username = ? AND game_id IN (${round.map(() => "?").join(",")})`)
+        .bind(user, ...round.map((g) => g.game_id)).all<{ game_id: number }>().catch(() => ({ results: [] as { game_id: number }[] }));
+      for (const r of results) seen.add(r.game_id);
+    }
+    const allSeen = round.length > 0 && round.every((g) => seen.has(g.game_id));
+    if (key && !allSeen && decodeURIComponent(readCookie(request, "spoiler_seen") ?? "") !== key) {
       const { data, missing } = await loadGames(db, round, budget);
       const links = await highlightLinks(db, round.filter((g) => g.is_finished));
       for (const d of data) d.youtube = links.get(d.game.game_id);
-      return page(`<div id="spoiler" data-round="${escapeHtml(key)}" ${panelLabels}>
+      return page(`<div id="spoiler" data-swap data-round="${escapeHtml(key)}" data-user="${user ? 1 : 0}" data-seen="${[...seen].join(",")}" ${panelLabels}>
 <div class="day-nav"><h2>${s.latestResults}<small>${escapeHtml(dayLabel(round[0].date, prefs.lang))} · ${s.games(round.length)}</small></h2>${refresh}</div>
 <p class="bulk"><button type="button" class="btn" id="check-all">${s.checkAll}</button></p>
 <div class="game-list">${data.map((d) => gameCard(d, prefs.lang, t, country, true)).join("")}</div>
 <p class="bulk"><a class="btn" href="/?spoiler=off">${s.exitSpoiler}</a></p>
 <dialog id="leave"><p>${s.exitConfirm}</p><form method="dialog"><button class="btn" value="stay">${s.stay}</button> <button class="btn" value="leave">${s.leave}</button></form></dialog>
-</div>${missingBoxRetryScript(missing)}`, strip(true));
+${missingMarker(missing)}</div>${missingBoxRetryScript(missing)}`, strip(true));
     }
   }
 
@@ -146,5 +155,5 @@ ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list
 ${favorites}
 ${stats}
 ${nextRoundSection(nextGames, s.nextRound, prefs.lang)}
-</div>${missingBoxRetryScript(day.missing + round.missing)}`, strip(false));
+${missingMarker(day.missing + round.missing)}</div>${missingBoxRetryScript(day.missing + round.missing)}`, strip(false));
 };
