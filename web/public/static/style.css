@@ -420,3 +420,13 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 .pt-more > summary { display: inline-block; cursor: pointer; list-style: none; }
 .pt-more > summary::-webkit-details-marker { display: none; }
 .pt-more[open] > summary { margin-bottom: 12px; }
+/* Player of the game, above the team stats of a game's panel. */
+.star-who { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; }
+.star-who b { font-size: 1.1rem; }
+.star-who span { color: var(--muted); font-weight: 700; }
+.star-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+.star-tiles > div { background: var(--card, rgba(128,128,128,.12)); border-radius: 8px; padding: 5px 8px; display: flex; flex-direction: column; }
+.star-tiles small { color: var(--muted); font-size: .66rem; text-transform: uppercase; }
+.star-tiles b { font-size: 1.05rem; }
+.star-tiles .star-gs { background: #f5c84c; color: #141417; }
+.star-tiles .star-gs small { color: inherit; opacity: .7; }

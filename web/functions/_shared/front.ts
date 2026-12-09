@@ -6,12 +6,13 @@ import { addDays, dayBounds, dayLabel, localDate, todayIn } from "./dates.ts";
 import { escapeHtml, render } from "./layout.ts";
 import { getBoxScore, loadBoxScoreRows, missingBoxRetryScript, missingMarker } from "./mh/boxScoreCache.ts";
 import { clusters, isGameLive, latestRound, loadRoundCandidates, MAX_DAY_OFFSET, MIN_DAY_OFFSET, roundDone, roundKey, selectDayGames } from "./mh/dayGames.ts";
+import type { GameScoreCounts } from "./mh/gameScore.ts";
 import type { GameRow } from "./mh/types.ts";
 import { dayOffset } from "./dayOffset.ts";
 import { readCookie, readPrefs, readTz, spoilerOn } from "./prefs.ts";
-import { detailBody, xgOf } from "./gameBody.ts";
+import { detailBody, starOfGame, xgOf } from "./gameBody.ts";
 import { favoriteCards } from "./favoriteCards.ts";
-import { playerOfTheDay, seasonStats } from "./frontStats.ts";
+import { gameCounts, playerOfTheDay, seasonStats } from "./frontStats.ts";
 import { countryBox, countryPlayers, countrySection, gameCard, nextRoundSection, scoreStrips, type GameData } from "./scores.ts";
 import { bestOfPeriods } from "./periodTop.ts";
 import { highlightLinks } from "./youtube.ts";
@@ -164,10 +165,18 @@ ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list
       console.error("Team xG lookup failed:", error);
     }
   }
+  const counts = new Map<number, Record<string, GameScoreCounts>>();
+  for (let i = 0; i < played.length; i += 40) {
+    try {
+      for (const [id, c] of await gameCounts(db, played.slice(i, i + 40).map((d) => d.game.game_id))) counts.set(id, c);
+    } catch (error) {
+      console.error("Game Score counts lookup failed:", error);
+    }
+  }
   const links = await highlightLinks(db, played.filter((d) => d.game.is_finished).map((d) => d.game));
   const details = played.map((d) => {
     const video = d.game.is_finished && links.get(d.game.game_id);
-    return `<template id="d-${d.game.game_id}">${detailBody(d.game, d.box!, xgOf(d.game, xgRows.filter((r) => r.game_id === d.game.game_id)).row, prefs.lang, t, country)}${video ? `<a class="game-card-youtube" href="${escapeHtml(video)}" target="_blank" rel="noopener">▶ ${t.game.highlights}</a>` : ""}</template>`;
+    return `<template id="d-${d.game.game_id}">${detailBody(d.game, d.box!, xgOf(d.game, xgRows.filter((r) => r.game_id === d.game.game_id)).row, prefs.lang, t, country, starOfGame(d.game, d.box!, t, counts.get(d.game.game_id), d.gsax))}${video ? `<a class="game-card-youtube" href="${escapeHtml(video)}" target="_blank" rel="noopener">▶ ${t.game.highlights}</a>` : ""}</template>`;
   }).join("");
 
   // The spoiler shield's "show normal page" keeps scores here too.

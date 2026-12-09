@@ -57,7 +57,7 @@ const en = {
   game: {
     back: "Back to scores", highlights: "Highlights (YouTube)", final: "Final", notPlayed: "This game has not been played yet.",
     unavailable: "Game details are not available right now. Try again later.",
-    timeline: "Timeline", noEvents: "No events.", teamStats: "Team stats", players: "Player stats", player: "Player",
+    timeline: "Timeline", star: "Player of the game", noEvents: "No events.", teamStats: "Team stats", players: "Player stats", player: "Player",
     overtime: "Overtime", shootout: "Shootout", saved: "Saved", missed: "Missed", goalieChange: "Goalie change", team: "Team",
     statsView: "Stats", onIceNote: "Expected goals for (xGF) and against (xGA) while the player is on the ice.", playerPage: "Player page",
     showScore: "Show score", howProb: "How is this calculated?", biggest: "Biggest factor in this game",
@@ -162,7 +162,7 @@ const fi: Dict = {
   game: {
     back: "Takaisin tuloksiin", highlights: "Highlightit (YouTube)", final: "Lopputulos", notPlayed: "Ottelua ei ole vielä pelattu.",
     unavailable: "Ottelun tarkkoja tietoja ei juuri nyt saatu. Yritä myöhemmin uudelleen.",
-    timeline: "Ottelun kulku", noEvents: "Ei tapahtumia.", teamStats: "Ottelun tilastot", players: "Pelaajatilastot", player: "Pelaaja",
+    timeline: "Ottelun kulku", star: "Ottelun paras pelaaja", noEvents: "Ei tapahtumia.", teamStats: "Ottelun tilastot", players: "Pelaajatilastot", player: "Pelaaja",
     overtime: "Jatkoaika", shootout: "Voittolaukaukset", saved: "Torjuttu", missed: "Ohi", goalieChange: "Maalivahdinvaihto", team: "Joukkue",
     statsView: "Perustilastot", onIceNote: "Odotetut maalit puolesta (xGF) ja vastaan (xGA) pelaajan ollessa jäällä.", playerPage: "Pelaajasivu",
     showScore: "Näytä tulos", howProb: "Miten ennuste lasketaan?", biggest: "Tämän ottelun ennusteessa suurin tekijä",
