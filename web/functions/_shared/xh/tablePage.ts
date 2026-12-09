@@ -104,7 +104,7 @@ function table(config: TablePage, rows: Row[], state: State, seasons: number[]):
       : "";
     return `<th scope="col"${sorted ? ` class="sort-${state.dir}" aria-sort="${state.dir}ending"` : ""}${help ? ` title="${escapeHtml(help)}"` : ""}><a href="${href(state, { sort: key, dir }, seasons)}">${label}</a>${info}</th>`;
   };
-  const body = rows.map((row, i) => `<tr style="--team:${teamColor(config.team(row))}"><td class="col-rank">${i + 1}</td>
+  const body = rows.map((row, i) => `<tr id="r${i + 1}" style="--team:${teamColor(config.team(row))}"><td class="col-rank">${i + 1}</td>
       <th scope="row">${config.nameCell(row)}</th>
       ${columns.map((c) => `<td${c.key === state.sort ? ' class="stat-strong"' : ""}>${formatValue(c.value(row, state.view), c.format, state.view)}</td>`).join("")}</tr>`);
   return `<div class="table-wrap" tabindex="0" role="region" aria-label="${config.title} statistics">
@@ -155,6 +155,9 @@ export const tablePage = (config: TablePage): PagesFunction<Env> => async ({ req
   const picked = all.filter((r) => (!state.teams.length || state.teams.includes(config.team(r))) && Number(r.gp) >= mingp && (!config.skaters || matches(r, state)));
   const rows = sortRows(picked, columns.find((c) => c.key === state.sort), state.view, state.dir);
 
+  // Only the top rows are drawn (the sort has already been applied); "Show more" asks for 50 further ones.
+  const PAGE = 50;
+  const shown = Math.max(PAGE, Math.min(rows.length, Math.floor(Number(new URL(request.url).searchParams.get("n")) / PAGE) * PAGE || PAGE));
   const links = Object.keys(tabs).map((tab) => {
     const sortChange = parseState(new URLSearchParams({ tab, side: state.side }), seasons, config);
     // a tab with its own strength is opened in it, and leaving it returns to the page's default
@@ -175,6 +178,7 @@ export const tablePage = (config: TablePage): PagesFunction<Env> => async ({ req
     ${Object.keys(tabs).length > 1 ? `<nav class="seg" aria-label="Column groups">${links}</nav>` : ""}
     ${sides}
     ${note ? `<p class="subtitle">${note} <a href="/methodology">How it is calculated</a></p>` : ""}
-    ${rows.length ? table(config, rows, state, seasons) : `<p class="empty-note">No ${key} match these filters.</p>`}
+    ${rows.length ? table(config, rows.slice(0, shown), state, seasons) : `<p class="empty-note">No ${key} match these filters.</p>`}
+    ${rows.length > shown ? `<p class="more"><a class="filter-btn" href="${href(state, {}, seasons)}${href(state, {}, seasons) === "?" ? "" : "&amp;"}n=${shown + PAGE}#r${shown + 1}">Show ${Math.min(PAGE, rows.length - shown)} more <small>(${shown} of ${rows.length})</small></a></p>` : ""}
   </div>` });
 };

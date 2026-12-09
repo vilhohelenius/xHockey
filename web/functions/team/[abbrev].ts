@@ -1,5 +1,5 @@
 // A team's card: the classic xHockey card (profile with ranks, forecast, WAR by player).
-import { flipCard, teamFront, teamSections } from "../_shared/cardExtras.ts";
+import { flipCard, heroStar, teamFront, teamSections } from "../_shared/cardExtras.ts";
 import { chartPoints, chartSection, chartState } from "../_shared/xh/chart.ts";
 import { CONFERENCES } from "../_shared/xh/divisions.ts";
 import type { Env } from "../_shared/auth.ts";
@@ -58,6 +58,6 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const nav = `<nav class="season-picker" aria-label="Season">${seasons.map((x) => `<a class="filter-btn${x === selected ? " active" : ""}" href="?season=${x}">${seasonLabel(x)}</a>`).join("")}<a class="filter-btn compare-link" href="/compare?type=teams&amp;season=${selected}&amp;id=${abbrev}">Compare</a></nav>`;
   const color = teamColor(abbrev);
   return cardPage(request, "/teams", TEAM_NAMES[abbrev] ?? abbrev,
-    flipCard(teamFront(abbrev, season, division, odds ? playoffShare(odds) : null), summary(abbrev, selected, season, nav, odds), color)
+    flipCard(teamFront(abbrev, season, division, odds ? playoffShare(odds) : null), summary(abbrev, selected, season, nav, odds), color, await heroStar(request, env, "team", abbrev))
       + top + main + statsTable(season, find("l10"), warRanks) + warSummary(season) + (odds ? forecast(abbrev, odds, opponents) : "") + await skaters(selected), 200, `--team:${color}`);
 };

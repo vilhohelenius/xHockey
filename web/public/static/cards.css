@@ -234,3 +234,6 @@ table.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
 .country-digest { font-size: 1.05rem; line-height: 1.5; margin: 12px 0; }
 .country-week { margin-top: 20px; max-width: 640px; }
 .cx-roster-wrap[hidden], .cx-roster tbody tr[hidden], .country-filters [hidden] { display: none; }
+.hero-star { position: absolute; top: 8px; right: 10px; z-index: 3; margin: 0; }
+.hero-star button { padding: 4px 6px; font-size: 1.9rem; line-height: 1; color: rgba(255, 255, 255, .75); background: none; border: 0; cursor: pointer; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
+.hero-star button[aria-pressed="true"] { color: #ffd43b; }

@@ -1,6 +1,6 @@
 // The Morning Hockey half of the player and team pages: the flip card's front, season tiles, game log,
 // standings, schedule and roster. The xHockey half (percentiles, WAR, forecast) is in xh/playerCard.ts and xh/teamCard.ts.
-import type { Env } from "./auth.ts";
+import { getSession, type Env } from "./auth.ts";
 import { shortDate } from "./dates.ts";
 import { escapeHtml as esc } from "./layout.ts";
 import type { GameRow, StandingsRow, TeamRosterGoalieRow, TeamRosterSkaterRow } from "./mh/types.ts";
@@ -39,8 +39,19 @@ const tiles = (title: string, items: [string, string][], note = "") =>
 
 // ---------- the flip card ----------
 /** Front and back of the combined card. The back (the saveable stats card) is optional. */
-export const flipCard = (front: string, back: string | null, color: string) =>
-  `<div class="hero" style="--team:${color}"><div class="hero-front">${front}${back ? `<button type="button" class="hero-btn" data-flip>Stats card ⟲</button>` : ""}</div>${back ? `<div class="hero-back" hidden>${back}<button type="button" class="hero-btn" data-flip>⟲ Back</button></div>` : ""}</div>`;
+/** The favorite star of the card's front (signed-in visitors only); stats.js-style toggling is in top.js. */
+export async function heroStar(request: Request, env: Env, kind: "player" | "team", id: string | number, goalie = false): Promise<string> {
+  const user = (await getSession(request, env))?.username;
+  if (!user) return "";
+  const on = await (kind === "team"
+    ? env.MH.prepare("SELECT 1 AS x FROM favorite_teams WHERE username = ? AND team_abbrev = ?")
+    : env.MH.prepare("SELECT 1 AS x FROM favorite_players WHERE username = ? AND player_id = ?")).bind(user, id).first();
+  const url = new URL(request.url);
+  return `<form method="post" action="/favorites" class="fav-star hero-star"><input type="hidden" name="${kind}" value="${esc(String(id))}">${goalie ? '<input type="hidden" name="goalie" value="1">' : ""}<input type="hidden" name="next" value="${esc(url.pathname + url.search)}"><button name="action" value="${on ? "remove" : "add"}" aria-pressed="${!!on}" aria-label="Favorite">${on ? "★" : "☆"}</button></form>`;
+}
+
+export const flipCard = (front: string, back: string | null, color: string, star = "") =>
+  `<div class="hero" style="--team:${color}"><div class="hero-front">${star}${front}${back ? `<button type="button" class="hero-btn" data-flip>Stats card ⟲</button>` : ""}</div>${back ? `<div class="hero-back" hidden>${back}<button type="button" class="hero-btn" data-flip>⟲ Back</button></div>` : ""}</div>`;
 
 // ---------- player ----------
 interface Totals { gamesPlayed?: number; goals?: number; assists?: number; points?: number; plusMinus?: number; pim?: number; shots?: number; shootingPctg?: number; avgToi?: string;

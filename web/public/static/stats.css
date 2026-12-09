@@ -159,3 +159,13 @@ a.filter-btn { text-decoration: none; }
 
 .stats-page .fav-star { margin: 0; }
 .stats-page .fav-star button { padding: 0 2px; font-size: 1.1rem; line-height: 1; color: var(--accent); background: none; border: 0; cursor: pointer; }
+
+/* One even rhythm from the title to the table. */
+.stats-page { display: flex; flex-direction: column; gap: 12px; }
+.stats-page > .page-header { margin: 4px 0 0; }
+.stats-page .table-filters, .stats-page .table-meta, .stats-page .subtitle, .stats-page .filter-panel { margin: 0; }
+:root body .stats-page .seg { margin: 0; }
+.stats-page .more { margin: 0; text-align: center; }
+.stats-page .more small { opacity: .7; }
+/* The table is too narrow for a star column on a phone; stars live on the cards. */
+@media (max-width: 700px) { .stats-page .porssi-table .fav-star { display: none; } }
