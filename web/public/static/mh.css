@@ -4985,3 +4985,4 @@
 .mh .enn-more { display: grid; grid-template-columns: 96px minmax(0, 1fr) 44px 40px; gap: 8px; align-items: center; min-height: 30px; font-size: 0.82rem; }
 .mh .enn-more .track span { display: block; height: 12px; border-radius: 3px; background: var(--tc); }
 .mh .enn-more b { text-align: right; }
+:root body .mh .pf-sort .seg { width: auto; margin: 0; grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: minmax(64px, 1fr); }

@@ -124,14 +124,11 @@ function teamLink(r: Row, size: number, label = true): string {
 }
 
 // ---- Tabs: .tab-bar[data-group] buttons toggle the [data-pane=group] panes by id.
-function tabs(group: string, items: [string, string][], cls = "standings-tab", active = 0): string {
+function tabs(group: string, items: [string, string][], _cls = "", active = 0): string {
   const buttons = items
-    .map(
-      ([id, label], i) =>
-        `<button type="button" class="${cls}${i === active ? " active" : ""}" data-target="${id}">${escapeHtml(label)}</button>`,
-    )
+    .map(([id, label], i) => `<button type="button" aria-pressed="${i === active}" data-target="${id}">${escapeHtml(label)}</button>`)
     .join("");
-  return `<div class="tab-bar${cls === "enn-chip" ? " enn-chips" : ""}" data-group="${group}">${buttons}</div>`;
+  return `<div class="seg" role="group" data-group="${group}">${buttons}</div>`;
 }
 
 const pane = (group: string, id: string, html: string, visible: boolean) =>
@@ -623,11 +620,11 @@ ${early}
 }
 
 const TAB_SCRIPT = `<script>
-document.querySelectorAll(".tab-bar[data-group]").forEach(function (bar) {
+document.querySelectorAll(".seg[data-group]").forEach(function (bar) {
   bar.addEventListener("click", function (e) {
     var btn = e.target.closest("button");
     if (!btn) return;
-    bar.querySelectorAll("button").forEach(function (b) { b.classList.toggle("active", b === btn); });
+    bar.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
     document.querySelectorAll('[data-pane="' + bar.dataset.group + '"]').forEach(function (p) { p.hidden = p.id !== btn.dataset.target; });
   });
 });
