@@ -1,6 +1,6 @@
 // Side by side comparison of skaters, goalies or teams. Pure, so it can be tested with node.
 import { escapeHtml } from "../layout.ts";
-import { GOALIE_TABS, PACE, type Column, type Row } from "./stats.ts";
+import { GOALIE_TABS, PACE, SKATER_TABS, type Column, type Row } from "./stats.ts";
 import { formatValue, seasonLabel } from "./table.ts";
 import { GROUPS } from "./teamCard.ts";
 import { TEAM_NAMES, teamColor } from "./teamColors.ts";
@@ -69,6 +69,14 @@ const GOALIE_METRICS: Metric[] = [
   ...goalie("danger", "By danger", GOALIE_TABS.danger.columns("for").map((c) => c.key).filter((k) => k !== "gp")),
 ];
 
+const skater = (tab: keyof typeof SKATER_TABS, group: string, keys: string[]) =>
+  SKATER_TABS[tab].columns("for").filter((c) => keys.includes(c.key)).map((c) => fromColumn(group, c));
+const SKATER_EXTRA: Metric[] = [
+  ...skater("overview", "Scoring, all strengths", ["gs", "goals", "assists", "points", "pace", "sog", "sh_pct", "xg", "gax"]),
+  ...skater("onice", "On ice, all strengths", ["toi", "on_xgf_pct", "on_cf_pct", "on_gf_pct", "on_xg_for", "on_xg_against"]),
+  ...skater("other", "Other", ["hits", "blocks", "takeaways", "giveaways", "penalties_drawn", "penalties"]),
+];
+
 // Which is best, and how long the bar is, come from the pipeline's rank: longer is better, also for goals against.
 const ranked = (group: string, key: string, label: string, format: (v: number) => string): Metric => ({
   group, label,
@@ -82,7 +90,7 @@ const TEAM_METRICS: Metric[] = [
   { group: "Wins above replacement", label: "Team WAR", cell: (r) => (r.war == null ? none : fixed(num(r, "war"), 1)) },
 ];
 
-const METRICS: Record<Type, Metric[]> = { skaters: SKATER_METRICS, goalies: GOALIE_METRICS, teams: TEAM_METRICS };
+const METRICS: Record<Type, Metric[]> = { skaters: [...SKATER_METRICS, ...SKATER_EXTRA], goalies: GOALIE_METRICS, teams: TEAM_METRICS };
 
 const query = (type: Type, season: number, ids: string[]) =>
   escapeHtml(`/compare?${new URLSearchParams([["type", type], ["season", String(season)], ...ids.map((id) => ["id", id])])}`);

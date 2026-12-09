@@ -53,8 +53,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   } else {
     const wars = await read(`SELECT id, name, team, position, gp, json_extract(data, '$.all') AS stats FROM war_rows
         WHERE season = ? AND "window" = 'season' AND id IN (${marks})`);
-    const saves = type === "goalies" ? await read(`SELECT id, gp, json_extract(data, '$.all') AS stats FROM goalie_rows
-        WHERE season = ? AND "window" = 'season' AND id IN (${marks})`) : [];
+    const saves = await read(`SELECT id, gp, json_extract(data, '$.all') AS stats FROM ${type === "goalies" ? "goalie_rows" : "skater_rows"}
+        WHERE season = ? AND "window" = 'season' AND id IN (${marks})`);
     // a pick without a row this season has no name here, so it drops out
     items = ids.flatMap((id) => {
       const w = wars.find((r) => String(r.id) === id && (r.position === "G") === (type === "goalies"));
@@ -63,7 +63,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       const g = saves.find((r) => String(r.id) === id);
       const row = type === "goalies"
         ? { ...(g && parse(g.stats)), war: stats.war, gp: w.gp, strength: "all" }
-        : { ...stats, gp: w.gp, position: w.position };
+        : { ...(g && parse(g.stats)), ...stats, gp: w.gp, position: w.position, strength: "all" };
       return [{ id, name: String(w.name), team: String(w.team), row: row as Row }];
     });
   }
