@@ -217,3 +217,4 @@
 .x-best-stats b { font: 600 1.35rem/1 var(--font-display); white-space: nowrap; }
 .x-best-stats small { font-size: .65rem; }
 .x-best .ov-tile { padding: 18px 8px 20px; gap: 12px; }
+.sc-link { color: inherit; text-decoration: none; }

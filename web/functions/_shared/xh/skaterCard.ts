@@ -75,16 +75,17 @@ const tiles = (title: string, columns: number, body: string[], extra = "") =>
   `<h2>${title}</h2><div class="sc-tiles${extra}" data-cols="${columns}">${body.join("")}</div>`;
 
 /** The frame both cards share: header, the page's season links, headline tiles, sections, charts, note. */
-function frame(row: Row, three: boolean, facts: string[], nav: string, headline: string[][], body: string, note: string): string {
+function frame(row: Row, three: boolean, facts: string[], nav: string, headline: string[][], body: string, note: string, link = false): string {
   const team = /^[A-Z]{3}$/.test(String(row.team)) ? String(row.team) : "";
   const season = seasonLabel(num(row, "season"));
   const mug = /\/mugs\/nhl\/(\d{8}\/[A-Z]{3}\/\d+\.png)$/.exec(String(row.headshot ?? ""))?.[1];
   const logo = (theme: string) => `<img class="sc-logo sc-logo-${theme}" src="https://assets.nhle.com/logos/nhl/svg/${team}_${theme}.svg" data-share="/img/logo/${team}_${theme}.svg" alt="" width="72" height="48">`;
   const name = escapeHtml(String(row.name));
+  const to = (html: string) => (link && row.id ? `<a class="sc-link" href="/player/${Number(row.id)}">${html}</a>` : html);
   return `<article class="sc"${TEAM_COLORS[team] ? ` style="--team:${TEAM_COLORS[team]}"` : ""} data-file="${name} ${three ? "3-season" : season}">
     <header class="sc-head">
-      ${row.headshot ? `<img class="sc-mug" src="${escapeHtml(String(row.headshot))}"${mug ? ` data-share="/img/mug/${mug}"` : ""} alt="" width="96" height="96">` : ""}
-      <div class="sc-who"><h1>${name}</h1>
+      ${row.headshot ? to(`<img class="sc-mug" src="${escapeHtml(String(row.headshot))}"${mug ? ` data-share="/img/mug/${mug}"` : ""} alt="" width="96" height="96">`) : ""}
+      <div class="sc-who"><h1>${to(name)}</h1>
         <p>${escapeHtml(facts.filter(Boolean).join(" · "))}</p>
         <p>${escapeHtml(TEAM_NAMES[team] ?? team)} · ${three ? "3-season weighted" : `${season} · ${num(row, "gp")} games`}</p></div>
       ${team ? logo("light") + logo("dark") : ""}
@@ -155,5 +156,5 @@ export function compactCard(row: Row, line: string[][], extra: string): string {
   const rank = num(row, "role_rank");
   const facts = goalie ? ["G", age(row), rank === 1 ? "Starter" : rank === 2 ? "Backup" : rank ? "Depth goalie" : ""] : [String(row.position), age(row), role(row)];
   const body = `<div class="sc-tiles" data-cols="${line.length}">${line.map(([label, value]) => `<div class="sc-tile"><span>${label}</span><b>${value}</b></div>`).join("")}</div>`;
-  return frame(row, false, facts, extra, [], line.length ? body : "", "");
+  return frame(row, false, facts, extra, [], line.length ? body : "", "", true);
 }

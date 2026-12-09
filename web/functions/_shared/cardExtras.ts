@@ -140,7 +140,7 @@ export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, S
   if (l.last5Games?.length) {
     out.push(section("Last 5 games", grid("Last 5 games", goalie ? ["Game", "Dec", "SV%"] : ["Game", "G", "A", "P", "+/-", "SOG", "TOI"],
       l.last5Games.map((g, i) => ({ rank: i + 1, name: `<a href="/games/${g.gameId}?show=1">${shortDate(g.gameDate, "en")}</a> ${g.homeRoadFlag === "H" ? "vs" : "@"} ${teamLink(g.opponentAbbrev)}`, team: g.opponentAbbrev,
-        cells: goalie ? [dash(g.decision), sv(g.savePctg)] : [dash(g.goals), dash(g.assists), dash(g.points), signed(g.plusMinus ?? 0), dash(g.shots), dash(g.toi)] })))));
+        cells: goalie ? [dash(g.decision), g.decision === "W" && !g.savePctg ? "1.000" : sv(g.savePctg)] : [dash(g.goals), dash(g.assists), dash(g.points), signed(g.plusMinus ?? 0), dash(g.shots), dash(g.toi)] })))));
   }
 
   const nhl = (l.seasonTotals ?? []).filter((t) => t.leagueAbbrev === "NHL" && t.gameTypeId === 2).reverse();

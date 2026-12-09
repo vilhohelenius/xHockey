@@ -257,3 +257,5 @@ table.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
 .country-digest p { margin: 0; }
 .country-miles { margin: 10px 0 0; padding-left: 1.2em; font-size: .95rem; }
 .country-miles li::marker { color: var(--accent); }
+@media (max-width: 899px) { .country-filters .seg { grid-column: 1 / -1; } }
+#country .potd-all { display: block; padding: 8px 4px; }
