@@ -1,7 +1,7 @@
 // The selected country's page: News (last night's players, best of the week) and Table (every player, filterable).
 import type { Env } from "./_shared/auth.ts";
 import { rosterTables, rosterXh } from "./_shared/cardExtras.ts";
-import { countryTitle, readCountry } from "./_shared/country.ts";
+import { countryTitle, readCountry, type Country } from "./_shared/country.ts";
 import { addDays, helsinkiToday } from "./_shared/dates.ts";
 import { englishDigest } from "./_shared/digest.ts";
 import { loadGames } from "./_shared/front.ts";
@@ -64,7 +64,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 };
 
 /** The best single game of the last seven days by a player of the country, as a trimmed card. Cached box scores only. */
-async function weekCard(env: Env, t: (typeof dicts)["en"], lang: "en" | "fi", country: string): Promise<string> {
+async function weekCard(env: Env, t: (typeof dicts)["en"], lang: "en" | "fi", country: Country): Promise<string> {
   try {
     const today = helsinkiToday();
     const { results } = await env.MH.prepare("SELECT * FROM games WHERE is_finished = 1 AND date >= ? AND date <= ? ORDER BY start_time_utc LIMIT 95")
