@@ -67,9 +67,22 @@
   // In-place updates: every [data-swap] block is replaced from the fetched page, no reload.
   var wanted = 0;
   // quiet: a background refresh that fails keeps the page as it is.
-  window.swap = function (url, quiet) {
+  // Pages fetched ahead (neighbouring days) wait here for a minute, so a click shows them at once.
+  var pages = {};
+  function page(url, fresh) {
+    var c = pages[url];
+    if (!fresh && c && Date.now() - c.t < 60000) return c.p;
+    var p = fetch(url, { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : Promise.reject(); });
+    pages[url] = { t: Date.now(), p: p };
+    p.catch(function () { delete pages[url]; });
+    return p;
+  }
+  window.prefetch = function (url) { if (!(navigator.connection && navigator.connection.saveData)) page(url).catch(function () {}); };
+  // fresh: skip the prefetched copy. A prefetched copy is shown first and then renewed quietly.
+  window.swap = function (url, quiet, fresh) {
     var id = ++wanted;
-    return fetch(url, { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
+    var hit = !fresh && !quiet && pages[url] && Date.now() - pages[url].t < 60000;
+    return page(url, !hit).then(function (html) {
       if (id !== wanted) return;
       var next = new DOMParser().parseFromString(html, "text/html").querySelectorAll("[data-swap]");
       var here = document.querySelectorAll("[data-swap]");
@@ -81,6 +94,7 @@
       scrollers().forEach(function (el, i) { el.scrollLeft = left[i] || 0; });
       turnAll();
       document.dispatchEvent(new Event("swapped"));
+      if (hit) window.swap(url, true, true);
     }).catch(function () { if (!quiet) location.href = url; });
   };
   document.addEventListener("click", function (event) {
