@@ -138,7 +138,10 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
 .hero-front .hero-btn { color: #fff; }
 .hero-back .hero-btn { color: var(--text); margin-bottom: 4px; }
 .hero-back .sc { max-width: none; }
-.hero-back .sc-actions { text-align: right; margin: 8px 0 0; }
+.hero-back:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; }
+.hero-back > .sc { flex: 0 0 100%; }
+.hero-back .sc-actions { flex: 1; text-align: left; justify-content: flex-start; margin: 8px 0 0; }
+.hero-back .hero-btn { margin: 8px 0 0 auto; }
 .who { display: inline-flex; align-items: center; gap: 8px; }
 .who-img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; background: var(--bg); flex: none; }
 .cx .flag-img { width: 18px; height: 12px; border-radius: 2px; vertical-align: -1px; }

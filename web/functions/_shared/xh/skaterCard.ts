@@ -119,10 +119,7 @@ export function skaterCard(rows: Row[], row: Row, three: boolean, role: string, 
   const defense = row.position === "D";
   const body = tiles("Performance", 4, PERFORMANCE.map(([key, label]) => tile(label, percentileText(row, key, prefix), true))) +
     tiles("Usage context", 2, USAGE_TILES.map(([key, label]) => tile(label, percentileText(row, key, prefix), false)), " sc-usage") +
-    `<div class="sc-charts">
-      ${chart("WAR percentile by season", rows, [percentileSeries("WAR", "war", "a")])}
-      ${chart("Off vs def vs finishing", rows, [percentileSeries("EV offence", "ev_off", "a"), percentileSeries("EV defence", "ev_def", "b"), percentileSeries("Finishing", "shoot", "c")])}
-    </div>`;
+    "";
   return frame(row, three, [String(row.position), age(row), role], nav + extra,
     hero(row, three, defense ? "WAR percentile, no finishing" : "WAR percentile"), body,
     comparison(row, defense ? "defensemen" : "forwards", "200+ minutes at 5on5", played(rows, row, three, "toi_5v5") <= 12000));
@@ -145,10 +142,7 @@ export function goalieCard(rows: Row[], row: Row, three: boolean, nav = "", extr
   const range = saves.length ? [Math.floor(Math.min(...saves)) - 1, Math.min(100, Math.ceil(Math.max(...saves)) + 1)] : [85, 95];
   const body = tiles("Shot stopping", 3, STOPPING.map(([key, label]) => tile(label, text(key), true))) +
     tiles("Start by start", 4, STARTS.map(([key, label]) => tile(label, text(key), true))) +
-    `<div class="sc-charts">
-      ${chart("WAR/60 percentile", rows, [percentileSeries("WAR/60", "war", "a")])}
-      ${chart("Save % vs expected", rows, [{ label: "Save %", style: "a", value: all("g_sv") }, { label: "Expected", style: "b", value: all("g_xsv") }], range, "")}
-    </div>`;
+    "";
   const rank = num(row, "role_rank");
   return frame(row, three, ["G", age(row), rank === 1 ? "Starter" : rank === 2 ? "Backup" : rank ? "Depth goalie" : ""], nav + extra,
     hero(row, three, "WAR percentile"), body,
