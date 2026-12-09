@@ -62,7 +62,7 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const country = readCountry(request);
   const title = countryTitle(country, prefs.lang);
   const word = `<h1 class="word" aria-label="xHockey"><span><b>x</b>HOCKEY</span></h1>`;
-  const script = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261209"><script src="/static/front.js?v=20261210b" defer></script><script src="/static/card.js" defer></script>`;
+  const script = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261209"><script src="/static/front.js?v=20261210c" defer></script><script src="/static/card.js" defer></script>`;
   const page = (content: string, top: { before: string; mini: string }, headers?: Headers) => render(request, { path: "/", title: t.nav.scores, content: word + content + script, ...top, prefs, headers });
 
   const tz = readTz(request);
@@ -114,7 +114,7 @@ ${missingMarker(missing)}</div>${missingBoxRetryScript(missing)}`, strip(true));
     }
   }
 
-  const offset = dayOffset(url.searchParams.get("day"), readCookie(request, "xh_day"), today);
+  const offset = dayOffset(url.searchParams.get("day"), null, today);
   // As in Morning Hockey: every day of the window is in the page, so the arrows need no fetch.
   const offsets = Array.from({ length: MAX_DAY_OFFSET - MIN_DAY_OFFSET + 1 }, (_, i) => MIN_DAY_OFFSET + i);
   const { results } = await db

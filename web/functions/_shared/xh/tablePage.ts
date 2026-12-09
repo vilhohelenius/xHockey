@@ -161,18 +161,18 @@ export const tablePage = (config: TablePage): PagesFunction<Env> => async ({ req
     const own = (tabs[tab] as Tab).strength;
     const strength = own ?? ((tabs[state.tab] as Tab).strength ? config.strength : state.strength);
     const window = own && !(tabs[tab] as Tab).anyWindow ? "season" : state.window;
-    return `<a class="standings-tab${tab === state.tab ? " active" : ""}" href="${href(state, { tab, strength, window, sort: sortChange.sort, dir: "desc" }, seasons)}">${tabs[tab].label}</a>`;
+    return `<a${tab === state.tab ? ' aria-current="true"' : ""} href="${href(state, { tab, strength, window, sort: sortChange.sort, dir: "desc" }, seasons)}">${tabs[tab].label}</a>`;
   }).join("") + (config.extraTab ?? "");
   const sides = tabs[state.tab].sided
-    ? `<div class="side-picker">${(["for", "against"] as Side[]).map((side) =>
-        `<a class="filter-btn${side === state.side ? " active" : ""}" href="${href(state, { side, sort: state.sort.replace(/_(for|against)$/, `_${side}`) }, seasons)}">${side === "for" ? "For" : "Against"}</a>`).join("")}</div>`
+    ? `<div class="seg">${(["for", "against"] as Side[]).map((side) =>
+        `<a${side === state.side ? ' aria-current="true"' : ""} href="${href(state, { side, sort: state.sort.replace(/_(for|against)$/, `_${side}`) }, seasons)}">${side === "for" ? "For" : "Against"}</a>`).join("")}</div>`
     : "";
 
   return render(request, { path: `/stats/${key}`, title, content: `<div class="stats-page"><link rel="stylesheet" href="/static/stats.css"><script src="/static/stats.js" defer></script>
     ${heading}
     ${filters(config, state, seasons, abbrevs, defaultGp, config.skaters ? [...new Set(all.flatMap(searchNames))].sort() : [])}
     <div class="table-meta"><span>${rows.length} rows${mingp ? ` · min ${mingp} GP` : ""}</span><a href="${state.tab === "overview" ? `/stats/${key}` : `/stats/${key}?tab=${state.tab}`}">Clear filters</a></div>
-    ${Object.keys(tabs).length > 1 ? `<nav class="standings-tab-picker" aria-label="Column groups">${links}</nav>` : ""}
+    ${Object.keys(tabs).length > 1 ? `<nav class="seg" aria-label="Column groups">${links}</nav>` : ""}
     ${sides}
     ${note ? `<p class="subtitle">${note} <a href="/methodology">How it is calculated</a></p>` : ""}
     ${rows.length ? table(config, rows, state, seasons) : `<p class="empty-note">No ${key} match these filters.</p>`}

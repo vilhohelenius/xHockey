@@ -172,11 +172,16 @@
       .then(function () { document.body.classList.remove("refreshing"); });
   });
 
-  // "/" reopens the day last viewed (for 6 hours); viewing today forgets it.
+  // The day last viewed is remembered per tab (gone when the tab is closed); a new visit starts at today's games.
   rememberDay = function () {
     var d = document.getElementById("day");
-    if (d) document.cookie = "xh_day=" + (d.dataset.day || "") + "; path=/; samesite=lax; max-age=" + (d.dataset.day ? 21600 : 0);
+    try { if (d) sessionStorage.setItem("xh_day", d.dataset.day || ""); } catch (e) {}
   };
+  try {
+    var kept = sessionStorage.getItem("xh_day"), shown = document.getElementById("day");
+    var target = kept && shown && !/[?&]day=/.test(location.search) && shown.querySelector('.day-panel[data-date="' + kept + '"]');
+    if (target && kept !== (shown.dataset.day || "")) goDay(Number(target.dataset.offset));
+  } catch (e) {}
   rememberDay();
   document.addEventListener("swapped", rememberDay);
 

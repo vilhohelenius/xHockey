@@ -123,8 +123,8 @@ function bars(type: Type, items: Item[]): string {
 export function compareView(type: Type, seasons: number[], season: number, items: Item[], options: Option[], missed = ""): string {
   const ids = items.map((i) => i.id);
   const tabs = Object.entries(TYPES).map(([key, label]) =>
-    `<a class="filter-btn${key === type ? " active" : ""}" href="/compare?type=${key}&amp;season=${season}">${label}</a>`).join("");
-  const picker = seasons.map((s) => `<a class="filter-btn${s === season ? " active" : ""}" href="${query(type, s, ids)}">${seasonLabel(s)}</a>`).join("");
+    `<a${key === type ? ' aria-current="true"' : ""} href="/compare?type=${key}&amp;season=${season}">${label}</a>`).join("");
+  const picker = seasons.map((s) => `<a${s === season ? ' aria-current="true"' : ""} href="${query(type, s, ids)}">${seasonLabel(s)}</a>`).join("");
 
   const free = options.filter((o) => !ids.includes(o.id));
   const input = type === "teams"
@@ -152,8 +152,8 @@ export function compareView(type: Type, seasons: number[], season: number, items
     : "Bars show the percentile within the player's own group, forwards or defensemen, so across groups the longest bar may not have the star. Where a percentile is missing they follow the values. A dash for power play or penalty kill: under a minute a game.";
 
   return `<div class="page-header"><h1>Compare</h1></div>
-    <nav class="season-picker" aria-label="What to compare">${tabs}</nav>
-    <nav class="season-picker" aria-label="Season">${picker}</nav>
+    <nav class="seg" aria-label="What to compare">${tabs}</nav>
+    <nav class="seg" aria-label="Season">${picker}</nav>
     ${form}
     ${missed ? `<p class="empty-note" role="alert">No single match for “${escapeHtml(missed)}”. Pick a name from the suggestions.</p>` : ""}
     ${items.length ? `<ul class="cmp-cards">${cards}</ul>${bars(type, items)}<p class="card-note">★ marks the best of those compared. ${note}</p>`

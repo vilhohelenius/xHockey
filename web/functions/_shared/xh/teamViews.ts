@@ -8,9 +8,9 @@ import { TEAMS } from "./table.ts";
 
 const VIEWS: Record<string, string> = { odds: "Playoff odds", chart: "Chart" };
 export const viewTabs = (active = "") => Object.entries(VIEWS).map(([tab, label]) =>
-  `<a class="standings-tab${tab === active ? ` active" aria-current="page` : ""}" href="/stats/teams?tab=${tab}">${label}</a>`).join("");
-const ownTabs = (active: string) => `<nav class="standings-tab-picker" aria-label="Column groups">${Object.keys(TEAMS.tabs)
-  .map((tab) => `<a class="standings-tab" href="/stats/teams${tab === "overview" ? "" : `?tab=${tab}`}">${TEAMS.tabs[tab].label}</a>`).join("")}${viewTabs(active)}</nav>`;
+  `<a${tab === active ? ' aria-current="true"' : ""} href="/stats/teams?tab=${tab}">${label}</a>`).join("");
+const ownTabs = (active: string) => `<nav class="seg" aria-label="Column groups">${Object.keys(TEAMS.tabs)
+  .map((tab) => `<a href="/stats/teams${tab === "overview" ? "" : `?tab=${tab}`}">${TEAMS.tabs[tab].label}</a>`).join("")}${viewTabs(active)}</nav>`;
 const shell = (request: Request, title: string, body: string) => render(request, { path: "/stats/teams", title,
   content: `<div class="stats-page"><link rel="stylesheet" href="/static/xh.css?v=20261209"><link rel="stylesheet" href="/static/stats.css"><link rel="stylesheet" href="/static/cards.css"><script src="/static/chart.js" defer></script>
     <div class="page-header"><h1>Teams</h1></div>${body}</div>` });
