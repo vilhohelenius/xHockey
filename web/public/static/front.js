@@ -1,19 +1,23 @@
 (function () {
   // As in Morning Hockey: every 30 s while something is live, and at once when the page is reopened.
-  var fetched = Date.now();
   function due() {
     var d = document.getElementById("day");
     return d && (d.dataset.live === "1" || Date.now() >= Date.parse(d.dataset.next));
   }
   function update() {
     if (document.hidden) return;
-    fetched = Date.now();
     window.swap(location.href, true);
   }
   setInterval(function () { if (due()) update(); }, 30000);
-  function back() { if (document.getElementById("day") && Date.now() - fetched > 15000) update(); }
+  // The page may come from the browser's cache (Back): renewed quietly when it is older than its lifetime or something was changed meanwhile.
+  function ver() { var m = document.cookie.match(/(?:^|;\s*)xh_v=([^;]*)/); return m ? m[1] : ""; }
+  function back() {
+    var d = document.getElementById("day");
+    if (d && d.dataset.rendered && (Date.now() - Number(d.dataset.rendered) > Number(d.dataset.ttl) * 1000 || ver() !== d.dataset.ver)) update();
+  }
   document.addEventListener("visibilitychange", back);
-  addEventListener("pageshow", function (event) { if (event.persisted) { fetched = 0; back(); } });
+  addEventListener("pageshow", function (event) { if (event.persisted) back(); });
+  back();
 
   // Morning Hockey's game panel: opens after the tapped card, a second tap, × or Escape closes it.
   var open = null; // { id, el, trigger }

@@ -105,6 +105,6 @@ ${page.content}
 `;
   const headers = new Headers(page.headers);
   headers.set("content-type", "text/html; charset=utf-8");
-  headers.set("cache-control", "private, no-store");
+  if (!headers.has("cache-control")) headers.set("cache-control", "private, no-store");
   return new Response(html, { status: page.status ?? 200, headers });
 }
