@@ -22,6 +22,7 @@
     open.el.remove();
     open.trigger.setAttribute("aria-expanded", "false");
     open = null;
+    try { sessionStorage.removeItem("xh_open"); } catch (e) {}
   }
   function node(tag, cls, text) {
     var n = document.createElement(tag);
@@ -41,17 +42,40 @@
   }
   function ahead(event) {
     var card = event.target.closest && event.target.closest("#day a.game-card");
-    if (card && !(navigator.connection && navigator.connection.saveData)) detail(card.getAttribute("href").split("/").pop()).catch(function () {});
+    if (card && !document.getElementById("d-" + card.getAttribute("href").split("/").pop()) && !(navigator.connection && navigator.connection.saveData)) detail(card.getAttribute("href").split("/").pop()).catch(function () {});
   }
   document.addEventListener("pointerover", ahead);
   document.addEventListener("touchstart", ahead, { passive: true });
-  // The neighbouring days are fetched when the page is quiet, so the arrows answer at once.
-  function neighbours() {
-    document.querySelectorAll(".day-nav a.arrow").forEach(function (a) { window.prefetch(a.href); });
+  // As in Morning Hockey every day of the window is already in the page: the arrows only switch panels.
+  var rememberDay;
+  function goDay(o) {
+    var day = document.getElementById("day");
+    var panel = day && day.querySelector('.day-panel[data-offset="' + o + '"]');
+    if (!panel) return;
+    close();
+    day.querySelectorAll(".day-panel").forEach(function (p) { p.hidden = p !== panel; });
+    var nav = document.querySelector(".day-nav");
+    nav.querySelector("h2").firstChild.nodeValue = panel.dataset.title;
+    nav.querySelector("small").textContent = panel.dataset.sub;
+    var keep = /spoiler=off/.test(location.search) ? "spoiler=off" : "";
+    nav.querySelectorAll("a.arrow[data-step]").forEach(function (a) {
+      var to = o + Number(a.dataset.step);
+      a.setAttribute("href", "/?day=" + to + (keep ? "&" + keep : ""));
+      if (day.querySelector('.day-panel[data-offset="' + to + '"]')) a.removeAttribute("aria-disabled"); else a.setAttribute("aria-disabled", "true");
+    });
+    day.dataset.day = o ? panel.dataset.date : "";
+    history.replaceState(null, "", o ? "/?day=" + o + (keep ? "&" + keep : "") : "/" + (keep ? "?" + keep : ""));
+    rememberDay();
   }
-  var idle = window.requestIdleCallback || function (f) { setTimeout(f, 1200); };
-  idle(neighbours);
-  document.addEventListener("swapped", function () { idle(neighbours); });
+  // Capture phase: the in-place fetch of top.js never sees these clicks.
+  document.addEventListener("click", function (event) {
+    var a = event.target.closest(".day-nav a.arrow[data-step]");
+    var panel = document.querySelector("#day .day-panel:not([hidden])");
+    if (!a || !panel || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (a.getAttribute("aria-disabled") !== "true") goDay(Number(panel.dataset.offset) + Number(a.dataset.step));
+  }, true);
 
   // card: element with the score row; place(box) puts the panel into the page.
   function toggle(id, card, labels, trigger, place) {
@@ -78,14 +102,20 @@
     panel.append(wait);
     place(box);
     trigger.setAttribute("aria-expanded", "true");
-    detail(id).then(function (html) {
-      if (open !== mine) return;
-      var page = new DOMParser().parseFromString(html, "text/html");
-      var body = page.querySelector("#game .team-detail-body");
+    function fill(root) {
+      var body = root.querySelector(".team-detail-body");
       if (!body) return Promise.reject(); // not played yet: the game page has the preview
       wait.replaceWith(body);
-      var video = page.querySelector("#game .game-card-youtube");
+      var video = root.querySelector(".game-card-youtube");
       if (video) panel.append(video);
+    }
+    try { sessionStorage.setItem("xh_open", id); } catch (e) {}
+    // The numbers ride along in the page; a game that started since is fetched.
+    var tpl = document.getElementById("d-" + id);
+    if (tpl) return void fill(tpl.content.cloneNode(true));
+    detail(id).then(function (html) {
+      if (open !== mine) return;
+      return fill(new DOMParser().parseFromString(html, "text/html").querySelector("#game"));
     }).catch(function () { if (open === mine) location.href = url; });
   }
   document.addEventListener("keydown", function (event) { if (event.key === "Escape") close(); });
@@ -105,6 +135,8 @@
     card.after(mine.el);
     mine.trigger = card;
     card.setAttribute("aria-expanded", "true");
+    var tpl = document.getElementById("d-" + mine.id), old = mine.el.querySelector(".team-detail-body"), fresh = tpl && tpl.content.querySelector(".team-detail-body");
+    if (fresh && old) return old.replaceWith(fresh.cloneNode(true));
     fetch("/games/" + mine.id + "?show=1", { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
       var body = new DOMParser().parseFromString(html, "text/html").querySelector("#game .team-detail-body");
       var old = mine.el.querySelector(".team-detail-body");
@@ -122,12 +154,22 @@
   });
 
   // "/" reopens the day last viewed (for 6 hours); viewing today forgets it.
-  function rememberDay() {
+  rememberDay = function () {
     var d = document.getElementById("day");
     if (d) document.cookie = "xh_day=" + (d.dataset.day || "") + "; path=/; samesite=lax; max-age=" + (d.dataset.day ? 21600 : 0);
-  }
+  };
   rememberDay();
   document.addEventListener("swapped", rememberDay);
+
+  // Back from "full game stats": the card that was open opens again (the day too, it is in the URL).
+  try {
+    var nav = performance.getEntriesByType("navigation")[0], was = sessionStorage.getItem("xh_open");
+    if (!(nav && nav.type === "back_forward")) sessionStorage.removeItem("xh_open");
+    else if (was) {
+      var again = document.querySelector('#day a.game-card[href^="/games/' + was + '"]');
+      if (again) again.click();
+    }
+  } catch (e) {}
 
   // Column sorting of the country tables: first click descending (names ascending), then reversed.
   document.addEventListener("click", function (event) {
