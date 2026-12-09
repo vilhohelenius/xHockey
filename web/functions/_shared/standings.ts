@@ -84,7 +84,7 @@ export const standingsPage: PagesFunction<Env> = async ({ request, env }) => {
       }).join("")}</ol></section>`;
     }).join("");
   } else if (view === "wildcard") {
-    body = buildWildCardView(rows).filter((c) => shown(c.conference)).map((c) => `<div><h2>${esc(c.conference)}</h2>${c.leaders.map((l) => ranked(l.division, l.rows)).join("")}${table(s.wildcard, c.race.slice(0, 6).map((r, i) => row(r, `WC${r.wildcard_rank}`, i === 1)).join(""))}</div>`).join("");
+    body = buildWildCardView(rows).filter((c) => shown(c.conference)).map((c) => `<div><h2>${esc(c.conference)}</h2>${c.leaders.map((l) => ranked(l.division, l.rows)).join("")}${table(s.wildcard, c.race.map((r, i) => row(r, `WC${r.wildcard_rank}`, i === 1)).join(""))}</div>`).join("");
   } else {
     let data = rows;
     if (venue !== "all") {
