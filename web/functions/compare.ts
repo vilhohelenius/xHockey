@@ -7,7 +7,7 @@ import { TEAM_NAMES } from "./_shared/xh/teamColors.ts";
 const parse = (json: unknown): Row => JSON.parse(String(json ?? "{}"));
 
 const page = (request: Request, title: string, body: string) => render(request, { path: "/compare", title,
-  content: `<div class="stats-page"><link rel="stylesheet" href="/static/stats.css"><link rel="stylesheet" href="/static/cards.css"><script src="/static/stats.js" defer></script>${body}</div>` });
+  content: `<div class="stats-page"><link rel="stylesheet" href="/static/stats.css?v=20261210g"><link rel="stylesheet" href="/static/cards.css"><script src="/static/stats.js" defer></script>${body}</div>` });
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url);

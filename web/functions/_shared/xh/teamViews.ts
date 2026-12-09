@@ -12,7 +12,7 @@ export const viewTabs = (active = "") => Object.entries(VIEWS).map(([tab, label]
 const ownTabs = (active: string) => `<nav class="seg" aria-label="Column groups">${Object.keys(TEAMS.tabs)
   .map((tab) => `<a href="/stats/teams${tab === "overview" ? "" : `?tab=${tab}`}">${TEAMS.tabs[tab].label}</a>`).join("")}${viewTabs(active)}</nav>`;
 const shell = (request: Request, title: string, body: string) => render(request, { path: "/stats/teams", title,
-  content: `<div class="stats-page"><link rel="stylesheet" href="/static/xh.css?v=20261209"><link rel="stylesheet" href="/static/stats.css"><link rel="stylesheet" href="/static/cards.css"><script src="/static/chart.js" defer></script>
+  content: `<div class="stats-page"><link rel="stylesheet" href="/static/xh.css?v=20261209"><link rel="stylesheet" href="/static/stats.css?v=20261210g"><link rel="stylesheet" href="/static/cards.css"><script src="/static/chart.js" defer></script>
     <div class="page-header"><h1>Teams</h1></div>${body}</div>` });
 
 /** The stored Morning Hockey forecast for every team, with that season's standings. */
