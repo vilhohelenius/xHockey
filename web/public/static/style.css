@@ -98,7 +98,7 @@ footer { padding: 24px 16px; text-align: center; font-size: .85rem; color: var(-
   font: 500 .85rem var(--font-body); color: var(--muted); background: none; border: 0; border-radius: 7px; text-decoration: none; cursor: pointer; }
 :root body .seg > [aria-current], :root body .seg > [aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 @media (max-width: 600px) {
-  :root body .seg { grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); }
+  :root body .seg { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   :root body .seg > * { min-height: 30px; padding: 3px 4px; font-size: .76rem; }
 }
 
@@ -423,8 +423,9 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 /* Player of the game, above the team stats of a game's panel. */
 .star-who { display: flex; align-items: center; gap: 10px; margin: 2px 0 8px; }
 .star-who b { font-size: 1.1rem; }
-.star-who span { color: var(--muted); font-weight: 700; }
-.star-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr)); gap: 6px; }
+.star-who a { color: inherit; text-decoration: none; }
+.star-logo { width: 28px; height: 28px; margin-left: auto; }
+.star-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .star-tiles > div { background: var(--card, rgba(128,128,128,.12)); border-radius: 8px; padding: 5px 8px; display: flex; flex-direction: column; }
 .star-tiles small { color: var(--muted); font-size: .66rem; text-transform: uppercase; }
 .star-tiles b { font-size: 1.05rem; }
