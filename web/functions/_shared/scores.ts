@@ -60,7 +60,7 @@ export function gameCard(data: GameData, lang: Lang, t: Dict, country: Country, 
   const score = spoiler ? "?–?" : started ? `${game.away_score}<span class="dash">–</span>${game.home_score}` : `<span class="score-time">${timeLabel(game.start_time_utc, lang, tz)}</span>`;
   const [ca, ch] = jerseyColors(game.away_abbrev, game.home_abbrev);
   const team = (abbrev: string, logo: string, side: "away" | "home") => {
-    const img = `<img src="${esc(logo)}" alt="" class="logo" loading="lazy">`;
+    const img = `<img src="${esc(logo)}" alt="" class="logo">`;
     const text = `<span class="abbrev">${esc(abbrev)}</span>`;
     return `<div class="team ${side}">${side === "away" ? img + text : text + img}</div>`;
   };
@@ -93,7 +93,7 @@ export function countrySection(games: GameData[], t: Dict, country: Country, tit
     const context = (team: string) => {
       const g = d.game, away = team === g.away_abbrev;
       const live = !g.is_finished && isGameLive(g);
-      const logo = (src: string, abbrev: string, cls: string) => `<img src="${esc(src)}" alt="${esc(abbrev)}" title="${esc(abbrev)}" class="${cls}" loading="lazy">`;
+      const logo = (src: string, abbrev: string, cls: string) => `<img src="${esc(src)}" alt="${esc(abbrev)}" title="${esc(abbrev)}" class="${cls}">`;
       const own = logo(away ? g.away_logo : g.home_logo, team, "own");
       const opp = logo(away ? g.home_logo : g.away_logo, away ? g.home_abbrev : g.away_abbrev, "opp");
       return { team, own, game: `<td class="yf-game"><span class="yf-result">${own}<span><strong>${away ? g.away_score : g.home_score}</strong>–${away ? g.home_score : g.away_score}</span>${opp}</span>${live ? `<span class="yf-live"><span class="live-dot"></span>${esc(liveLabel(d.box?.live ?? null, s))}</span>` : ""}</td>` };
@@ -103,7 +103,7 @@ export function countrySection(games: GameData[], t: Dict, country: Country, tit
   const skaters = all.flatMap((g) => g.skaters).sort((a, b) => b.points - a.points || b.goals - a.goals || a.name.localeCompare(b.name));
   const goalies = all.flatMap((g) => g.goalies).sort((a, b) => a.name.localeCompare(b.name));
   const name = (p: { player_id: number; name: string; headshot: string; own: string }, position: string) =>
-    `<td data-v="${esc(p.name)}"><a class="player" href="/player/${p.player_id}"><img src="${esc(p.headshot)}" alt="" loading="lazy"><span>${esc(p.name)}<small>${esc(position)} · ${p.own}</small></span></a></td>`;
+    `<td data-v="${esc(p.name)}"><a class="player" href="/player/${p.player_id}"><img src="${esc(p.headshot)}" alt=""><span>${esc(p.name)}<small>${esc(position)} · ${p.own}</small></span></a></td>`;
   const table = (head: string[], rows: string[]) =>
     rows.length ? `<div class="yf-scroll"><table class="yf"><thead><tr>${head.map((h, i) => (i === head.length - 1 ? `<th>${h}</th>` : `<th><button type="button">${h}</button></th>`)).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : "";
   const body =
@@ -118,7 +118,7 @@ export const countryBox = (title: string, body: string): string =>
 export function nextRoundSection(games: GameRow[], title: string, lang: Lang, withDay = false, tz?: string): string {
   const cells = games.map((g) => {
     const [ca, ch] = jerseyColors(g.away_abbrev, g.home_abbrev);
-    return `<a class="next-game" style="--ca:${ca};--ch:${ch}" href="/games/${g.game_id}"><span><img src="${esc(g.away_logo)}" alt="" loading="lazy"> – <img src="${esc(g.home_logo)}" alt="" loading="lazy"></span><span>${esc(g.away_abbrev)} – ${esc(g.home_abbrev)}</span>${withDay ? `<small>${esc(dayLabel(localDate(g.start_time_utc, tz), lang))}</small>` : ""}<b>${timeLabel(g.start_time_utc, lang, tz)}</b></a>`;
+    return `<a class="next-game" style="--ca:${ca};--ch:${ch}" href="/games/${g.game_id}"><span><img src="${esc(g.away_logo)}" alt=""> – <img src="${esc(g.home_logo)}" alt=""></span><span>${esc(g.away_abbrev)} – ${esc(g.home_abbrev)}</span>${withDay ? `<small>${esc(dayLabel(localDate(g.start_time_utc, tz), lang))}</small>` : ""}<b>${timeLabel(g.start_time_utc, lang, tz)}</b></a>`;
   });
   return games.length ? `<section class="panel"><h2>${title}</h2><div class="next-grid">${cells.join("")}</div></section>` : "";
 }

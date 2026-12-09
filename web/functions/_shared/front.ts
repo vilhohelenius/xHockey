@@ -48,6 +48,9 @@ export async function loadGames(db: D1Database, games: GameRow[], budget?: { lef
   return { data, missing };
 }
 
+// games.date (Helsinki, indexed) is within a day of any local date of any zone: lets the start-time windows use that index.
+const near = (date: string): [string, string] => [addDays(date, -2), addDays(date, 2)];
+
 export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const db = env.MH;
   const url = new URL(request.url);
@@ -77,8 +80,8 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const strip = (hidden: boolean) => scoreStrips([...current, ...tonight], upcoming, hidden, prefs.lang, t, country, tz);
 
   // "Next round" = the games of the first local day after today that has any.
-  const next = await db.prepare("SELECT start_time_utc FROM games WHERE is_finished = 0 AND start_time_utc >= ? ORDER BY start_time_utc LIMIT 1").bind(dayBounds(addDays(today, 1), tz)[0]).first<{ start_time_utc: string }>();
-  const nextGames = next ? (await db.prepare("SELECT * FROM games WHERE start_time_utc >= ? AND start_time_utc < ? ORDER BY start_time_utc").bind(...dayBounds(localDate(next.start_time_utc, tz), tz)).all<GameRow>()).results : [];
+  const next = await db.prepare("SELECT start_time_utc FROM games WHERE date >= ? AND is_finished = 0 AND start_time_utc >= ? ORDER BY start_time_utc LIMIT 1").bind(today, dayBounds(addDays(today, 1), tz)[0]).first<{ start_time_utc: string }>();
+  const nextGames = next ? (await db.prepare("SELECT * FROM games WHERE date >= ? AND date <= ? AND start_time_utc >= ? AND start_time_utc < ? ORDER BY start_time_utc").bind(...near(localDate(next.start_time_utc, tz)), ...dayBounds(localDate(next.start_time_utc, tz), tz)).all<GameRow>()).results : [];
   const panelLabels = `data-full="${s.fullStats}" data-close="${s.close}"`;
   const refresh = `<button type="button" class="arrow refresh" aria-label="${s.refresh}" title="${s.refresh}"><svg aria-hidden="true"><use href="/static/icons.svg#i-refresh"></use></svg></button>`;
 
@@ -114,8 +117,8 @@ ${missingMarker(missing)}</div>${missingBoxRetryScript(missing)}`, strip(true));
   // Today also carries over games still running from yesterday.
   const [from, to] = dayBounds(date, tz);
   const { results } = await db
-    .prepare("SELECT * FROM games WHERE (start_time_utc >= ? AND start_time_utc < ?) OR (start_time_utc >= ? AND start_time_utc < ? AND is_finished = 0) ORDER BY start_time_utc")
-    .bind(from, to, dayBounds(addDays(date, -1), tz)[0], from)
+    .prepare("SELECT * FROM games WHERE date >= ? AND date <= ? AND ((start_time_utc >= ? AND start_time_utc < ?) OR (start_time_utc >= ? AND start_time_utc < ? AND is_finished = 0)) ORDER BY start_time_utc")
+    .bind(...near(date), from, to, dayBounds(addDays(date, -1), tz)[0], from)
     .all<GameRow>();
   const day = await loadGames(db, selectDayGames(results, date, offset === 0, Date.now(), tz), budget);
 
