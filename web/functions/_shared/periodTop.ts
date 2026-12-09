@@ -54,7 +54,7 @@ const signed = (n: number, digits = 0) => `${n > 0 ? "+" : ""}${n.toFixed(digits
 
 interface Total { id: number; goalie: boolean; defense: boolean; n: number; gs: number; goals: number; assists: number; pm: number; shots: number; blocks: number; toi: number; saves: number; against: number; gsax: number }
 
-async function compute(xh: D1Database, mh: D1Database, games: GameRow[], kind: Kind, t: Dict): Promise<Pick[]> {
+async function compute(xh: D1Database, mh: D1Database, games: GameRow[], kind: Kind, t: Dict, country?: string): Promise<Pick[]> {
   const totals = new Map<number, Total>();
   for (let i = 0; i < games.length; i += CHUNK) {
     const chunk = games.slice(i, i + CHUNK);
@@ -71,13 +71,14 @@ async function compute(xh: D1Database, mh: D1Database, games: GameRow[], kind: K
       if (!box) continue;
       const entry = (id: number, goalie: boolean, defense: boolean): Total => totals.get(id) ?? totals.set(id, { id, goalie, defense, n: 0, gs: 0, goals: 0, assists: 0, pm: 0, shots: 0, blocks: 0, toi: 0, saves: 0, against: 0, gsax: 0 }).get(id)!;
       for (const p of [...box.awaySkaters, ...box.homeSkaters]) {
+        if (country && p.nationality !== country) continue;
         const c = (counts.get(game_id) as Record<string, GameScoreCounts> | undefined)?.[p.player_id];
         if (!c || !secs(p.toi)) continue;
         const e = entry(p.player_id, false, p.position === "D");
         e.n++; e.gs += gameScore(c).total; e.goals += p.goals; e.assists += p.assists; e.pm += p.plus_minus; e.shots += p.shots; e.blocks += p.blocked_shots; e.toi += secs(p.toi);
       }
       for (const p of [...box.awayGoalies, ...box.homeGoalies]) {
-        if (p.shots_against <= 0) continue;
+        if (p.shots_against <= 0 || (country && p.nationality !== country)) continue;
         const e = entry(p.player_id, true, false);
         e.n++; e.gs += 0.1 * p.saves - 0.75 * (p.shots_against - p.saves); e.saves += p.saves; e.against += p.shots_against; e.toi += secs(p.toi); e.gsax += above.get(`${game_id}|${p.player_id}`) ?? 0;
       }
@@ -100,21 +101,21 @@ async function compute(xh: D1Database, mh: D1Database, games: GameRow[], kind: K
 }
 
 /** The saved top three of the latest closed period (computed and saved on the first view after it closes). */
-export const periodTop = async (xh: D1Database, mh: D1Database, games: GameRow[], kind: Kind, t: Dict): Promise<Saved | null> => {
+export const periodTop = async (xh: D1Database, mh: D1Database, games: GameRow[], kind: Kind, t: Dict, country?: string): Promise<Saved | null> => {
   const closed = latestClosed(games, kind);
-  return closed ? topFor(xh, mh, closed, kind, t) : null;
+  return closed ? topFor(xh, mh, closed, kind, t, country) : null;
 };
 
 /** One closed period's top three: saved when first asked for, read from period_top after that. */
-export async function topFor(xh: D1Database, mh: D1Database, closed: { start: string; end: string; games: GameRow[] }, kind: Kind, t: Dict): Promise<Saved> {
-  const key = `${kind}:${closed.start}`;
+export async function topFor(xh: D1Database, mh: D1Database, closed: { start: string; end: string; games: GameRow[] }, kind: Kind, t: Dict, country?: string): Promise<Saved> {
+  const key = `${country ? `${country}-` : ""}${kind}:${closed.start}`;
   try {
     const row = await mh.prepare("SELECT data FROM period_top WHERE key = ?").bind(key).first<{ data: string }>();
     if (row) return JSON.parse(row.data) as Saved;
   } catch {
     // table not created yet
   }
-  const saved: Saved = { start: closed.start, end: closed.end, picks: await compute(xh, mh, closed.games, kind, t) };
+  const saved: Saved = { start: closed.start, end: closed.end, picks: await compute(xh, mh, closed.games, kind, t, country) };
   try {
     await mh.prepare("CREATE TABLE IF NOT EXISTS period_top (key TEXT PRIMARY KEY, data TEXT NOT NULL, saved_at TEXT NOT NULL)").run();
     await mh.prepare("INSERT OR IGNORE INTO period_top (key, data, saved_at) VALUES (?, ?, datetime('now'))").bind(key, JSON.stringify(saved)).run();
@@ -124,22 +125,23 @@ export async function topFor(xh: D1Database, mh: D1Database, closed: { start: st
   return saved;
 }
 
-export function topCards(saved: Saved, kind: Kind, t: Dict, lang: Lang): string {
+export function topCards(saved: Saved, kind: Kind, t: Dict, lang: Lang, numbered = true): string {
   const f = t.front;
   const range = periodRange(saved.start, saved.end, kind, lang);
   return saved.picks.map((p, i) => {
     const labels = p.goalie ? [f.gameScoreAvg, "SV%", "GSAx", f.saves, f.toiAvg, f.games] : [f.gameScoreAvg, "G+A", "+/-", p.defense ? "BLK" : f.shots, f.toiAvg, f.games];
-    const night = `<h2>${i + 1} · ${kind === "week" ? f.potw : f.potm} · ${esc(range)}</h2><div class="sc-tiles sc-game" data-cols="6">${p.tiles
+    const night = `<h2>${numbered ? `${i + 1} · ` : ""}${kind === "week" ? f.potw : f.potm} · ${esc(range)}</h2><div class="sc-tiles sc-game" data-cols="6">${p.tiles
       .map((value, j) => `<div class="sc-tile${j ? "" : " sc-total"}"><span>${labels[j]}</span><b>${esc(value)}</b></div>`).join("")}</div><p class="sc-season">${f.potdSeason(`${String(p.rows[0].season).slice(0, 4)}-${String(p.rows[0].season).slice(6)}`)}</p>`;
     return `<div class="potd">${compactCard(p.rows[0], p.line, night)}</div>`;
   }).join("");
 }
 
 /** The saved top three of the newest closed period; the games are only read once the next period may have closed. */
-async function newest(xh: D1Database, mh: D1Database, kind: Kind, t: Dict): Promise<Saved | null> {
+export async function newest(xh: D1Database, mh: D1Database, kind: Kind, t: Dict, country?: string): Promise<Saved | null> {
+  const prefix = country ? `${country}-${kind}` : kind;
   let saved: Saved | null = null;
   try {
-    const row = await mh.prepare("SELECT data FROM period_top WHERE key LIKE ? ORDER BY key DESC LIMIT 1").bind(`${kind}:%`).first<{ data: string }>();
+    const row = await mh.prepare("SELECT data FROM period_top WHERE key LIKE ? ORDER BY key DESC LIMIT 1").bind(`${prefix}:%`).first<{ data: string }>();
     saved = row ? (JSON.parse(row.data) as Saved) : null;
   } catch {
     // table not created yet
@@ -148,7 +150,7 @@ async function newest(xh: D1Database, mh: D1Database, kind: Kind, t: Dict): Prom
   if (saved && period(addDays(saved.end, 1), kind).end >= today) return saved;
   // ponytail: reads the season's games (~1300 rows) while a period may just have closed; fine for a few views a day.
   const { results } = await mh.prepare("SELECT * FROM games ORDER BY start_time_utc").all<GameRow>();
-  return (await periodTop(xh, mh, results, kind, t)) ?? saved;
+  return (await periodTop(xh, mh, results, kind, t, country)) ?? saved;
 }
 
 /** Front page bottom: the best of the latest week and month as two small cards side by side. */

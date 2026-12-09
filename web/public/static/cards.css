@@ -232,8 +232,8 @@ table.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
 /* Country page */
 .country-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-items: end; margin: 12px 0; }
 .country-filters .seg { margin-bottom: 8px; }
-.country-filters label { display: flex; flex-direction: column; gap: 4px; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
-.country-filters select { font: inherit; font-size: .95rem; text-transform: none; letter-spacing: 0; padding: 8px 12px; background: var(--card-bg); color: var(--text); border: 1px solid var(--border); border-radius: 0 0 14px 0; }
+.country-filters label { display: flex; align-items: center; gap: 8px; justify-content: space-between; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.country-filters select { font: inherit; font-size: .95rem; text-transform: none; letter-spacing: 0; height: 34px; padding: 0 10px; background: var(--card-bg); color: var(--text); border: 1px solid var(--border); border-radius: 0 0 14px 0; }
 .country-digest { margin: 12px 0; padding: 12px 16px; font-size: 1.05rem; line-height: 1.5; background: var(--card-bg); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 0 0 24px 0; }
 .country-week { margin-top: 20px; }
 #country .potd { display: block; }
@@ -251,11 +251,15 @@ table.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
 .hero-star button[aria-pressed="true"] { color: #ffd43b; }
 @media (max-width: 600px) {
   table.cx-roster th, table.cx-roster td { padding: 6px 4px; font-size: .85rem; }
-  table.cx-roster th:first-child { max-width: 120px; white-space: normal; }
-  .cx-roster .who-img { display: none; }
+  table.cx-roster th:first-child { max-width: 150px; white-space: normal; padding-right: 10px; }
+  .cx-roster .who { gap: 6px; }
+  .cx-roster .who-img { width: 24px; height: 24px; }
+  .cx-roster .tl { width: 20px; height: 20px; }
 }
 .country-digest p { margin: 0; }
 .country-miles { margin: 10px 0 0; padding-left: 1.2em; font-size: .95rem; }
 .country-miles li::marker { color: var(--accent); }
 @media (max-width: 899px) { .country-filters .seg { grid-column: 1 / -1; } }
 #country .potd-all { display: block; padding: 8px 4px; }
+.country-filters select { min-width: 0; flex: 1; }
+.country-week .potd + .potd { margin-top: 16px; }
