@@ -29,6 +29,30 @@
     if (text) n.textContent = text;
     return n;
   }
+  // A game's panel numbers, fetched once per 30 s (also ahead of the tap: on hover or touch).
+  var details = {};
+  function detail(id) {
+    var c = details[id];
+    if (!c || Date.now() - c.t > 30000) {
+      c = details[id] = { t: Date.now(), p: fetch("/games/" + id + "?show=1").then(function (r) { return r.ok ? r.text() : Promise.reject(); }) };
+      c.p.catch(function () { delete details[id]; });
+    }
+    return c.p;
+  }
+  function ahead(event) {
+    var card = event.target.closest && event.target.closest("#day a.game-card");
+    if (card && !(navigator.connection && navigator.connection.saveData)) detail(card.getAttribute("href").split("/").pop()).catch(function () {});
+  }
+  document.addEventListener("pointerover", ahead);
+  document.addEventListener("touchstart", ahead, { passive: true });
+  // The neighbouring days are fetched when the page is quiet, so the arrows answer at once.
+  function neighbours() {
+    document.querySelectorAll(".day-nav a.arrow").forEach(function (a) { window.prefetch(a.href); });
+  }
+  var idle = window.requestIdleCallback || function (f) { setTimeout(f, 1200); };
+  idle(neighbours);
+  document.addEventListener("swapped", function () { idle(neighbours); });
+
   // card: element with the score row; place(box) puts the panel into the page.
   function toggle(id, card, labels, trigger, place) {
     if (open && open.id === id) return close();
@@ -49,16 +73,19 @@
     panel.append(header, full);
     box.append(panel);
     var mine = open = { id: id, el: box, trigger: trigger };
-    fetch(url).then(function (r) { return r.ok ? r.text() : Promise.reject(); }).then(function (html) {
+    // The panel opens at once with its header; the numbers arrive into it (often already fetched on hover).
+    var wait = node("div", "team-detail-body loading", "…");
+    panel.append(wait);
+    place(box);
+    trigger.setAttribute("aria-expanded", "true");
+    detail(id).then(function (html) {
       if (open !== mine) return;
       var page = new DOMParser().parseFromString(html, "text/html");
       var body = page.querySelector("#game .team-detail-body");
       if (!body) return Promise.reject(); // not played yet: the game page has the preview
-      panel.append(body);
+      wait.replaceWith(body);
       var video = page.querySelector("#game .game-card-youtube");
       if (video) panel.append(video);
-      place(box);
-      trigger.setAttribute("aria-expanded", "true");
     }).catch(function () { if (open === mine) location.href = url; });
   }
   document.addEventListener("keydown", function (event) { if (event.key === "Escape") close(); });
@@ -90,7 +117,7 @@
     if (document.getElementById("spoiler")) return location.reload();
     // Often nothing has changed, so the spin is the feedback.
     document.body.classList.add("refreshing");
-    Promise.all([window.swap(location.href), new Promise(function (done) { setTimeout(done, 600); })])
+    Promise.all([window.swap(location.href, false, true), new Promise(function (done) { setTimeout(done, 600); })])
       .then(function () { document.body.classList.remove("refreshing"); });
   });
 
