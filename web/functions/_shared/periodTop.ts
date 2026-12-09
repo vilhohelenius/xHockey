@@ -26,15 +26,23 @@ export function period(day: string, kind: Kind): { start: string; end: string } 
   return { start: `${day.slice(0, 8)}01`, end: new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10) };
 }
 
-/** The newest period whose games are all finished, with those games; null before the first one closes. */
-export function latestClosed(games: GameRow[], kind: Kind): { start: string; end: string; games: GameRow[] } | null {
+/** Every period whose games are all finished, newest first, with those games. */
+export function closedPeriods(games: GameRow[], kind: Kind): { start: string; end: string; games: GameRow[] }[] {
   const open = games.filter((g) => !g.is_finished).map(gameDay).sort()[0] ?? "9999";
   const byStart = new Map<string, { start: string; end: string; games: GameRow[] }>();
   for (const g of games) {
     const p = period(gameDay(g), kind);
     (byStart.get(p.start) ?? byStart.set(p.start, { ...p, games: [] }).get(p.start)!).games.push(g);
   }
-  return [...byStart.values()].sort((a, b) => b.start.localeCompare(a.start)).find((p) => p.end < open && p.games.every((g) => g.is_finished)) ?? null;
+  return [...byStart.values()].sort((a, b) => b.start.localeCompare(a.start)).filter((p) => p.end < open && p.games.every((g) => g.is_finished));
+}
+
+/** The newest closed period; null before the first one closes. */
+export const latestClosed = (games: GameRow[], kind: Kind) => closedPeriods(games, kind)[0] ?? null;
+
+/** "30/11–06/12" for a week, "November" for a month. */
+export function periodRange(start: string, end: string, kind: Kind, lang: Lang, month: "long" | "short" = "long"): string {
+  return kind === "week" ? `${shortDate(start, lang)}–${shortDate(end, lang)}` : new Intl.DateTimeFormat(lang === "fi" ? "fi-FI" : "en-GB", { month, timeZone: "UTC" }).format(new Date(`${start}T12:00:00Z`));
 }
 
 interface Pick { tiles: string[]; rows: Row[]; line: string[][]; goalie: boolean; defense: boolean }
@@ -92,9 +100,13 @@ async function compute(xh: D1Database, mh: D1Database, games: GameRow[], kind: K
 }
 
 /** The saved top three of the latest closed period (computed and saved on the first view after it closes). */
-export async function periodTop(xh: D1Database, mh: D1Database, games: GameRow[], kind: Kind, t: Dict): Promise<Saved | null> {
+export const periodTop = async (xh: D1Database, mh: D1Database, games: GameRow[], kind: Kind, t: Dict): Promise<Saved | null> => {
   const closed = latestClosed(games, kind);
-  if (!closed) return null;
+  return closed ? topFor(xh, mh, closed, kind, t) : null;
+};
+
+/** One closed period's top three: saved when first asked for, read from period_top after that. */
+export async function topFor(xh: D1Database, mh: D1Database, closed: { start: string; end: string; games: GameRow[] }, kind: Kind, t: Dict): Promise<Saved> {
   const key = `${kind}:${closed.start}`;
   try {
     const row = await mh.prepare("SELECT data FROM period_top WHERE key = ?").bind(key).first<{ data: string }>();
@@ -114,7 +126,7 @@ export async function periodTop(xh: D1Database, mh: D1Database, games: GameRow[]
 
 export function topCards(saved: Saved, kind: Kind, t: Dict, lang: Lang): string {
   const f = t.front;
-  const range = kind === "week" ? `${shortDate(saved.start, lang)}–${shortDate(saved.end, lang)}` : new Intl.DateTimeFormat(lang === "fi" ? "fi-FI" : "en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${saved.start}T12:00:00Z`));
+  const range = periodRange(saved.start, saved.end, kind, lang);
   return saved.picks.map((p, i) => {
     const labels = p.goalie ? [f.gameScoreAvg, "SV%", "GSAx", f.saves, f.toiAvg, f.games] : [f.gameScoreAvg, "G+A", "+/-", p.defense ? "BLK" : f.shots, f.toiAvg, f.games];
     const night = `<h2>${i + 1} · ${kind === "week" ? f.potw : f.potm} · ${esc(range)}</h2><div class="sc-tiles sc-game" data-cols="6">${p.tiles
@@ -151,7 +163,7 @@ export async function bestOfPeriods(xh: D1Database, mh: D1Database, t: Dict, lan
       const games = p.tiles[5];
       const what = p.goalie ? `${p.tiles[1]} SV%` : `${p.tiles[1].split("+").reduce((n, v) => n + Number(v), 0)} P`;
       const when = kind === "week" ? `${shortDate(saved.start, lang)}–${shortDate(saved.end, lang)}` : new Intl.DateTimeFormat(lang === "fi" ? "fi-FI" : "en-GB", { month: "long", timeZone: "UTC" }).format(new Date(`${saved.start}T12:00:00Z`));
-      return `<a class="x-best" href="/potd" style="--team:${color(String(row.team))}"><small>${kind === "week" ? f.potw : f.potm}</small>${row.headshot ? face(String(row.headshot), String(row.team), 44) : ""}<b>${esc(short(String(row.name)))}</b><span>${esc(what)} · ${games} ${esc(f.gamesShort)}</span><small>${esc(when)}</small></a>`;
+      return `<a class="x-best" href="/potd?view=${kind}" style="--team:${color(String(row.team))}"><small>${kind === "week" ? f.potw : f.potm}</small>${row.headshot ? face(String(row.headshot), String(row.team), 44) : ""}<b>${esc(short(String(row.name)))}</b><span>${esc(what)} · ${games} ${esc(f.gamesShort)}</span><small>${esc(when)}</small></a>`;
     }))).filter(Boolean);
     return cards.length ? `<section class="x-best-pair">${cards.join("")}</section>` : "";
   } catch (error) {
