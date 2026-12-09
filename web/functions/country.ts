@@ -47,17 +47,17 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const goalies = (await mh.prepare("SELECT * FROM team_roster_goalies WHERE nationality = ? ORDER BY wins DESC, name").bind(country).all<TeamRosterGoalieRow>()).results;
   const extra = await rosterXh(env.XH, [...skaters, ...goalies].map((p) => p.player_id));
   const teams = [...new Set([...skaters, ...goalies].map((p) => p.team_abbrev))].sort();
-  const pill = (label: string, attrs: string, on = false) => `<button type="button" class="filter-btn${on ? " active" : ""}" ${attrs}>${label}</button>`;
+  const pill = (label: string, attrs: string, on = false) => `<button type="button" aria-pressed="${on}" ${attrs}>${label}</button>`;
   const filters = `<div class="country-filters">
-    <span class="pills">${pill(w.skaters, 'data-kind="skaters"', true)}${pill(w.goalies, 'data-kind="goalies"')}</span>
-    <span class="pills" data-for="skaters"><span class="card-note">${w.position}</span>${pill(w.all, 'data-pos=""', true)}${pill("F", 'data-pos="F"')}${pill("D", 'data-pos="D"')}</span>
-    <label class="card-note">${w.team} <select id="cf-team"><option value="">${w.allTeams}</option>${teams.map((a) => `<option>${esc(a)}</option>`).join("")}</select></label>
-    <label class="card-note">${w.minGp} <select id="cf-gp">${[1, 10, 20].map((n) => `<option>${n}</option>`).join("")}</select></label></div>`;
+    <div class="seg">${pill(w.skaters, 'data-kind="skaters"', true)}${pill(w.goalies, 'data-kind="goalies"')}</div>
+    <div class="seg" data-for="skaters">${pill(w.all, 'data-pos=""', true)}${pill("F", 'data-pos="F"')}${pill("D", 'data-pos="D"')}</div>
+    <label>${w.team} <select id="cf-team"><option value="">${w.allTeams}</option>${teams.map((a) => `<option>${esc(a)}</option>`).join("")}</select></label>
+    <label>${w.minGp} <select id="cf-gp">${[1, 10, 20].map((n) => `<option>${n}</option>`).join("")}</select></label></div>`;
   const table = skaters.length || goalies.length ? filters + `<div id="country-tables">${rosterTables(country, skaters, goalies, extra.xg, extra.wars, true)}</div>` : `<p class="empty-note">${w.empty}</p>`;
 
-  const body = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/cards.css"><div class="mh" id="country">
+  const body = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/cards.css"><link rel="stylesheet" href="/static/xh.css?v=20261209"><div class="mh" id="country">
 <div class="page-header"><h1>${nationalityFlag(country)} ${esc(countryTitle(country, prefs.lang))}</h1></div>
-<nav class="season-picker" id="country-views"><button type="button" class="filter-btn active" data-view="news">${w.news}</button><button type="button" class="filter-btn" data-view="table">${w.table}</button></nav>
+<nav class="seg" id="country-views"><button type="button" aria-pressed="true" data-view="news">${w.news}</button><button type="button" aria-pressed="false" data-view="table">${w.table}</button></nav>
 <div data-view-pane="news">${news}</div><div data-view-pane="table" hidden>${table}</div></div>
 <script src="/static/roster.js" defer></script><script src="/static/country.js" defer></script>`;
   return render(request, { path: "/country", title: countryTitle(country, prefs.lang), content: body, prefs });

@@ -118,6 +118,7 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
 .hero-team { margin: 8px 0 0; font-size: 0.9rem; opacity: 0.9; }
 .hero-team a, .hero-draft { color: #fff; text-decoration: none; }
 .hero .tl-link .tl { filter: drop-shadow(0 0 2px rgba(0,0,0,.45)); }
+.hero-bglogo { margin-top: 38px; }
 .hero-bglogo .hero-logo { width: 74px; height: 74px; object-fit: contain; opacity: 0.95; filter: drop-shadow(0 0 3px rgba(0,0,0,.5)); }
 .hero-bglogo .tl-dark, .hero-biglogo.tl-dark { display: none; }
 .hero-front .tl-light { display: none !important; }
@@ -229,11 +230,27 @@ table.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
 .cx-roster-box .section-title { display: flex; align-items: center; gap: 8px; }
 
 /* Country page */
-.country-filters { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 12px 0; }
-.country-filters .pills { display: inline-flex; gap: 6px; align-items: center; }
-.country-digest { font-size: 1.05rem; line-height: 1.5; margin: 12px 0; }
-.country-week { margin-top: 20px; max-width: 640px; }
+.country-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; align-items: end; margin: 12px 0; }
+.country-filters .seg { margin-bottom: 8px; }
+.country-filters label { display: flex; flex-direction: column; gap: 4px; font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.country-filters select { font: inherit; font-size: .95rem; text-transform: none; letter-spacing: 0; padding: 8px 12px; background: var(--card-bg); color: var(--text); border: 1px solid var(--border); border-radius: 0 0 14px 0; }
+.country-digest { margin: 12px 0; padding: 12px 16px; font-size: 1.05rem; line-height: 1.5; background: var(--card-bg); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 0 0 24px 0; }
+.country-week { margin-top: 20px; }
+#country .potd { display: block; }
+#country .sc-tiles, #country .sc-game { margin-top: 6px; }
+@media (min-width: 900px) {
+  #country { max-width: 1100px; margin: 0 auto; }
+  #country [data-view-pane="news"]:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
+  #country .country-digest { grid-column: 1 / -1; }
+  #country .country-week { margin-top: 0; }
+  #country .country-filters { grid-template-columns: auto auto 1fr 1fr; }
+}
 .cx-roster-wrap[hidden], .cx-roster tbody tr[hidden], .country-filters [hidden] { display: none; }
 .hero-star { position: absolute; top: 8px; right: 10px; z-index: 3; margin: 0; }
 .hero-star button { padding: 4px 6px; font-size: 1.9rem; line-height: 1; color: rgba(255, 255, 255, .75); background: none; border: 0; cursor: pointer; text-shadow: 0 1px 3px rgba(0, 0, 0, .5); }
 .hero-star button[aria-pressed="true"] { color: #ffd43b; }
+@media (max-width: 600px) {
+  table.cx-roster th, table.cx-roster td { padding: 6px 4px; font-size: .85rem; }
+  table.cx-roster th:first-child { max-width: 120px; white-space: normal; }
+  .cx-roster .who-img { display: none; }
+}
