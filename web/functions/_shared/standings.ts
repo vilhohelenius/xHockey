@@ -61,8 +61,9 @@ export const standingsPage: PagesFunction<Env> = async ({ request, env }) => {
     segmented(label, options.map((o) => ({ label: text(o), on: o === current, href: href({ [key]: o, ...reset }) })));
 
   const team = (r: StandingsRow) => `<img src="${esc(r.logo)}" alt="" loading="lazy">`;
+  const link = (r: StandingsRow) => `<a class="team-link" href="/team/${esc(r.abbrev)}">${team(r)}<abbr title="${esc(r.name)}">${esc(r.abbrev)}</abbr></a>`;
   const row = (r: StandingsRow, rank: string, cut = false) => `<tr${cut ? ' class="cut"' : ""}>
-<th scope="row"><span class="rank">${rank}</span>${team(r)}<abbr title="${esc(r.name)}">${esc(r.abbrev)}</abbr>${r.qualified ? `<i class="in" title="${s.inPlayoffs}"></i>` : ""}</th>
+<th scope="row"><span class="rank">${rank}</span>${link(r)}${r.qualified ? `<i class="in" title="${s.inPlayoffs}"></i>` : ""}</th>
 <td>${r.games_played}</td><td>${r.wins}</td><td>${r.losses}</td><td>${r.ot_losses}</td><td class="pts">${r.points}</td><td>${formatPointsPct(r.points, r.games_played)}</td><td>${r.goal_differential > 0 ? "+" : ""}${r.goal_differential}</td></tr>`;
   const table = (title: string, body: string) => `<section class="panel table-scroll"><table class="standings"><thead><tr><th>${esc(title)}</th>${s.columns.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${body}</tbody></table></section>`;
   const ranked = (title: string, list: StandingsRow[]) => table(title, list.map((r, i) => row(r, String(i + 1))).join(""));
@@ -78,7 +79,7 @@ export const standingsPage: PagesFunction<Env> = async ({ request, env }) => {
       const list = entries.filter((e) => byAbbrev.has(e.abbrev) && (!name || key(byAbbrev.get(e.abbrev)!) === name));
       return `<section class="panel form-list"><h2>${esc(name || s.league)}</h2><ol>${list.map((e, i) => {
         const r = byAbbrev.get(e.abbrev)!;
-        return `<li><span class="rank">${i + 1}</span>${team(r)}<abbr title="${esc(r.name)}">${esc(e.abbrev)}</abbr><span class="record">${e.wins}-${e.losses}-${e.otLosses}</span><b>${e.points}<small>/${e.maxPoints}</small></b>
+        return `<li><span class="rank">${i + 1}</span>${link(r)}<span class="record">${e.wins}-${e.losses}-${e.otLosses}</span><b>${e.points}<small>/${e.maxPoints}</small></b>
 <span class="chips-form">${e.results.map((x) => `<span class="r-${x}">${s.result[x]}</span>`).join("")}</span></li>`;
       }).join("")}</ol></section>`;
     }).join("");
