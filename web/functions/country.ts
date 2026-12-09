@@ -92,5 +92,6 @@ async function topCards3(env: Env, data: GameData[], t: (typeof dicts)["en"], la
       console.error(`Country player of the ${kind} failed:`, error);
     }
   }
+  out.push(`<a class="potd-all" href="/potd?country=${country}">${t.front.potdPast} →</a>`);
   return out.join("");
 }

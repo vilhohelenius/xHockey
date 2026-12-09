@@ -238,8 +238,8 @@ table.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
 .country-week { margin-top: 20px; }
 #country .potd { display: block; }
 #country .sc-tiles, #country .sc-game { margin-top: 6px; }
+@media (min-width: 600px) { #country { max-width: 1100px; margin: 0 auto; } }
 @media (min-width: 900px) {
-  #country { max-width: 1100px; margin: 0 auto; }
   #country [data-view-pane="news"]:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 24px; align-items: start; }
   #country .country-digest { grid-column: 1 / -1; }
   #country .country-week { margin-top: 0; }
@@ -263,3 +263,10 @@ table.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
 #country .potd-all { display: block; padding: 8px 4px; }
 .country-filters select { min-width: 0; flex: 1; }
 .country-week .potd + .potd { margin-top: 16px; }
+/* Two-button selectors fill the row (the app-wide phone rule makes four columns) */
+:root body .country-filters .seg { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+@media (max-width: 600px) {
+  #country .yf th, #country .yf td { padding-left: 3px; padding-right: 3px; }
+  #country .yf th:first-child, #country .yf td:first-child { padding-left: 6px; }
+  #country .yf .player img:first-child { width: 32px; height: 32px; }
+}
