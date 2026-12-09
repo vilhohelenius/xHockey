@@ -34,3 +34,11 @@ export const safeNext = (value: string | null): string =>
 
 // Spoiler shield is a per-browser cookie, like in Morning Hockey (no schema change).
 export const spoilerOn = (request: Request): boolean => readCookie(request, "spoiler") === "on";
+
+// Time zone for Prime time (a per-browser cookie like the country). Other pages still show Finnish time.
+export const TIMEZONES = { "Europe/Helsinki": "Helsinki", "Europe/Berlin": "Central Europe", "Europe/London": "London", "America/New_York": "New York", "America/Los_Angeles": "Los Angeles" } as const;
+export type Timezone = keyof typeof TIMEZONES;
+export const readTz = (request: Request): Timezone => {
+  const v = readCookie(request, "tz")?.replace("%2F", "/") ?? "";
+  return Object.hasOwn(TIMEZONES, v) ? (v as Timezone) : "Europe/Helsinki";
+};

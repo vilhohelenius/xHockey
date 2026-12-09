@@ -78,6 +78,8 @@ const en = {
     gsNote: "Luszczyszyn's single-game Game Score. Scoring: goals and assists. Shooting: shots and blocks. On-ice: 5v5 shot attempts and goals for and against. Discipline: penalties drawn and taken. Blue is positive, orange negative.",
   },
   noGames: "No games on this day.",
+  timezone: "Time zone",
+  primetime: { title: "Prime time", sub: (tz: string) => `Games starting 18:00–00:30 in ${tz} time.`, topMatchup: "Top matchup", showAll: "Show all (whole season)", showNext: "Show the next 5 game days", empty: "No prime time games.", games: (n: number) => `${n} ${n === 1 ? "game" : "games"}`, rank: (n: number, div: string) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]} ${div}`, pts: (n: number) => `${n} pts` },
   favorites: {
     title: "Favorites", place: (division: string, rank: number) => `${division}: #${rank}`, signIn: "Sign in to follow your teams and players.", manage: "Edit favorites",
     teams: "Teams", players: "Players", goalies: "Goalies", search: "Player name", find: "Search", add: "Add", remove: "Remove",
@@ -180,6 +182,8 @@ const fi: Dict = {
     gsNote: "Luszczyszynin Game Score, yhden pelin arvosana. Pisteet: maalit ja syötöt. Lauk.: laukaukset ja blokit. Kentällä: 5v5-laukaisuyritykset ja -maalit puolesta ja vastaan. Kuri: ansaitut ja otetut jäähyt. Sininen on plussaa, oranssi miinusta.",
   },
   noGames: "Ei otteluita tänä päivänä.",
+  timezone: "Aikavyöhyke",
+  primetime: { title: "Prime time", sub: (tz: string) => `Ottelut, jotka alkavat klo 18–00.30 (${tz}).`, topMatchup: "Päivän huippuottelu", showAll: "Näytä kaikki (koko kausi)", showNext: "Näytä seuraavat 5 ottelupäivää", empty: "Ei prime time -otteluita.", games: (n: number) => `${n} ${n === 1 ? "ottelu" : "ottelua"}`, rank: (n: number, div: string) => `${n}. ${div}`, pts: (n: number) => `${n} p` },
   favorites: {
     title: "Suosikit", place: (division: string, rank: number) => `${division}: ${rank}. sija`, signIn: "Kirjaudu sisään seurataksesi joukkueita ja pelaajia.", manage: "Muokkaa suosikkeja",
     teams: "Joukkueet", players: "Pelaajat", goalies: "Maalivahdit", search: "Pelaajan nimi", find: "Hae", add: "Lisää", remove: "Poista",
