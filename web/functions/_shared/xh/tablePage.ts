@@ -18,8 +18,8 @@ export interface TablePage extends Spec {
   enrich?: (env: Env, rows: Row[]) => Promise<void>; // adds what the name cell shows (nationality)
 }
 
-export const logo = (abbrev: string, size: number) =>
-  `<img src="https://assets.nhle.com/logos/nhl/svg/${abbrev}_light.svg" alt="" width="${size}" height="${size}" loading="lazy">`;
+export const logo = (abbrev: string, size: number) => ["light", "dark"].map((v) =>
+  `<img class="tl-${v}" src="https://assets.nhle.com/logos/nhl/svg/${abbrev}_${v}.svg" alt="" width="${size}" height="${size}" loading="lazy">`).join("");
 
 /** Full name, swapped for the short one by CSS on narrow screens (screen readers keep the full name). */
 export const playerName = (name: string) =>
@@ -173,7 +173,7 @@ export const tablePage = (config: TablePage): PagesFunction<Env> => async ({ req
         `<a${side === state.side ? ' aria-current="true"' : ""} href="${href(state, { side, sort: state.sort.replace(/_(for|against)$/, `_${side}`) }, seasons)}">${side === "for" ? "For" : "Against"}</a>`).join("")}</div>`
     : "";
 
-  return render(request, { path: `/stats/${key}`, title, content: `<div class="stats-page"><link rel="stylesheet" href="/static/stats.css"><script src="/static/stats.js" defer></script>
+  return render(request, { path: `/stats/${key}`, title, content: `<div class="stats-page"><link rel="stylesheet" href="/static/stats.css?v=20261210g"><script src="/static/stats.js" defer></script>
     ${heading}
     ${filters(config, state, seasons, abbrevs, defaultGp, config.skaters ? [...new Set(all.flatMap(searchNames))].sort() : [])}
     <div class="table-meta"><span>${rows.length} rows${mingp ? ` · min ${mingp} GP` : ""}</span><a href="${state.tab === "overview" ? `/stats/${key}` : `/stats/${key}?tab=${state.tab}`}">Clear filters</a></div>

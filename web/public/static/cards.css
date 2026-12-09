@@ -259,10 +259,5 @@ table.cx-roster th[aria-sort="ascending"] button::after { content: " ▴"; }
 /* Two-button selectors fill the row (the app-wide phone rule makes four columns) */
 :root body .country-filters .seg { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
 @media (max-width: 600px) {
-  #country .yf th, #country .yf td { padding-left: 3px; padding-right: 3px; }
-  #country .yf th:first-child, #country .yf td:first-child { padding-left: 6px; }
-  #country .yf .player img:first-child { width: 32px; height: 32px; }
   #country { padding-left: 0; padding-right: 0; }
 }
-#country .yf .player span small { font-size: .85rem; font-weight: 700; }
-#country .yf .player small img { width: 24px; height: 20px; }

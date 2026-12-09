@@ -178,3 +178,29 @@ a.filter-btn { text-decoration: none; }
   .porssi-table .who-img { width: 28px; height: 28px; }
   .porssi-table .who-tags .jersey { display: none; }
 }
+
+/* Club logos come in a light and a dark variant; the theme shows one. */
+.tl-dark { display: none; }
+:root[data-theme="dark"] .tl-dark { display: inline; }
+:root[data-theme="dark"] .tl-light { display: none; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tl-dark { display: inline; } :root:not([data-theme="light"]) .tl-light { display: none; } }
+
+/* Filters in the one selector look (.seg): rounded 10px, 36px controls, a tidy grid on phones. */
+.stats-page .toggle-group { gap: 3px; padding: 3px; border-radius: 10px; background: var(--bg); }
+.stats-page .toggle-group label + label { border-left: 0; }
+.stats-page .toggle-segment { padding: 6px 10px; border-radius: 7px; font-size: .85rem; color: var(--muted); }
+.stats-page .toggle-segment:has(input:checked) { color: var(--on-accent); }
+.stats-page .table-filters select, .stats-page .table-filters input[type="search"], .stats-page .filter-btn { height: 36px; border-radius: 10px; }
+.stats-page .filter-btn { display: inline-flex; align-items: center; justify-content: center; padding: 0 14px; }
+@media (max-width: 859px) {
+  .stats-page .filter-panel > summary { width: 100%; box-sizing: border-box; }
+  .stats-page .table-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .stats-page .table-filters > * { min-width: 0; }
+  .stats-page .table-filters select, .stats-page .table-filters input[type="search"] { width: 100%; box-sizing: border-box; padding: 0 10px; }
+  .stats-page .table-filters fieldset, .stats-page .table-filters input[type="search"], .stats-page .filter-note, .stats-page .multi-select[open] { grid-column: 1 / -1; }
+  .stats-page .toggle-segment { flex: 1; }
+  .stats-page .multi-select > summary { width: 100%; box-sizing: border-box; }
+  .stats-page .min-gp { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .stats-page .min-gp input { width: 60px; height: 36px; box-sizing: border-box; text-align: center; border-radius: 10px; }
+  .stats-page .sort-controls { display: contents; }
+}
