@@ -73,3 +73,6 @@ CREATE TABLE IF NOT EXISTS bingo_saved (username TEXT NOT NULL, player_id INTEGE
 
 -- Bug reports from Settings (shared with Morning Hockey, already in production).
 CREATE TABLE IF NOT EXISTS bug_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL, message TEXT NOT NULL, user_agent TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
+
+-- Per-account settings that follow the user between devices (country, accent, spoiler, time zone). Not `user_settings`: that name is Morning Hockey's.
+CREATE TABLE IF NOT EXISTS account_settings (username TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL);

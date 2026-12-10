@@ -1,5 +1,5 @@
 // The "selected country" and accent colour settings. Per-browser cookies, like the spoiler shield.
-// Saved to the account too (user_settings, see settings.ts), so they follow the user between devices.
+// Saved to the account too (account_settings, see settings.ts), so they follow the user between devices.
 import type { Lang } from "./i18n.ts";
 import { TEAM_COLORS } from "./mh/teamColors.ts";
 import { readCookie } from "./prefs.ts";

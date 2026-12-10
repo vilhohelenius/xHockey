@@ -31,7 +31,12 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const idToken = res.ok ? ((await res.json()) as { id_token?: string }).id_token : undefined;
   if (!idToken) return fail();
   const b64 = idToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-  const claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)))) as { iss: string; aud: string; sub: string };
+  let claims: { iss: string; aud: string; sub: string };
+  try {
+    claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))));
+  } catch {
+    return fail();
+  }
   if (claims.aud !== env.GOOGLE_CLIENT_ID || !["https://accounts.google.com", "accounts.google.com"].includes(claims.iss)) return fail();
 
   const user = await env.MH.prepare("SELECT username FROM users WHERE google_sub = ?").bind(claims.sub).first<{ username: string }>();
