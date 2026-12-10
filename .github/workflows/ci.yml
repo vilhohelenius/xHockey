@@ -43,4 +43,5 @@ jobs:
         run: |
           npm ci
           sed -i "s/MH_DATABASE_ID/${{ secrets.CF_MH_DATABASE_ID }}/; s/XH_DATABASE_ID/${{ secrets.CF_XH_DATABASE_ID }}/" wrangler.toml
+          node scripts/stamp.mjs
           npx wrangler pages deploy --branch=main
