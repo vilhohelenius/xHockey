@@ -290,3 +290,21 @@
 .ar-pick { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .ar-pick img { width: 40px; height: 40px; flex: none; }
 .ar-pick .ar-sel { margin-bottom: 0; }
+
+/* Points streaks */
+.ps-card { padding: 14px; margin-top: 12px; }
+.ps-t { width: 100%; border-collapse: collapse; }
+.ps-t th { font-size: .7rem; text-transform: uppercase; color: var(--muted); text-align: right; padding: 6px 4px; border-bottom: 1px solid var(--border); }
+.ps-t td { padding: 8px 4px; text-align: right; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.ps-t th:nth-child(1), .ps-t td:nth-child(1) { text-align: left; width: 26px; color: var(--muted); }
+.ps-t th:nth-child(2), .ps-t td:nth-child(2) { text-align: left; }
+.ps-p { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
+.ps-p .h { width: 36px; height: 36px; border-radius: 50%; background: #8883; flex: none; }
+.ps-p b { display: block; line-height: 1.1; }
+.ps-p small { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+.ps-p small img { width: 16px; height: 16px; }
+.ps-s { position: relative; }
+.ps-n { font-family: Teko, sans-serif; font-size: 1.5rem; color: var(--accent); font-weight: 600; }
+.ps-s .live { position: absolute; left: 6px; top: 50%; margin-top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #2e9e5b; }
+.ps-r { color: var(--muted); font-size: .85rem; white-space: nowrap; }
+@media (max-width: 520px) { .ps-r { font-size: .75rem; } }
