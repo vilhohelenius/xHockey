@@ -76,3 +76,7 @@ CREATE TABLE IF NOT EXISTS bug_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, us
 
 -- Per-account settings that follow the user between devices (country, accent, spoiler, time zone). Not `user_settings`: that name is Morning Hockey's.
 CREATE TABLE IF NOT EXISTS account_settings (username TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT NOT NULL);
+
+-- "Next/open games" queries (is_finished = 0 AND start_time_utc > ? ORDER BY start_time_utc, the box-score warmer) scanned the whole games table
+-- (~1,700 rows per call, ~3M reads/day). With this index they are index seeks. Needs running once on production by hand.
+CREATE INDEX IF NOT EXISTS idx_games_state_start ON games(is_finished, start_time_utc);
