@@ -25,7 +25,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const t = dicts[prefs.lang];
   const s = t.favorites;
   const db = env.MH;
-  const page = (content: string) => render(request, { path: "/favorites", prefs, title: s.title, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261210"><h1>${s.title}</h1>${content}` });
+  const page = (content: string) => render(request, { path: "/favorites", prefs, title: s.title, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261210b"><h1>${s.title}</h1>${content}` });
   const user = (await getSession(request, env))?.username;
   if (!user) return page(`<section class="card"><p>${s.signIn}</p><p><a class="btn" href="/login?next=/favorites">${t.signIn}</a></p></section>`);
 

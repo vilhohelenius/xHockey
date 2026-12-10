@@ -72,13 +72,14 @@ export function render(request: Request, page: Page): Response {
 <html lang="${lang}"${theme === "system" ? "" : ` data-theme="${theme}"`} style="${escapeHtml(htmlStyle(request))}">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(page.title)} · xHockey</title>
 <style>html{background:#F2F2F4}@media(prefers-color-scheme:dark){html:not([data-theme="light"]){background:#0D0D0F}}html[data-theme="dark"]{background:#0D0D0F}</style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Teko:wght@500;600;700&family=Instrument+Sans:wght@400;500;600&display=swap">
 <link rel="preload" as="image" href="https://assets.nhle.com/logos/nhl/svg/TBL_dark.svg"><link rel="preload" as="image" href="https://assets.nhle.com/logos/nhl/svg/TOR_dark.svg"><link rel="preload" as="image" href="https://assets.nhle.com/logos/nhl/svg/NSH_dark.svg">
-<link rel="stylesheet" href="/static/style.css?v=20261210g">
+<link rel="stylesheet" href="/static/style.css?v=20261210h">
 <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="xHockey">
