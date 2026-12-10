@@ -24,6 +24,13 @@ export function liveLabel(live: LiveStatus | null, t: Dict["scores"]): string {
   return `${period} · ${live.timeElapsed ?? live.timeRemaining}`;
 }
 
+// The live tag's HTML: during an intermission the NHL's countdown ticks in the page (top.js).
+export function liveHtml(live: LiveStatus | null, t: Dict["scores"]): string {
+  const [m, sec] = (live?.timeRemaining ?? "").split(":").map(Number);
+  if (!live?.inIntermission || !(m >= 0) || !(sec >= 0)) return esc(liveLabel(live, t));
+  return `${esc(t.intermission)} · <span class="int-clock" data-end="${Date.now() + (m * 60 + sec) * 1000}">${live.timeRemaining}</span>`;
+}
+
 const signed = (n: number, digits = 0): string => `${n > 0 ? "+" : ""}${n.toFixed(digits)}`;
 const played = (toi: string): boolean => !["", "00:00", "0:00"].includes(toi);
 
@@ -68,7 +75,7 @@ export function gameCard(data: GameData, lang: Lang, t: Dict, country: Country, 
   const colors = `style="--ca:${ca};--ch:${ch}"`;
   // A strip that shows the score opens the report directly, not the spoiler gate.
   if (strip) return `<a class="game-card" ${colors} href="/games/${game.game_id}${started && !spoiler ? "?show=1" : ""}">${row}${live ? '<span class="live-dot strip-live"></span>' : ""}</a>`;
-  const liveTag = live ? `<p class="live-tag"><span class="live-dot"></span>${esc(liveLabel(box?.live ?? null, s))}</p>` : "";
+  const liveTag = live ? `<p class="live-tag"><span class="live-dot"></span>${liveHtml(box?.live ?? null, s)}</p>` : "";
 
   if (spoiler) {
     const id = `seen-${game.game_id}`;
