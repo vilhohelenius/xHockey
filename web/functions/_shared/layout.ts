@@ -48,21 +48,23 @@ export function render(request: Request, page: Page): Response {
   const { lang, theme } = page.prefs ?? readPrefs(request);
   const t = dicts[lang];
   const link = ([label, href]: string[]) => `<a href="${href}"${href === page.path ? ' aria-current="page"' : ""}>${label}</a>`;
+  // A section is active on its own page and on everything beneath it (and on its sub-menu pages).
+  const inSection = (href: string, subs: string[][] = []) => (href === "/" ? page.path === "/" : page.path === href || page.path.startsWith(`${href}/`)) || subs.some(([, h]) => h === page.path);
   const sub: Record<string, string[][]> = {
     games: [[t.top.schedule, "/games"], [t.top.best, "/potd"], [t.top.primetime, "/games/primetime"], [t.top.bingo, "/games/bingo"], [t.top.archive, "/games/archive"]],
     stats: [[t.top.advPlayers, "/stats/players"], [t.top.advGoalies, "/stats/goalies"], [t.top.advTeams, "/stats/teams"], [t.top.lines, "/stats/lines"], [t.streaks.title, "/stats/streaks"], [t.top.compare, "/compare"], [t.top.countries, "/country"]],
   };
   const nav = SECTIONS.map(([key, href]) => sub[key]
-    ? `<div class="group"><a href="${href}"${href === page.path ? ' aria-current="page"' : ""}>${t.nav[key]} ▾</a><div>${sub[key].map(link).join("")}</div></div>`
-    : link([t.nav[key], href])).join("");
+    ? `<div class="group"><a href="${href}"${inSection(href, sub[key]) ? ' aria-current="page"' : ""}>${t.nav[key]} ▾</a><div>${sub[key].map(link).join("")}</div></div>`
+    : `<a href="${href}"${inSection(href) ? ' aria-current="page"' : ""}>${t.nav[key]}</a>`).join("");
   const own = [[`★ ${t.favorites.title}`, "/favorites"], [t.settings, "/settings"]].map(link).join("");
   const icon = (name: string) => `<svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-${name}"></use></svg>`;
   const ICONS = { scores: "home", games: "calendar", standings: "standings", stats: "trend", teams: "jersey", forecasts: "trophy" };
-  const sideLink = (label: string, href: string, name: string) => `<a href="${href}"${href === page.path ? ' aria-current="page"' : ""}>${icon(name)}${label}</a>`;
+  const sideLink = (label: string, href: string, name: string) => `<a href="${href}"${inSection(href) ? ' aria-current="page"' : ""}>${icon(name)}${label}</a>`;
   // Sidebar for narrow screens, as in Morning Hockey; groups are native <details>.
   const side = [
     ...SECTIONS.map(([key, href]) => sub[key]
-      ? `<details${href === page.path ? " open" : ""}><summary>${icon(ICONS[key])}${t.nav[key]}</summary>${sub[key].map(link).join("")}</details>`
+      ? `<details${inSection(href, sub[key]) ? " open" : ""}><summary>${icon(ICONS[key])}${t.nav[key]}</summary>${sub[key].map(link).join("")}</details>`
       : sideLink(t.nav[key], href, ICONS[key])),
     sideLink(t.favorites.title, "/favorites", "star"), sideLink(t.settings, "/settings", "settings"),
   ].join("");
@@ -100,7 +102,7 @@ ${page.before ?? ""}
 <main>
 ${page.content}
 </main>
-<footer>${t.disclaimer} · <a href="/glossary">${t.glossary}</a> · <a href="/privacy">${t.privacy}</a></footer>
+<footer>${t.disclaimer} · <a href="/glossary">${t.glossary}</a> · <a href="/methodology">${t.methodology}</a> · <a href="/privacy">${t.privacy}</a></footer>
 </body>
 </html>
 `;
