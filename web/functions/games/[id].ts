@@ -110,7 +110,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
 ${views.map((v, i) => `<div class="player-view-section${i ? " is-hidden" : ""}" data-pview="${v.key}">${v.html(s)}</div>`).join("")}</section></div>`).join("");
 
     body = `<section class="team-detail game-report">${detailBody(game, box, xgRow, prefs.lang, t, country, starOfGame(game, box, t, counts, map(gsax), onice.get(pickStar(box, counts, map(gsax))?.id ?? 0)))}</section>
-${shots.length ? `<div class="game-duo">${shotMap(shots, homeId, away, home, t)}${xgFlow(shots, homeId, away, home, totals, box.goals, t, game.is_finished || !box.live ? undefined : (box.live.periodNumber - 1) * 1200 + elapsedSec(box.live))}</div>` : ""}
+${shots.length ? `<div class="game-duo">${shotMap(shots, homeId, away, home, t)}${xgFlow(shots, homeId, away, home, totals, box.goals, t, game.is_finished || !box.live ? undefined : Math.max(Math.max(0, ...shots.map((x) => x[5])), (Math.min(box.live.periodNumber, 4) - 1) * 1200 + (box.live.inIntermission ? 1200 : elapsedSec(box.live))))}</div>` : ""}
 <h2 class="section-title">${t.game.players}</h2>
 ${teamPicker(game, t.game.both)}${picker}${players}
 ${onice.size ? xgShare(away, home, onice, t) : ""}`;
