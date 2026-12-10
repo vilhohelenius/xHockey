@@ -1,0 +1,13 @@
+# Versioned files (?v=...) never change under the same URL; revalidating them on every page open made Safari paint unstyled HTML first
+/static/style.css
+  Cache-Control: public, max-age=31536000, immutable
+/static/stats.css
+  Cache-Control: public, max-age=31536000, immutable
+/static/xh.css
+  Cache-Control: public, max-age=31536000, immutable
+/static/front.js
+  Cache-Control: public, max-age=31536000, immutable
+/static/mh.css
+  Cache-Control: public, max-age=600
+/static/cards.css
+  Cache-Control: public, max-age=600

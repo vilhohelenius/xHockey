@@ -305,6 +305,8 @@ dialog { max-width: min(360px, 90vw); padding: 20px; color: var(--text); backgro
 @media (min-width: 860px) {
   .strip { position: relative; display: flex; align-items: center; gap: 6px; overflow-x: auto; overflow-y: hidden; padding: 8px 32px; border-bottom: 1px solid var(--border); }
   .strip .game-card { width: 250px; zoom: .55; }
+  /* Safari's zoom leaves rem sizes unscaled, so the strip's card text is set in px */
+  .strip .team { font-size: 22.4px; } .strip .score { font-size: 48px; } .strip .score-time { font-size: 41.6px; }
   .strip > :first-child { margin-left: auto; }
   .strip > :last-child { margin-right: auto; }
 }
