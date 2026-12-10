@@ -53,7 +53,7 @@ export function xgFlow(shots: Shot[], homeId: number, away: Side, home: Side, to
   const y = (xg: number) => (H - 4 - (xg / max) * (H - 10)).toFixed(1);
   const names = new Map([...away.skaters, ...home.skaters].map((p) => [p.player_id, p.name]));
   // Team colour per theme: lifted or darkened until it stands out from the card.
-  const vars = (color: string) => (color === NEUTRAL ? `--l:${NEUTRAL};--d:#F2F2F4` : `--l:${readable(color, "#FFFFFF", 0)};--d:${readable(color, "#19191D", 255)}`);
+  const vars = (color: string) => (color === NEUTRAL ? `--l:${NEUTRAL};--d:#B4B4BE` : `--l:${readable(color, "#FFFFFF", 0)};--d:${readable(color, "#19191D", 255)}`);
   // The box score knows the scorer and strength; the shot list only skater counts.
   const info = (s: Shot, side: Side) => {
     const period = s[4], inPeriod = s[5] - (Math.min(period, 4) - 1) * 1200;
