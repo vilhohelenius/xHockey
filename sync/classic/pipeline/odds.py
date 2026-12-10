@@ -10,7 +10,7 @@ from pathlib import Path
 
 from d1 import quote
 
-SOURCE = "morning_hockey_db"
+SOURCE = "xhockey_app"
 STANDINGS = "https://api-web.nhle.com/v1/standings/now"
 VALUES = ["exp_points", "p_playoffs", "p_round2", "p_conf_final", "p_final", "p_cup"]
 QUERY = (f"SELECT season, as_of, abbrev, {', '.join(VALUES)} FROM season_sim "
