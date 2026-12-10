@@ -116,5 +116,6 @@ ${rows.length ? `<div class="standings-grid${single ? " single" : ""}">${body}</
   });
 };
 
-// First day a season's games can fall on: 1 Aug of the season year (months Aug-Dec belong to the year they start in).
-export const seasonStart = (today: string): string => `${Number(today.slice(5, 7)) >= 8 ? today.slice(0, 4) : Number(today.slice(0, 4)) - 1}-08-01`;
+// Lower bound for "this season's games". The new season counts from 1 Oct (opening night is in October), so until then the
+// views that still show last season (standings rows, POTD archive, favorites) keep reading last season's games.
+export const seasonStart = (today: string): string => `${Number(today.slice(5, 7)) >= 10 ? today.slice(0, 4) : Number(today.slice(0, 4)) - 1}-08-01`;

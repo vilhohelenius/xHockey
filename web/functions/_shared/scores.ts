@@ -71,7 +71,7 @@ export function gameCard(data: GameData, lang: Lang, t: Dict, country: Country, 
     const text = `<span class="abbrev">${esc(abbrev)}</span>`;
     return `<div class="team ${side}">${side === "away" ? img + text : text + img}</div>`;
   };
-  const row = `<div class="score-row${note ? " has-note" : ""}"><span class="jc-half jc-away" data-abbr="${esc(game.away_abbrev)}" aria-hidden="true"></span><span class="jc-half jc-home" data-abbr="${esc(game.home_abbrev)}" aria-hidden="true"></span>${team(game.away_abbrev, game.away_logo, "away")}<div class="score">${score}</div>${team(game.home_abbrev, game.home_logo, "home")}${note ? `<span class="score-note">${note}</span>` : ""}</div>`;
+  const row = `<div class="score-row${note ? " has-note" : ""}"><span class="jc-half jc-away" data-abbr="${esc(game.away_abbrev)}" aria-hidden="true"></span><span class="jc-half jc-home" data-abbr="${esc(game.home_abbrev)}" aria-hidden="true"></span>${team(game.away_abbrev, game.away_logo, "away")}<div class="score"${strip && spoiler && started ? ` data-score="${game.away_score}–${game.home_score}"` : ""}>${score}</div>${team(game.home_abbrev, game.home_logo, "home")}${note ? `<span class="score-note">${note}</span>` : ""}</div>`;
   const colors = `style="--ca:${ca};--ch:${ch}"`;
   // A strip that shows the score opens the report directly, not the spoiler gate.
   if (strip) return `<a class="game-card" ${colors} href="/games/${game.game_id}${started && !spoiler ? "?show=1" : ""}">${row}${live ? '<span class="live-dot strip-live"></span>' : ""}</a>`;
