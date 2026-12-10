@@ -22,7 +22,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const rows = results.map((r, i) => `<tr><td>${i + 1}</td><td><a class="ps-p" href="/player/${r.player_id}">${r.headshot ? `<img class="h" src="${esc(r.headshot)}" alt="" loading="lazy" width="36" height="36">` : `<span class="h"></span>`}<span><b>${esc(r.name)}</b><small>${logo(r.team_abbrev, 16)}${esc(r.team_abbrev)}</small></span></a></td><td class="ps-s">${best && r.ongoing ? `<span class="live" title="${t.still}"></span>` : ""}<span class="ps-n">${r.games}</span></td><td>${r.goals}</td><td>${r.assists}</td><td>${r.points}</td><td class="ps-r">${shortDate(r.start_date, prefs.lang)} – ${shortDate(r.end_date, prefs.lang)}</td></tr>`).join("");
   return render(request, {
     path: "/stats/streaks", prefs, title: t.title,
-    content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261210d"><h1>${t.title}</h1><p class="sub">${t.sub}</p>
+    content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261210e"><h1>${t.title}</h1><p class="sub">${t.sub}</p>
 ${segmented(t.title, [{ label: t.ongoing, on: !best, href: "/stats/streaks" }, { label: t.best, on: best, href: "/stats/streaks?view=best" }])}
 <p class="sub">${t.note(5, 8)}</p>
 <section class="panel ps-card">${rows ? `<table class="ps-t"><thead><tr><th>#</th><th>${t.player}</th><th>${t.streak}</th><th>G</th><th>A</th><th>P</th><th>${t.dates}</th></tr></thead><tbody>${rows}</tbody></table>` : `<p class="empty">${t.none}</p>`}</section>`,
