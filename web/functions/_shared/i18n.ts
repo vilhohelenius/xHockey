@@ -5,9 +5,9 @@ const en = {
   top: { schedule: "Schedule", primetime: "Prime time", bingo: "Bingo", archive: "Archive", overview: "Overview", advPlayers: "Players", advGoalies: "Goalies", advTeams: "Teams", lines: "Lines", compare: "Compare", best: "Best players", points: "Points", goalies: "Goalies", countries: "Countries", expected: "Expected", analytics: "Analytics", search: "Search players or teams", noMatch: "No matches." },
   front: {
     potd: "Player of the Day", potw: "Player of the Week", potm: "Player of the Month", dayLabel: "Day", weekLabel: "Week", monthLabel: "Month", gameScoreAvg: "Game Score avg", toiAvg: "TOI avg", gamesShort: "GP", gameScoreShort: "GS avg", potdAll: "All players of the day →", potdPast: "Players of the Day", potdGame: "Game →", potdSeason: (season: string) => `${season} Season`, savePct: "Save %", games: "Games", pointsPer84: "Points / 84", potdNow: "Season numbers as of today", potdPages: "Pages", potdNights: "nights", potdNone: "No nights here yet.", seasonStats: "Season Stats", gameScore: "Game Score", saves: "Saves", shots: "Shots",
-    tiles: [["Best Game Score", "Per game"], ["Top goalie", "Goals saved above expected"], ["Best team, 5on5", "Expected goal share"], ["Hottest, last 10", "Change in xG share"]],
+    tiles: [["Best Game Score", "Per game"], ["Top goalie", "Goals saved above expected"], ["Best team, 5on5", "Expected goal share"], ["Best finishing", "Goals minus expected goals"]],
     points: ["Points", "points"], war: ["Box WAR", "wins above replacement"], teamPoints: ["Team points", "points"], pdo: ["PDO", "shooting % + save %"], pts: "pts",
-    finishing: "Team finishing", finishingNote: "Goals minus expected goals, all strengths.", finishingHead: ["Team", "Goals", "Expected", "Diff"], hot: "Hot", cold: "Cold", fullList: "Full list →",
+    form: "Form, last 10", formNote: "Change in 5on5 expected goal share: last 10 games against the season.", formHead: ["Team", "Last 10", "Season", "Change"], hot: "Hot", cold: "Cold", fullList: "Full list →",
   },
   menu: "Menu",
   language: "Language",
@@ -123,9 +123,9 @@ const fi: Dict = {
   top: { schedule: "Otteluohjelma", primetime: "Prime time", bingo: "Bingo", archive: "Arkisto", overview: "Yleiskatsaus", advPlayers: "Pelaajat", advGoalies: "Maalivahdit", advTeams: "Joukkueet", compare: "Vertailu", best: "Parhaat pelaajat", lines: "Ketjut", points: "Pistepörssi", goalies: "Maalivahdit", countries: "Maat", expected: "Odotetut", analytics: "Analytiikka", search: "Hae pelaajia tai joukkueita", noMatch: "Ei osumia." },
   front: {
     potd: "Päivän pelaaja", potw: "Viikon pelaaja", potm: "Kuukauden pelaaja", dayLabel: "Päivä", weekLabel: "Viikko", monthLabel: "Kuukausi", gameScoreAvg: "Game Score ka.", toiAvg: "TOI ka.", gamesShort: "ott.", gameScoreShort: "GS ka.", potdAll: "Kaikki päivän pelaajat →", potdPast: "Päivän pelaajat", potdGame: "Otteluun →", potdSeason: (season: string) => `Kausi ${season}`, savePct: "Torjunta-%", games: "Ottelut", pointsPer84: "Pisteet / 84", potdNow: "Kauden luvut tältä päivältä (ei tallennettu illalta)", potdPages: "Sivut", potdNights: "iltaa", potdNone: "Ei vielä pelaajia tällä välillä.", seasonStats: "Kauden tilastot", gameScore: "Game Score", saves: "Torjunnat", shots: "Laukaukset",
-    tiles: [["Paras Game Score", "Per ottelu"], ["Paras maalivahti", "Torjutut maalit yli odotuksen"], ["Paras joukkue, 5v5", "Odotettujen maalien osuus"], ["Kuumin, 10 viime", "Muutos xG-osuudessa"]],
+    tiles: [["Paras Game Score", "Per ottelu"], ["Paras maalivahti", "Torjutut maalit yli odotuksen"], ["Paras joukkue, 5v5", "Odotettujen maalien osuus"], ["Paras viimeistely", "Maalit miinus odotetut"]],
     points: ["Pisteet", "pistettä"], war: ["Box WAR", "voittoa yli korvaajatason"], teamPoints: ["Joukkuepisteet", "pistettä"], pdo: ["PDO", "laukaisu-% + torjunta-%"], pts: "p",
-    finishing: "Joukkueiden viimeistely", finishingNote: "Maalit miinus odotetut maalit, kaikki pelitilanteet.", finishingHead: ["Joukkue", "Maalit", "Odotetut", "Ero"], hot: "Kuumat", cold: "Kylmät", fullList: "Koko lista →",
+    form: "Vire, viimeiset 10", formNote: "Odotettujen maalien osuuden muutos 5v5: viimeiset 10 peliä verrattuna koko kauteen.", formHead: ["Joukkue", "10 viim.", "Kausi", "Muutos"], hot: "Kuumat", cold: "Kylmät", fullList: "Koko lista →",
   },
   menu: "Valikko",
   language: "Kieli",
