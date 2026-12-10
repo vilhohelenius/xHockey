@@ -1,5 +1,5 @@
 // Front page: Player of the Day (best single-game Game Score of the latest round, on the xHockey
-// classic player card) and Season Stats (classic overview tiles, leader cards, Team finishing).
+// classic player card) and Season Stats (classic overview tiles, leader cards, last 10 form table).
 import { dayLabel } from "./dates.ts";
 import type { Dict, Lang } from "./i18n.ts";
 import { escapeHtml as esc } from "./layout.ts";
@@ -194,7 +194,7 @@ export async function seasonStats(xh: D1Database, mh: D1Database, t: Dict): Prom
   try {
     const [[highlights, war, teams], standings] = await Promise.all([
       xhFront(() => Promise.all([
-      xh.prepare(`SELECT * FROM highlights WHERE title IN ('Best Game Score', 'Goalies above expected', 'Best expected goal share', 'Trending up', 'Points', 'PDO') ORDER BY title, position`).all<Highlight>(),
+      xh.prepare(`SELECT * FROM highlights WHERE title IN ('Best Game Score', 'Goalies above expected', 'Best expected goal share', 'Trending up', 'Trending down', 'Points', 'PDO') ORDER BY title, position`).all<Highlight>(),
       xh.prepare(`SELECT id, name, team, headshot, json_extract(data, '$.all.box_war') AS v FROM skater_rows
           WHERE season = (SELECT MAX(season) FROM skater_rows) AND "window" = 'season' ORDER BY v DESC LIMIT 5`).all<{ id: number; name: string; team: string; headshot: string; v: number | null }>(),
       xh.prepare(`SELECT abbrev, json_extract(data, '$.all.goals_for') AS goals, json_extract(data, '$.all.xg_for') AS xg FROM team_rows
@@ -205,12 +205,15 @@ export async function seasonStats(xh: D1Database, mh: D1Database, t: Dict): Prom
     const list = (title: string) => highlights.results.filter((r) => r.title === title);
     if (!highlights.results.length) return "";
 
-    const tiles = ["Best Game Score", "Goalies above expected", "Best expected goal share", "Trending up"].flatMap((title, i) =>
-      list(title).slice(0, 1).map((r) => {
-        const [label, note] = f.tiles[i];
-        const who = r.player ? r.name : TEAM_NAMES[r.team] ?? r.team;
-        return `<a class="ov-tile" href="${classic(r.title, r.link)}" style="--team:${color(r.team)}"><small>${label}</small><span class="ov-who">${r.headshot ? face(r.headshot, r.team, 44) : logo(r.team, 44)}<b>${esc(who)}</b></span><strong>${esc(r.value)}</strong><small>${note}</small></a>`;
-      })).join("");
+    const finishing = teams.results.map((r) => ({ abbrev: r.abbrev, diff: (r.goals ?? 0) - (r.xg ?? 0) }))
+      .sort((a, b) => b.diff - a.diff);
+    const tile = (href: string, team: string, [label, note]: string[], who: string, image: string, value: string) =>
+      `<a class="ov-tile" href="${href}" style="--team:${color(team)}"><small>${label}</small><span class="ov-who">${image}<b>${esc(who)}</b></span><strong>${value}</strong><small>${note}</small></a>`;
+    const tiles = ["Best Game Score", "Goalies above expected", "Best expected goal share"].flatMap((title, i) =>
+      list(title).slice(0, 1).map((r) => tile(classic(r.title, r.link), r.team, f.tiles[i], r.player ? r.name : TEAM_NAMES[r.team] ?? r.team,
+        r.headshot ? face(r.headshot, r.team, 44) : logo(r.team, 44), esc(r.value))))
+      .concat(finishing.slice(0, 1).map((r) => tile("/stats/teams?strength=all&amp;tab=shooting&amp;sort=gax", r.abbrev, f.tiles[3],
+        TEAM_NAMES[r.abbrev] ?? r.abbrev, logo(r.abbrev, 44), signed(r.diff, 1)))).join("");
 
     const points = list("Points").slice(0, 5).map((r) => {
       const [, goals, assists] = /(\d+) G, (\d+) A/.exec(r.detail) ?? [];
@@ -223,11 +226,13 @@ export async function seasonStats(xh: D1Database, mh: D1Database, t: Dict): Prom
       leaderCard(f.pdo, list("PDO").slice(0, 5).map((r) => club(r.team, esc(r.value))), classic("PDO", list("PDO")[0]?.link)),
     ].join("");
 
-    const finishing = teams.results.map((r) => ({ abbrev: r.abbrev, goals: r.goals ?? 0, xg: r.xg ?? 0 }))
-      .sort((a, b) => b.goals - b.xg - (a.goals - a.xg));
-    const rows = (title: string, items: typeof finishing) => `<tbody><tr><th colspan="4">${title}</th></tr>${items.map((r) =>
-      `<tr><td><a href="/team/${esc(r.abbrev)}">${logo(r.abbrev, 22)}${esc(TEAM_NAMES[r.abbrev] ?? r.abbrev)}</a></td><td>${r.goals}</td><td>${r.xg.toFixed(1)}</td><td><b>${signed(r.goals - r.xg, 1)}</b></td></tr>`).join("")}</tbody>`;
-    const table = finishing.length ? `<section class="ov-card"><h2>${f.finishing}</h2><p class="card-note">${f.finishingNote}</p><table class="ov-table"><thead><tr>${f.finishingHead.map((h) => `<th>${h}</th>`).join("")}</tr></thead>${rows(f.hot, finishing.slice(0, 5))}${rows(f.cold, finishing.slice(-5).reverse())}</table><a class="ov-more" href="/stats/teams?strength=all&amp;tab=shooting&amp;sort=gax">${f.fullList}</a></section>` : "";
+    // The pipeline's detail line is "xGF% 44.4 in last 10, 50.4 season"; there are no rows before game 11.
+    const rows = (title: string, items: Highlight[]) => `<tbody><tr><th colspan="4">${title}</th></tr>${items.map((r) => {
+      const [, recent = "–", season = "–"] = /([\d.]+) in last 10, ([\d.]+) season/.exec(r.detail) ?? [];
+      return `<tr><td><a href="/team/${esc(r.team)}">${logo(r.team, 22)}${esc(TEAM_NAMES[r.team] ?? r.team)}</a></td><td>${recent}%</td><td>${season}%</td><td><b>${esc(r.value)}</b></td></tr>`;
+    }).join("")}</tbody>`;
+    const up = list("Trending up"), down = list("Trending down");
+    const table = up.length || down.length ? `<section class="ov-card"><h2>${f.form}</h2><p class="card-note">${f.formNote}</p><table class="ov-table"><thead><tr>${f.formHead.map((h) => `<th>${h}</th>`).join("")}</tr></thead>${rows(f.hot, up.slice(0, 5))}${rows(f.cold, down.slice(0, 5))}</table><a class="ov-more" href="${classic("Trending up", up[0]?.link)}">${f.fullList}</a></section>` : "";
 
     return `<section class="x-stats"><h2 class="x-heading">${f.seasonStats}</h2><div class="x-tiles">${tiles}</div><div class="x-pair">${cards}</div>${table}</section>`;
   } catch (error) {
