@@ -237,7 +237,8 @@ export function buildTeamStats(teamGameStats: RawTeamStat[], awayScore: number, 
       home_pct: takeawaysHomePct,
     },
   ];
-  return rows.map(dropBarIfMissing);
+  // Power play "–" is zero chances, a real value: its bar stays unless both sides have none.
+  return rows.map((r) => (r.label === "Ylivoima (YV%)" && (r.away_value !== "–" || r.home_value !== "–") ? r : dropBarIfMissing(r)));
 }
 
 // A bar needs both values: with one missing it would show a made-up split.

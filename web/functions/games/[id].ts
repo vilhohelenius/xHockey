@@ -13,7 +13,7 @@ import { getBoxScore } from "../_shared/mh/boxScoreCache.ts";
 import { isGameLive } from "../_shared/mh/dayGames.ts";
 import type { GameScoreCounts } from "../_shared/mh/gameScore.ts";
 import { liveGameXg } from "../_shared/xg/live.ts";
-import { jerseyColors } from "../_shared/mh/teamColors.ts";
+import { chartColors, jerseyColors } from "../_shared/mh/teamColors.ts";
 import { TEAM_IDS } from "../_shared/mh/teamIds.ts";
 import type { GameRow, TeamStatRow } from "../_shared/mh/types.ts";
 import { readPrefs, readTz, spoilerOn } from "../_shared/prefs.ts";
@@ -87,7 +87,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
     const counts: Record<string, GameScoreCounts> | null = scoreRows[0] ? JSON.parse(scoreRows[0].data) : fresh?.counts ?? null;
     const onice = new Map(onIceRows.map((r) => [r.player_id, r]));
     const sideOf = (s: "away" | "home", color: string) => ({ abbrev: game[`${s}_abbrev`], color, logo: game[`${s}_logo`], skaters: box[`${s}Skaters`] });
-    const away = sideOf("away", ca), home = sideOf("home", ch);
+    const [cca, cch] = chartColors(game.away_abbrev, game.home_abbrev);
+    const away = sideOf("away", cca), home = sideOf("home", cch);
     const homeId = TEAM_IDS[game.home_abbrev];
 
     // "Both" merges the two rosters into one table, with the team logo beside each name.

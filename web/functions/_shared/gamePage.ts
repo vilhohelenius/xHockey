@@ -3,7 +3,7 @@
 import type { Dict, Lang } from "./i18n.ts";
 import { escapeHtml as esc } from "./layout.ts";
 import type { TimelineEvent, TimelinePeriod } from "./mh/boxscore.ts";
-import { TEAM_COLORS } from "./mh/teamColors.ts";
+import { chartColors, ink, TEAM_COLORS } from "./mh/teamColors.ts";
 import type { GoalieGameStat, PlayerGameStat, TeamStatRow } from "./mh/types.ts";
 
 const STAT_EN: Record<string, string> = {
@@ -85,8 +85,9 @@ const EXTRA = ["Torjuntaprosentti", "Aloitusprosentti", "Taklaukset", "Blokatut 
 
 // Team-colored share-of-total bar with a diagonal seam; league ranks under it in the preview.
 export function statBars(rows: TeamStatRow[], lang: Lang, away: string, home: string): string {
-  const awayColor = TEAM_COLORS[away] ?? "var(--accent)";
-  const homeColor = TEAM_COLORS[home] ?? "color-mix(in srgb, var(--accent) 45%, transparent)";
+  const [a, h] = chartColors(away, home);
+  const awayColor = TEAM_COLORS[away] ? ink(a) : "var(--accent)";
+  const homeColor = TEAM_COLORS[home] ? ink(h) : "color-mix(in srgb, var(--accent) 45%, transparent)";
   return rows.map((r) => `<div class="gd-stat-block${EXTRA.includes(r.label) ? " gd-extra" : ""}"><div class="gd-stat-row"><span class="gd-stat-value">${esc(r.away_value)}</span><span class="gd-stat-label">${esc(statLabel(r.label, lang))}</span><span class="gd-stat-value">${esc(r.home_value)}</span></div>${
     r.away_pct !== undefined && r.home_pct !== undefined ? `<div class="pts-bar"><span class="pts-bar-away" style="width: ${r.away_pct}%; background: ${awayColor}"></span><span class="pts-bar-home" style="width: ${r.home_pct}%; background: ${homeColor}"></span></div>` : ""}${
     r.away_rank || r.home_rank ? `<div class="pts-ranks"><span>${r.away_rank ? `${r.away_rank}.` : "–"}</span><span>${r.home_rank ? `${r.home_rank}.` : "–"}</span></div>` : ""}</div>`).join("");
