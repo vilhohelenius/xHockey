@@ -1,4 +1,5 @@
 // A player's card: the classic xHockey card (percentiles, WAR by season, goalie shot stopping).
+import { dictFor } from "../_shared/layout.ts";
 import type { Env } from "../_shared/auth.ts";
 import { fetchLanding, fetchSeasonXg, flipCard, heroStar, playerFront, playerSections } from "../_shared/cardExtras.ts";
 import { teamColor } from "../_shared/xh/teamColors.ts";
@@ -13,7 +14,7 @@ export const cardPage = (request: Request, path: string, title: string, content:
 };
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env, params }) => {
-  const missing = () => cardPage(request, "/stats", "Player", `<p class="empty-note">Player not found.</p>`, 404);
+  const missing = () => cardPage(request, "/stats", "Player", `<p class="empty-note">${dictFor(request).notFound}</p>`, 404);
   const id = String(params.id);
   if (!/^\d+$/.test(id)) return missing();
   const [landing, stored] = await Promise.all([fetchLanding(Number(id)), env.XH.prepare(`WITH RECURSIVE s(season) AS (

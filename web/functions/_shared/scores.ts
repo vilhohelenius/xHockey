@@ -138,7 +138,7 @@ export function scoreStrips(current: GameRow[], upcoming: GameRow[], hidden: boo
     const started = !!game.is_finished || isGameLive(game);
     const [ca, ch] = jerseyColors(game.away_abbrev, game.home_abbrev);
     const middle = !started ? timeLabel(game.start_time_utc, lang, tz) : hide ? "?–?" : `${game.away_score}–${game.home_score}`;
-    return `<a class="mini-game" style="--ca:${ca};--ch:${ch}" href="/games/${game.game_id}${started && !hide ? "?show=1" : ""}" aria-label="${esc(game.away_abbrev)} – ${esc(game.home_abbrev)}"><img src="${esc(game.away_logo)}" alt=""><b${started ? "" : ' class="soon"'}>${middle}</b><img src="${esc(game.home_logo)}" alt="">${!game.is_finished && started ? '<span class="live-dot"></span>' : ""}</a>`;
+    return `<a class="mini-game" style="--ca:${ca};--ch:${ch}" href="/games/${game.game_id}${started && !hide ? "?show=1" : ""}" aria-label="${esc(game.away_abbrev)} – ${esc(game.home_abbrev)}"><img src="${esc(game.away_logo)}" alt=""><b${started ? "" : ' class="soon"'}${started && hide ? ` data-score="${game.away_score}–${game.home_score}"` : ""}>${middle}</b><img src="${esc(game.home_logo)}" alt="">${!game.is_finished && started ? '<span class="live-dot"></span>' : ""}</a>`;
   };
   const row = (cell: (g: GameRow, hide: boolean) => string) => {
     const later = upcoming.length ? drum(`<span class="strip-day">${esc(dayLabel(localDate(upcoming[0].start_time_utc, tz), lang))}</span>`) : "";

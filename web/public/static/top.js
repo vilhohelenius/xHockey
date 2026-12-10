@@ -133,7 +133,7 @@ document.addEventListener("submit", async (e) => {
     const body = new FormData(form);
     body.set("action", button.value);
     const res = await fetch("/favorites", { method: "POST", body, headers: { "x-fetch": "1" } });
-    if (res.status === 409) return void (button.title = "Favorites are full");
+    if (res.status === 409) return void (button.title = document.documentElement.lang === "fi" ? "Suosikit ovat täynnä" : "Favorites are full");
     if (!res.ok) return;
     button.value = add ? "remove" : "add";
     button.textContent = add ? "★" : "☆";

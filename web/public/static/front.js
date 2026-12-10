@@ -233,6 +233,10 @@
     var body = card.querySelector(".spoiler-body");
     body.querySelector(".score").textContent = body.dataset.score;
     card.classList.add("shown");
+    // The top ticker's masked score for this game opens with the card.
+    var id = card.querySelector(".seen-toggle").id.replace("seen-", "");
+    var mini = document.querySelector('.mini-game[href^="/games/' + id + '"] b[data-score]');
+    if (mini) mini.textContent = mini.dataset.score;
   }
   function bindSpoiler() {
     root = document.getElementById("spoiler");
