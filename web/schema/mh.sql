@@ -70,3 +70,6 @@ CREATE TABLE IF NOT EXISTS spoiler_seen (username TEXT NOT NULL, game_id INTEGER
 -- Bingo slip (shared with Morning Hockey, already in production) and saved picks (new in xHockey, created on first save).
 CREATE TABLE IF NOT EXISTS bingo_picks (username TEXT NOT NULL, player_id INTEGER NOT NULL, round_date TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (username, player_id, round_date));
 CREATE TABLE IF NOT EXISTS bingo_saved (username TEXT NOT NULL, player_id INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (username, player_id));
+
+-- Bug reports from Settings (shared with Morning Hockey, already in production).
+CREATE TABLE IF NOT EXISTS bug_reports (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT NOT NULL, message TEXT NOT NULL, user_agent TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL);
