@@ -287,3 +287,6 @@
 .ar-sum div { flex: 1; text-align: center; padding: 6px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .ar-sum b { display: block; font-size: 1.3rem; font-family: Teko, sans-serif; }
 .ar-sum span { font-size: .7rem; color: var(--muted); }
+.ar-pick { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.ar-pick img { width: 40px; height: 40px; flex: none; }
+.ar-pick .ar-sel { margin-bottom: 0; }
