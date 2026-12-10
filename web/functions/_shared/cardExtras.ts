@@ -13,7 +13,7 @@ import { nationalityFlag } from "./gamePage.ts";
 const num = (r: Row | undefined, k: string) => Number(r?.[k] ?? 0);
 const dash = (v: unknown) => (v === undefined || v === null ? "–" : String(v));
 const signed = (n: number) => (n > 0 ? `+${n}` : String(n));
-const sv = (v?: number) => (v === undefined ? "–" : v.toFixed(3).slice(1));
+const sv = (v?: number) => (v === undefined ? "–" : v.toFixed(3).replace(/^0/, ""));
 const section = (title: string, body: string) => `<section class="stat-card"><h2>${title}</h2>${body}</section>`;
 const NAME_TO_ABBREV = Object.fromEntries(Object.entries(TEAM_NAMES).map(([a, n]) => [n, a]));
 
@@ -60,7 +60,7 @@ export const flipCard = (front: string, back: string | null, color: string, star
 
 // ---------- player ----------
 interface Totals { gamesPlayed?: number; goals?: number; assists?: number; points?: number; plusMinus?: number; pim?: number; shots?: number; shootingPctg?: number; avgToi?: string;
-  wins?: number; losses?: number; otLosses?: number; goalsAgainstAvg?: number; savePctg?: number; shutouts?: number }
+  wins?: number; losses?: number; otLosses?: number; goalsAgainstAvg?: number; savePctg?: number; shutouts?: number; goalsAgainst?: number; shotsAgainst?: number }
 export interface Landing {
   firstName?: { default: string }; lastName?: { default: string }; position?: string; shootsCatches?: string; sweaterNumber?: number;
   birthDate?: string; birthCity?: { default: string }; birthStateProvince?: { default: string }; birthCountry?: string; nationalityCode?: string;
@@ -151,7 +151,7 @@ export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, S
   if (l.last5Games?.length) {
     out.push(section("Last 5 games", grid("Last 5 games", goalie ? ["Game", "Dec", "SV%"] : ["Game", "G", "A", "P", "+/-", "SOG", "TOI"],
       l.last5Games.map((g, i) => ({ rank: i + 1, name: `<a href="/games/${g.gameId}?show=1">${shortDate(g.gameDate, "en")}</a> ${g.homeRoadFlag === "H" ? "vs" : "@"} ${teamLink(g.opponentAbbrev)}`, team: g.opponentAbbrev,
-        cells: goalie ? [dash(g.decision), g.decision === "W" && !g.savePctg ? "1.000" : sv(g.savePctg)] : [dash(g.goals), dash(g.assists), dash(g.points), signed(g.plusMinus ?? 0), dash(g.shots), dash(g.toi)] })))));
+        cells: goalie ? [dash(g.decision), g.goalsAgainst === 0 ? (g.shotsAgainst ? "1.000" : "–") : sv(g.savePctg)] : [dash(g.goals), dash(g.assists), dash(g.points), signed(g.plusMinus ?? 0), dash(g.shots), dash(g.toi)] })))));
   }
 
   const nhl = (l.seasonTotals ?? []).filter((t) => t.leagueAbbrev === "NHL" && t.gameTypeId === 2).reverse();
