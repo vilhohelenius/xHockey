@@ -72,7 +72,7 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   // The top bar follows game rounds, not the viewed day or the calendar: the latest started round, then the next one.
   const candidates = await loadRoundCandidates(db);
   // games.is_finished lags the real state; getBoxScore heals it, so refresh running games first.
-  for (const g of candidates.filter((g) => !g.is_finished && isGameLive(g))) await getBoxScore(db, g);
+  for (const g of candidates.filter((g) => !g.is_finished && isGameLive(g))) await getBoxScore(db, g, undefined, budget);
   const current = latestRound(candidates);
   const last = current.at(-1)?.start_time_utc ?? new Date().toISOString();
   const after = (await db.prepare("SELECT * FROM games WHERE date >= ? AND start_time_utc > ? AND is_finished = 0 ORDER BY start_time_utc LIMIT 40").bind(addDays(today, -3), last).all<GameRow>()).results;

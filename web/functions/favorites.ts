@@ -82,7 +82,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   let night = "";
   if (!spoilerOn(request)) {
     const round = latestRound(await loadRoundCandidates(db)).filter((g) => g.is_finished);
-    const { data } = await loadGames(db, round.filter((g) => relevant.some((a) => plays(g, a))));
+    const { data } = await loadGames(db, round.filter((g) => relevant.some((a) => plays(g, a))), { left: 5 });
     const teamResults = mine.flatMap((team) => {
       const g = round.find((x) => plays(x, team.abbrev));
       if (!g) return [];
