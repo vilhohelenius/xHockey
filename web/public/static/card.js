@@ -190,3 +190,6 @@ document.addEventListener("click", (e) => {
   const top = hero.getBoundingClientRect().top;
   if (top < 0 || top > 120) scrollBy(0, top - 70);
 });
+
+// The season links of the stats card end in #card: show that side again after the page load.
+if (location.hash === "#card") document.querySelector(".hero-front [data-flip]")?.click();

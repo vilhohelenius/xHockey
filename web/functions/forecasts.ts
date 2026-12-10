@@ -244,7 +244,7 @@ function renderStandings(ctx: Ctx, views: Map<string, ConferenceView>, sim: Map<
   const two = (render: (c: string) => string) => `<div class="enn-two">${confs.map((c) => `<div>${render(c)}</div>`).join("")}</div>`;
   const all = [...ctx.rows.values()];
   const panes: [string, string, string][] = [
-    ["wc", tr("Villikortti", "Wild card"), two((c) => renderLines(ctx, `${confName(c)} · ${tr("villikortti", "wild card")}`, views.get(c)!.wc, 1, sim)) + wcNote()],
+    ["wc", tr("Villikortti", "Wild card"), two((c) => [...views.get(c)!.divs].map(([name, lines]) => renderLines(ctx, name, lines.slice(0, 3), -1, sim)).join("") + renderLines(ctx, `${confName(c)} · ${tr("villikortti", "wild card")}`, views.get(c)!.wc, 1, sim)) + wcNote()],
     ["cf", tr("Konferenssi", "Conference"), two((c) => renderLines(ctx, confName(c), numbered(all.filter((r) => r.conference === c)), 7, sim))],
     ["dv", tr("Divisioona", "Division"), two((c) => [...views.get(c)!.divs].map(([name, lines]) => renderLines(ctx, name, lines, 2, sim)).join(""))],
     ["lg", tr("Koko liiga", "League"), renderLines(ctx, tr("Koko liiga", "League"), numbered(all), -1, sim)],

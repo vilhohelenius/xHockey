@@ -81,6 +81,7 @@ CREATE INDEX IF NOT EXISTS idx_team_roster_skaters_team ON team_roster_skaters(t
 CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub);
 
 -- from XH
+CREATE TABLE IF NOT EXISTS player_draft (player_id INTEGER PRIMARY KEY, draft_year INTEGER);
 CREATE TABLE IF NOT EXISTS goalie_rows (season INTEGER, "window" TEXT, id INTEGER, name TEXT, team TEXT, headshot TEXT, gp INTEGER, data TEXT, PRIMARY KEY (season, "window", id)) WITHOUT ROWID;
 CREATE TABLE IF NOT EXISTS highlights (section, card, position, title, description, link, team, player, name, value, detail, headshot, through);
 CREATE TABLE IF NOT EXISTS line_rows (season INTEGER, "window" TEXT, id INTEGER, name TEXT, team TEXT, position TEXT, gp INTEGER, data TEXT, PRIMARY KEY (season, "window", id)) WITHOUT ROWID;

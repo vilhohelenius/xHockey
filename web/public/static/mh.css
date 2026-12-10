@@ -3101,6 +3101,8 @@
 .mh .pf-j.e .pf-n { left: 0; }
 .mh .pf-n img, .mh .pf-champ img { display: block; box-sizing: border-box; width: 30px; height: 30px; padding: 3px; border-radius: 50%; background: #fff; border: 2px solid var(--tc); }
 .mh .pf-n small, .mh .pf-champ small { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); padding: 0 3px; border-radius: 4px; background: var(--bg); font-size: 0.6rem; font-weight: 700; white-space: nowrap; }
+/* The circles stay white in the dark theme, so keep the light-background logo (TBL, TOR, NSH swap otherwise). */
+.mh .pf-n img, .mh .pf-champ img { content: normal !important; }
 .mh .pf-champ { position: relative; margin: 0 auto 22px; width: 44px; }
 .mh .pf-champ img { width: 44px; height: 44px; padding: 5px; border: 3px solid #d4af37; box-shadow: 0 0 0 3px color-mix(in srgb, #d4af37 35%, transparent), 0 0 14px #d4af37; }
 .mh .pf-champ small { top: calc(100% + 5px); color: #d4af37; font-size: 0.7rem; }

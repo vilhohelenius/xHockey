@@ -1,7 +1,7 @@
 import type { Env } from "./_shared/auth.ts";
 import { compareView, MAX, resolve, TYPES, type Item, type Option, type Type } from "./_shared/xh/compare.ts";
 import { render } from "./_shared/layout.ts";
-import type { Row } from "./_shared/xh/stats.ts";
+import { paceTeamGames, type Row } from "./_shared/xh/stats.ts";
 import { TEAM_NAMES } from "./_shared/xh/teamColors.ts";
 
 const parse = (json: unknown): Row => JSON.parse(String(json ?? "{}"));
@@ -55,6 +55,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
         WHERE season = ? AND "window" = 'season' AND id IN (${marks})`);
     const saves = await read(`SELECT id, gp, json_extract(data, '$.all') AS stats FROM ${type === "goalies" ? "goalie_rows" : "skater_rows"}
         WHERE season = ? AND "window" = 'season' AND id IN (${marks})`);
+    const played = type === "skaters" ? await paceTeamGames(env.XH, season) : new Map<string, number>();
     // a pick without a row this season has no name here, so it drops out
     items = ids.flatMap((id) => {
       const w = wars.find((r) => String(r.id) === id && (r.position === "G") === (type === "goalies"));
@@ -63,7 +64,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       const g = saves.find((r) => String(r.id) === id);
       const row = type === "goalies"
         ? { ...(g && parse(g.stats)), war: stats.war, gp: w.gp, strength: "all" }
-        : { ...(g && parse(g.stats)), ...stats, gp: w.gp, position: w.position, strength: "all" };
+        : { ...(g && parse(g.stats)), ...stats, gp: w.gp, team_gp: played.get(String(w.team)) ?? 0, position: w.position, strength: "all" };
       return [{ id, name: String(w.name), team: String(w.team), row: row as Row }];
     });
   }

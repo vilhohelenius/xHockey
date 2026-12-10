@@ -2,7 +2,7 @@
 import { CONFERENCES } from "./divisions.ts";
 import type { Env } from "../auth.ts";
 import { escapeHtml, render } from "../layout.ts";
-import type { Row, Side, Tab } from "./stats.ts";
+import { paceTeamGames, type Row, type Side, type Tab } from "./stats.ts";
 import { formatValue, href, matches, parseState, searchNames, seasonLabel, shortName, sortRows, STRENGTHS, VIEWS, WINDOWS, type Spec, type State } from "./table.ts";
 import { teamColor } from "./teamColors.ts";
 
@@ -62,7 +62,7 @@ function teamList(picked: string[], abbrevs: string[]): string {
 
 function filters(config: TablePage, state: State, seasons: number[], abbrevs: string[], defaultGp: number, names: string[]): string {
   const columns = config.tabs[state.tab].columns(state.side);
-  const active = [state.strength !== (config.tabs[state.tab].strength ?? config.strength), state.window !== "season", state.view !== "total", state.season !== seasons[0], state.teams.length > 0, state.pos !== parseState(new URLSearchParams(), seasons, config).pos, state.q !== "", state.mingp !== null].filter(Boolean).length;
+  const active = [state.strength !== (config.tabs[state.tab].strength ?? config.strength), state.window !== "season", state.view !== "total", state.season !== seasons[0], state.teams.length > 0, state.draft !== "", state.pos !== parseState(new URLSearchParams(), seasons, config).pos, state.q !== "", state.mingp !== null].filter(Boolean).length;
   return `
   <details class="filter-panel">
     <summary class="filter-btn">Filters and sorting${active ? ` (${active})` : ""}</summary>
@@ -77,6 +77,7 @@ function filters(config: TablePage, state: State, seasons: number[], abbrevs: st
       <input type="search" name="q" aria-label="Player name" placeholder="Search player" value="${escapeHtml(state.q)}" maxlength="40" list="player-names" autocomplete="off">
       <datalist id="player-names"></datalist>
       <template id="all-names">${names.map((n) => `<option value="${escapeHtml(n)}"></option>`).join("")}</template>` : ""}
+      ${config.draft ? `<select name="draft" aria-label="Draft year">${option("", "All draft years", !state.draft)}${option("none", "Undrafted", state.draft === "none")}${Array.from({ length: Math.floor(seasons[0] / 10000) - 1996 }, (_, i) => String(Math.floor(seasons[0] / 10000) - i)).map((y) => option(y, `Draft ${y}`, y === state.draft)).join("")}</select>` : ""}
       <details class="multi-select">
         <summary class="filter-btn">Teams${state.teams.length ? ` (${state.teams.length})` : ""}</summary>
         <div class="multi-select-list">
@@ -134,6 +135,10 @@ export const tablePage = (config: TablePage): PagesFunction<Env> => async ({ req
     .bind(state.season, state.window, state.strength).all<Row>()).results;
   const all: Row[] = stored.map(({ data, stats, ...row }) => ({ ...row, ...JSON.parse(String(stats ?? "{}")), strength: state.strength }));
   await config.enrich?.(env, all);
+  if (key === "players" && state.window === "season") {
+    const played = await paceTeamGames(env.XH, state.season);
+    for (const row of all) row.team_gp = played.get(config.team(row)) ?? 0;
+  }
   // WAR: team values are already in team_rows; players and goalies get theirs from war_rows.
   const { extra, note } = tabs[state.tab] as Tab;
   if (state.tab === "war" && state.window === "season" && state.strength === "all") {
@@ -154,7 +159,11 @@ export const tablePage = (config: TablePage): PagesFunction<Env> => async ({ req
   const mingp = state.mingp ?? defaultGp;
   const abbrevs = [...new Set(all.map(config.team))].sort();
   const columns = tabs[state.tab].columns(state.side);
-  const picked = all.filter((r) => (!state.teams.length || state.teams.includes(config.team(r))) && Number(r.gp) >= mingp && (!config.skaters || matches(r, state)));
+  // Read only when the filter is on; draft_year is NULL for undrafted players.
+  const drafted = state.draft ? new Map((await env.MH.prepare("SELECT player_id, draft_year FROM player_draft").all<{ player_id: number; draft_year: number | null }>())
+    .results.map((r) => [r.player_id, r.draft_year])) : null;
+  const inDraft = (r: Row) => !drafted || (drafted.has(Number(r.id)) && String(drafted.get(Number(r.id)) ?? "none") === state.draft);
+  const picked = all.filter((r) => inDraft(r) && (!state.teams.length || state.teams.includes(config.team(r))) && Number(r.gp) >= mingp && (!config.skaters || matches(r, state)));
   const rows = sortRows(picked, columns.find((c) => c.key === state.sort), state.view, state.dir);
 
   // Only the top rows are drawn (the sort has already been applied); "Show more" asks for 50 further ones.
