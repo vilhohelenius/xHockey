@@ -121,12 +121,15 @@ const data = (values: Record<string, string | number>) => Object.entries(values)
 const cells = (values: (string | number)[]) => values.map((v) => `<td>${v}</td>`).join("");
 const strong = (v: string | number) => `<td class="stat-strong">${v}</td>`;
 
+// The NHL reports 0 for players who took no faceoffs; only centres are shown with a 0 %.
+const foPct = (p: PlayerGameStat) => (p.faceoff_pct === 0 && p.position !== "C" ? null : p.faceoff_pct);
+
 export function playerTables(skaters: PlayerGameStat[], goalies: GoalieGameStat[], ixg: Map<number, number>, gsax: Map<number, number>, t: Dict, country: string, mark: (p: { player_id: number }) => string = () => ""): string {
   const withX = ixg.size > 0;
   const skaterRows = [...skaters].sort((a, b) => b.points - a.points || b.goals - a.goals).map((p, i) =>
-    `<tr${own(p.nationality, country)} ${data({ rank: i + 1, name: p.name, g: p.goals, a: p.assists, pts: p.points, pm: p.plus_minus, sog: p.shots, pim: p.pim, toi: seconds(p.toi), ixg: ixg.get(p.player_id) ?? 0, blk: p.blocked_shots, hit: p.hits, gv: p.giveaways, tk: p.takeaways, fo: p.faceoff_pct ?? -1 })}>${
+    `<tr${own(p.nationality, country)} ${data({ rank: i + 1, name: p.name, g: p.goals, a: p.assists, pts: p.points, pm: p.plus_minus, sog: p.shots, pim: p.pim, toi: seconds(p.toi), ixg: ixg.get(p.player_id) ?? 0, blk: p.blocked_shots, hit: p.hits, gv: p.giveaways, tk: p.takeaways, fo: foPct(p) ?? -1 })}>${
       playerCell(p, skaterMeta(p, mark(p)))}${cells([p.goals, p.assists])}${strong(p.points)}${
-      cells([signed(p.plus_minus), p.shots, p.pim, esc(p.toi), ...(withX ? [(ixg.get(p.player_id) ?? 0).toFixed(2)] : []), p.blocked_shots, p.hits, p.giveaways, p.takeaways, p.faceoff_pct === null ? "–" : `${(p.faceoff_pct * 100).toFixed(0)} %`])}</tr>`).join("");
+      cells([signed(p.plus_minus), p.shots, p.pim, esc(p.toi), ...(withX ? [(ixg.get(p.player_id) ?? 0).toFixed(2)] : []), p.blocked_shots, p.hits, p.giveaways, p.takeaways, foPct(p) === null ? "–" : `${(foPct(p)! * 100).toFixed(0)} %`])}</tr>`).join("");
   const goalieRows = goalies.map((g, i) => {
     const v = gsax.get(g.player_id);
     return `<tr${own(g.nationality, country)} ${data({ rank: i + 1, name: g.name, sa: g.shots_against, sv: g.saves, ga: g.shots_against - g.saves, svp: g.save_pct, gsax: v ?? 0, toi: seconds(g.toi) })}>${
