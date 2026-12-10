@@ -33,9 +33,9 @@ export const who = (id: number, name: string, headshot: string, nation: string, 
 
 /** A stats-page style table: rank column, a name column, then numbers. */
 interface TRow { rank: string | number; name: string; team?: string; cells: (string | number)[]; me?: boolean }
-const grid = (label: string, head: string[], rows: TRow[]) =>
+const grid = (label: string, head: string[], rows: TRow[], rankHead = "#") =>
   `<div class="table-wrap" tabindex="0" role="region" aria-label="${esc(label)}"><table class="porssi-table cx">
-    <thead><tr><th class="col-rank" scope="col">#</th>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead>
+    <thead><tr><th class="col-rank" scope="col">${rankHead}</th>${head.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead>
     <tbody>${rows.map((r) => `<tr${r.me ? ' class="me"' : ""} style="--team:${teamColor(r.team ?? "")}"><td class="col-rank">${r.rank}</td><th scope="row">${r.name}</th>${r.cells.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 
 /** Big-number tiles in the Morning Hockey period-card style. */
@@ -245,7 +245,7 @@ export async function teamSections(env: Env, abbrev: string, selected: number, s
     return { rank: home ? "H" : "A", team: opp, name: teamLink(opp), cells: [`<a href="/games/${g.game_id}${g.is_finished ? "?show=1" : ""}">${shortDate(g.date, "en")}</a>`, result] };
   };
   const played = all.filter((g) => g.is_finished).slice(0, 5), next = all.filter((g) => !g.is_finished).slice(-5).reverse();
-  if (played.length || next.length) pair.push(section("Schedule", grid("Recent and upcoming games", ["Opponent", "Date", "Result"], [...next, ...played].map(line))));
+  if (played.length || next.length) pair.push(section("Schedule", grid("Recent and upcoming games", ["Opponent", "Date", "Result"], [...next, ...played].map(line), "H/A")));
   if (pair.length) out.push(`<div class="cx-pair">${pair.join("")}</div>`);
 
   if (skaters?.results.length) out.push(section("Roster", rosterTables(abbrev, skaters.results, goalies?.results ?? [], xg, wars)));

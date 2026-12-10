@@ -1,6 +1,7 @@
 // Favorite teams and players (tables shared with Morning Hockey): last night, tonight, season and last-5 stats.
 import { getSession, type Env } from "./_shared/auth.ts";
-import { timeLabel, dayLabel, localDate } from "./_shared/dates.ts";
+import { timeLabel, dayLabel, helsinkiToday, localDate } from "./_shared/dates.ts";
+import { seasonStart } from "./_shared/standings.ts";
 import { loadGames } from "./_shared/front.ts";
 import { dicts } from "./_shared/i18n.ts";
 import { escapeHtml as esc, render } from "./_shared/layout.ts";
@@ -69,7 +70,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   // ---- data for the views ----
   const relevant = [...new Set([...abbrevs, ...skaters.map((p) => p.team_abbrev), ...goalies.map((p) => p.team_abbrev)])];
   const games = relevant.length
-    ? (await db.prepare(`SELECT * FROM games WHERE away_abbrev IN (${marks(relevant)}) OR home_abbrev IN (${marks(relevant)})`).bind(...relevant, ...relevant).all<GameRow>()).results
+    ? (await db.prepare(`SELECT * FROM games WHERE date >= ? AND (away_abbrev IN (${marks(relevant)}) OR home_abbrev IN (${marks(relevant)}))`).bind(seasonStart(helsinkiToday()), ...relevant, ...relevant).all<GameRow>()).results
     : [];
   const upcoming = games.filter((g) => !g.is_finished).sort((a, b) => a.start_time_utc.localeCompare(b.start_time_utc));
   const plays = (g: GameRow, team: string) => g.away_abbrev === team || g.home_abbrev === team;
