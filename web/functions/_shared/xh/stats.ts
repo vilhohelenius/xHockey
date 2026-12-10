@@ -212,6 +212,8 @@ const SKATER_OVERVIEW: Column[] = [
   sum("points", "P", "Points: goals and assists.", ["goals", "a1", "a2"]),
   { key: "pace", label: "P/84", help: "Point pace over 84 games. This season: points so far plus points per game times the team's games left, so games already missed count as zero. Other seasons: points per game times 84.", format: "count",
     value: (r) => (n(r, "gp") ? pace(n(r, "goals") + n(r, "a1") + n(r, "a2"), n(r, "gp"), n(r, "team_gp") || undefined) : null) },
+  { key: "ppg", label: "PPG", help: "Points per game played.", format: "rate",
+    value: (r) => (n(r, "gp") ? (n(r, "goals") + n(r, "a1") + n(r, "a2")) / n(r, "gp") : null) },
   count("a1", "A1", "Primary assists."),
   count("a2", "A2", "Secondary assists."),
   count("sog", "SOG", "Shots on goal."),
