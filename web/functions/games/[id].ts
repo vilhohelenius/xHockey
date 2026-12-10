@@ -12,6 +12,7 @@ import { buildTimeline, PENALTY_REASONS_FI } from "../_shared/mh/boxscore.ts";
 import { getBoxScore } from "../_shared/mh/boxScoreCache.ts";
 import { isGameLive } from "../_shared/mh/dayGames.ts";
 import type { GameScoreCounts } from "../_shared/mh/gameScore.ts";
+import { liveGameXg } from "../_shared/xg/live.ts";
 import { jerseyColors } from "../_shared/mh/teamColors.ts";
 import { TEAM_IDS } from "../_shared/mh/teamIds.ts";
 import type { GameRow, TeamStatRow } from "../_shared/mh/types.ts";
@@ -58,7 +59,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   } else if (!box || fetchError) {
     body = `<p class="empty-note">${t.game.unavailable}</p>`;
   } else {
-    const [teamXg, ixg, gsax, onIceRows, shotRows, scoreRows] = await Promise.all([
+    let [teamXg, ixg, gsax, onIceRows, shotRows, scoreRows] = await Promise.all([
       rows<{ team_id: number; xgf: number }>(db, "SELECT team_id, xgf FROM team_game_xg WHERE game_id = ?", id),
       rows<Row>(db, "SELECT player_id, xg AS v FROM skater_game_xg WHERE game_id = ?", id),
       rows<Row>(db, "SELECT player_id, xga - goals_against AS v FROM goalie_game_xg WHERE game_id = ?", id),
@@ -66,10 +67,16 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
       rows<{ data: string }>(db, "SELECT data FROM game_shot_maps WHERE game_id = ?", id),
       rows<{ data: string }>(db, "SELECT data FROM game_score_stats WHERE game_id = ?", id),
     ]);
+    // Until the analytics sync has stored the game (always, while it is being played) the numbers come from the NHL feeds directly.
+    let fresh: Awaited<ReturnType<typeof liveGameXg>> = null;
+    if (!shotRows[0]) {
+      fresh = await liveGameXg(id);
+      if (fresh) { teamXg = fresh.teamXg; ixg = fresh.skaterXg; gsax = fresh.goalieGsax; onIceRows = fresh.onice as unknown as OnIce[]; }
+    }
     const { totals, row: xgRow } = xgOf(game, teamXg);
     const map = (list: Row[]) => new Map(list.map((r) => [r.player_id, r.v]));
-    const shots: Shot[] = shotRows[0] ? JSON.parse(shotRows[0].data) : [];
-    const counts: Record<string, GameScoreCounts> | null = scoreRows[0] ? JSON.parse(scoreRows[0].data) : null;
+    const shots: Shot[] = shotRows[0] ? JSON.parse(shotRows[0].data) : fresh?.shots ?? [];
+    const counts: Record<string, GameScoreCounts> | null = scoreRows[0] ? JSON.parse(scoreRows[0].data) : fresh?.counts ?? null;
     const onice = new Map(onIceRows.map((r) => [r.player_id, r]));
     const sideOf = (s: "away" | "home", color: string) => ({ abbrev: game[`${s}_abbrev`], color, logo: game[`${s}_logo`], skaters: box[`${s}Skaters`] });
     const away = sideOf("away", ca), home = sideOf("home", ch);
