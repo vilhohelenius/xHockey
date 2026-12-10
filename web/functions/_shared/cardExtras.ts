@@ -87,7 +87,13 @@ const goalieOf = (l: Landing | null, row: Row | null) => (l?.position ?? row?.po
 export interface SeasonXg { all: Record<string, number>; five: Record<string, number> }
 /** Per-season stored values of a player (skater_rows or goalie_rows), by season. */
 export async function fetchSeasonXg(xh: D1Database, id: number, goalie: boolean): Promise<Map<number, SeasonXg>> {
-  const found = await xh.prepare(`SELECT season, json_extract(data, '$.all') AS a, json_extract(data, '$."5on5"') AS f FROM ${goalie ? "goalie_rows" : "skater_rows"} WHERE "window" = 'season' AND id = ?`)
+  const table = goalie ? "goalie_rows" : "skater_rows";
+  // One primary key lookup per season; "WHERE id = ?" alone reads the whole table.
+  const found = await xh.prepare(`WITH RECURSIVE s(season) AS (
+      SELECT MAX(season) FROM ${table}
+      UNION ALL SELECT (SELECT MAX(season) FROM ${table} WHERE season < s.season) FROM s WHERE season IS NOT NULL
+    ) SELECT r.season, json_extract(data, '$.all') AS a, json_extract(data, '$."5on5"') AS f
+      FROM s CROSS JOIN ${table} r ON r.season = s.season AND r."window" = 'season' AND r.id = ?`)
     .bind(id).all<{ season: number; a: string | null; f: string | null }>().catch(() => null);
   return new Map((found?.results ?? []).map((r) => [r.season, { all: r.a ? JSON.parse(r.a) : {}, five: r.f ? JSON.parse(r.f) : {} }]));
 }
