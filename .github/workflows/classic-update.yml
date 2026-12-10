@@ -1,0 +1,79 @@
+name: Update Classic data (port, manual)
+
+# Phase A of docs/standalone-plan.md: the Classic pipeline (download -> aggregate -> WAR/RAPM/highlights/odds -> XH database), run by hand
+# against the CURRENT xhockey database. The old repo's update.yml still does the scheduled daily run; no schedule here until the cutover.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xhockey-classic-update # two syncs at once would collide in D1
+
+env:
+  SEASONS: "2024 2025 2026" # season start years; add a new one after its first games
+
+jobs:
+  update:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: sync/classic
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: sync/classic/requirements.txt
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: pip install -r requirements.txt
+      - run: npm ci
+        working-directory: web
+
+      # Downloaded games never change, so keep them between runs.
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            sync/classic/data/pbp
+            sync/classic/data/shifts
+          key: classic-pbp-${{ github.run_id }}
+          restore-keys: classic-pbp-
+      - run: python pipeline/download.py $SEASONS
+      - uses: actions/cache/save@v4
+        with:
+          path: |
+            sync/classic/data/pbp
+            sync/classic/data/shifts
+          key: classic-pbp-${{ github.run_id }}
+
+      # Finished seasons are computed once; only a season with new games is recalculated.
+      - uses: actions/cache@v4
+        with:
+          path: sync/classic/data/season
+          key: classic-season-${{ github.run_id }}
+          restore-keys: classic-season-
+      - run: python pipeline/aggregate.py $SEASONS
+      - run: python tests/test_aggregate.py && python tests/test_rapm.py && python tests/test_war.py && python tests/test_boxwar.py && python tests/test_highlights.py && python tests/test_d1.py && python tests/test_download.py && python tests/test_odds.py
+      # Optional: without it the site keeps the previous forecast.
+      - name: Playoff odds from the season simulation
+        continue-on-error: true
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: python pipeline/odds.py
+      - name: Sync XH database
+        working-directory: web
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+        run: |
+          sed -i "s/MH_DATABASE_ID/${{ secrets.CF_MH_DATABASE_ID }}/; s/XH_DATABASE_ID/${{ secrets.CF_XH_DATABASE_ID }}/" wrangler.toml
+          npx wrangler d1 execute XH --remote --yes --file ../sync/classic/data/d1.sql
+          if [ -f ../sync/classic/data/odds.sql ]; then npx wrangler d1 execute XH --remote --yes --file ../sync/classic/data/odds.sql; fi
