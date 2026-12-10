@@ -7,7 +7,7 @@ import { escapeHtml as esc, render } from "./_shared/layout.ts";
 import { latestRound, loadRoundCandidates } from "./_shared/mh/dayGames.ts";
 import { buildDigest, currentSeasonId, fetchPlayerGameLog, goalieLast, MAX_FAVORITE_PLAYERS, skaterLast, teamLast, teamNickname } from "./_shared/mh/favorites.ts";
 import type { GameRow, StandingsRow } from "./_shared/mh/types.ts";
-import { readPrefs, readTz, safeNext, spoilerOn } from "./_shared/prefs.ts";
+import { readPrefs, readTz, safeNext } from "./_shared/prefs.ts";
 import { englishDigest } from "./_shared/digest.ts";
 import { favoriteCardGrid } from "./_shared/favoriteCards.ts";
 import { PACE } from "./_shared/xh/stats.ts";
@@ -78,9 +78,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const table = (title: string, head: string[], rows: string[], cls: string) =>
     rows.length ? `<section class="panel"><h2>${title}</h2><div class="table-scroll"><table class="players fav-table ${cls}"><thead><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div></section>` : "";
 
-  // ---- last night (hidden by the spoiler shield) ----
+  // ---- last night ----
   let night = "";
-  if (!spoilerOn(request)) {
+  {
     const round = latestRound(await loadRoundCandidates(db)).filter((g) => g.is_finished);
     const { data } = await loadGames(db, round.filter((g) => relevant.some((a) => plays(g, a))), { left: 5 });
     const teamResults = mine.flatMap((team) => {
@@ -115,7 +115,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
   // ---- stats ----
   const teamRows = mine.map((team) => {
-    const last = teamLast(spoilerOn(request) ? [] : games, team.abbrev, 5);
+    const last = teamLast(games, team.abbrev, 5);
     const next = upcoming.find((g) => plays(g, team.abbrev));
     return `<tr><td><a class="player" href="/team/${esc(team.abbrev)}"><img src="${esc(team.logo)}" alt="" class="mini"><span><b class="t-name">${esc(team.name)}</b><b class="t-abbr">${esc(team.abbrev)}</b></span></a></td><td>${team.games_played}</td><td>${team.wins}-${team.losses}-${team.ot_losses}</td><td><b>${team.points}</b></td><td>${last.results.map((r) => t.standings.result[r]).join(" ") || "–"}</td><td>${last.results.length ? `${last.gf}–${last.ga}` : "–"}</td><td>${next ? `${next.away_abbrev === team.abbrev ? `@ ${esc(next.home_abbrev)}` : `vs ${esc(next.away_abbrev)}`} ${esc(dayLabel(next.date, prefs.lang))}` : "–"}</td></tr>`;
   });
