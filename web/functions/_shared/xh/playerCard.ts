@@ -1,5 +1,5 @@
 // The body of a player's card. Pure, so it can be tested with node; the values come ready from the pipeline.
-import { escapeHtml } from "../layout.ts";
+import { escapeHtml, segmented } from "../layout.ts";
 import { goalieCard, skaterCard } from "./skaterCard.ts";
 import { GOALIE_TABS, PACE, SKATER_TABS, type Column, type Row } from "./stats.ts";
 import { formatValue, seasonLabel } from "./table.ts";
@@ -72,7 +72,7 @@ export function playerCard(rows: Row[], selected: number, goalie?: Row): { card:
   const row = rows.find((r) => num(r, "season") === selected) ?? rows[0];
   const isGoalie = row.position === "G";
   const three = selected === 0;
-  const picker = `<a class="filter-btn${three ? " active" : ""}" href="?">3-season</a>` + rows.map((r) => `<a class="filter-btn${r === row && !three ? " active" : ""}" href="?season=${num(r, "season")}">${seasonLabel(num(r, "season"))}</a>`).join("");
+  const picker = segmented("Season", [{ label: "3-season", on: three, href: "?" }, ...rows.map((r) => ({ label: seasonLabel(num(r, "season")), on: r === row && !three, href: `?season=${num(r, "season")}` }))]);
   const nav = `<nav class="season-picker" aria-label="Season">${picker}<a class="filter-btn compare-link" href="/compare?type=${isGoalie ? "goalies" : "skaters"}&amp;season=${num(row, "season")}&amp;id=${num(row, "id")}">Compare</a></nav>`;
   let main: string;
   if (isGoalie) {
