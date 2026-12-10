@@ -56,3 +56,16 @@ export function jerseyColors(away: string, home: string): [string, string] {
   const dist = Math.hypot(ar - hr, ag - hg, ab - hb);
   return [dist < 90 ? `color-mix(in srgb, ${a} 60%, white)` : a, h];
 }
+
+// Colours for charts that put the two teams side by side. When the clubs' colours are alike
+// (DET vs NJD, TOR vs TBL) the away side gets the neutral "road white" so the lines stay apart.
+export const NEUTRAL = "#3A3A44";
+export function chartColors(away: string, home: string): [string, string] {
+  const a = TEAM_COLORS[away] ?? "#444444";
+  const h = TEAM_COLORS[home] ?? "#444444";
+  const [ar, ag, ab] = rgb(a);
+  const [hr, hg, hb] = rgb(h);
+  return [Math.hypot(ar - hr, ag - hg, ab - hb) < 100 ? NEUTRAL : a, h];
+}
+// The colour as ink on the card: the neutral follows the theme's text colour.
+export const ink = (color: string) => (color === NEUTRAL ? "var(--text)" : color);

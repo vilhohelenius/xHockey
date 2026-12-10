@@ -1,5 +1,6 @@
 // Shot map, cumulative xG, on-ice xG and Game Score, ported from Morning Hockey.
 import { readable } from "./country.ts";
+import { ink, NEUTRAL } from "./mh/teamColors.ts";
 import { gsLook, img, skaterMeta, playerCell, playerHref, sortTable, type Head } from "./gamePage.ts";
 import type { Dict } from "./i18n.ts";
 import { escapeHtml as esc } from "./layout.ts";
@@ -52,7 +53,7 @@ export function xgFlow(shots: Shot[], homeId: number, away: Side, home: Side, to
   const y = (xg: number) => (H - 4 - (xg / max) * (H - 10)).toFixed(1);
   const names = new Map([...away.skaters, ...home.skaters].map((p) => [p.player_id, p.name]));
   // Team colour per theme: lifted or darkened until it stands out from the card.
-  const vars = (color: string) => `--l:${readable(color, "#FFFFFF", 0)};--d:${readable(color, "#19191D", 255)}`;
+  const vars = (color: string) => (color === NEUTRAL ? `--l:${NEUTRAL};--d:#F2F2F4` : `--l:${readable(color, "#FFFFFF", 0)};--d:${readable(color, "#19191D", 255)}`);
   // The box score knows the scorer and strength; the shot list only skater counts.
   const info = (s: Shot, side: Side) => {
     const period = s[4], inPeriod = s[5] - (Math.min(period, 4) - 1) * 1200;
@@ -75,7 +76,7 @@ export function xgFlow(shots: Shot[], homeId: number, away: Side, home: Side, to
   };
   const a = line(false, away), h = line(true, home);
   const breaks = [1200, 2400, ...(end > 3600 ? [3600] : [])].map((s) => `<path d="M${x(s)} 0V${H}" class="flow-grid" stroke-dasharray="3 3"/>`).join("");
-  const team = (side: Side, isHome: boolean) => `<div class="flow-team${isHome ? " is-home" : ""}" style="border-color:${side.color}">${img(side.logo)}<span>${esc(side.abbrev)}</span><strong>${(totals ? totals[isHome ? 1 : 0] : total(isHome)).toFixed(2)}</strong></div>`;
+  const team = (side: Side, isHome: boolean) => `<div class="flow-team${isHome ? " is-home" : ""}" style="border-color:${ink(side.color)}">${img(side.logo)}<span>${esc(side.abbrev)}</span><strong>${(totals ? totals[isHome ? 1 : 0] : total(isHome)).toFixed(2)}</strong></div>`;
   // Labels sized by period length so they stay under their part of the chart.
   const labels = [t.scores.period(1), t.scores.period(2), t.scores.period(3), ...(end > 3600 ? [t.game.overtime] : [])]
     .map((label, i) => `<span style="width:${((100 * (i < 3 ? 1200 : end - 3600)) / end).toFixed(2)}%">${label}</span>`).join("");
@@ -113,7 +114,7 @@ export function xgShare(away: Side, home: Side, onice: Map<number, OnIce>, t: Di
       // Neighbours in value are spread apart horizontally so headshots overlap less.
       const x = left + (((i * 7) % list.length) + 0.5) * (50 / list.length);
       const title = `${p.name} · ${v.toFixed(0)} %`;
-      return `<a class="xgshare-dot" href="${playerHref(p.player_id)}" data-name="${esc(title)}" aria-label="${esc(title)}" style="left:${x.toFixed(1)}%;top:${(100 - v).toFixed(1)}%;border-color:${side.color}">${img(p.headshot)}</a>`;
+      return `<a class="xgshare-dot" href="${playerHref(p.player_id)}" data-name="${esc(title)}" aria-label="${esc(title)}" style="left:${x.toFixed(1)}%;top:${(100 - v).toFixed(1)}%;border-color:${ink(side.color)}">${img(p.headshot)}</a>`;
     }).join("");
   };
   const axis = (cls: string) => [0, 50, 100].map((top) => `<span class="xgshare-y${cls}" style="top:${top}%">${100 - top} %</span>`).join("");
