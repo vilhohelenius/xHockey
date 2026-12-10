@@ -1,6 +1,6 @@
 // A team's card: the classic xHockey card (profile with ranks, forecast, WAR by player).
 import { dictFor, segmented } from "../_shared/layout.ts";
-import { flipCard, heroStar, teamFront, teamSections } from "../_shared/cardExtras.ts";
+import { flipCard, swappable, heroStar, teamFront, teamSections } from "../_shared/cardExtras.ts";
 import { chartPoints, chartSection, chartState } from "../_shared/xh/chart.ts";
 import { CONFERENCES } from "../_shared/xh/divisions.ts";
 import type { Env } from "../_shared/auth.ts";
@@ -59,6 +59,6 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const nav = `<nav class="season-picker" aria-label="Season">${segmented("Season", seasons.map((x) => ({ label: seasonLabel(x), on: x === selected, href: `?season=${x}#card` })))}<a class="filter-btn compare-link" href="/compare?type=teams&amp;season=${selected}&amp;id=${abbrev}">Compare</a></nav>`;
   const color = teamColor(abbrev);
   return cardPage(request, "/teams", TEAM_NAMES[abbrev] ?? abbrev,
-    flipCard(teamFront(abbrev, season, division, odds ? playoffShare(odds) : null), summary(abbrev, selected, season, nav, odds), color, await heroStar(request, env, "team", abbrev))
-      + top + main + statsTable(season, find("l10"), warRanks) + warSummary(season) + (odds ? forecast(abbrev, odds, opponents) : "") + await skaters(selected), 200, `--team:${color}`);
+    flipCard(swappable(teamFront(abbrev, season, division, odds ? playoffShare(odds) : null)), swappable(summary(abbrev, selected, season, nav, odds)), color, await heroStar(request, env, "team", abbrev))
+      + swappable(top + main + statsTable(season, find("l10"), warRanks) + warSummary(season) + (odds ? forecast(abbrev, odds, opponents) : "") + await skaters(selected)), 200, `--team:${color}`);
 };

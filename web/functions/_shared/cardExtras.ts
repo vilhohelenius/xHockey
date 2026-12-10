@@ -1,5 +1,6 @@
 // The Morning Hockey half of the player and team pages: the flip card's front, season tiles, game log,
 // standings, schedule and roster. The xHockey half (percentiles, WAR, forecast) is in xh/playerCard.ts and xh/teamCard.ts.
+import { pace } from "./xh/stats.ts";
 import { getSession, type Env } from "./auth.ts";
 import { shortDate } from "./dates.ts";
 import { escapeHtml as esc } from "./layout.ts";
@@ -57,6 +58,9 @@ export async function heroStar(request: Request, env: Env, kind: "player" | "tea
 
 export const flipCard = (front: string, back: string | null, color: string, star = "") =>
   `<div class="hero" style="--team:${color}"><div class="hero-front">${star}${front}${back ? `<button type="button" class="hero-btn" data-flip>Stats card ⟲</button>` : ""}</div>${back ? `<div class="hero-back" hidden>${back}<button type="button" class="hero-btn" data-flip>⟲ Back</button></div>` : ""}</div>`;
+
+/** A block the season picker replaces in place (top.js), so the page does not reload and the card does not turn. */
+export const swappable = (html: string) => `<div data-swap style="display:contents">${html}</div>`;
 
 // ---------- player ----------
 interface Totals { gamesPlayed?: number; goals?: number; assists?: number; points?: number; plusMinus?: number; pim?: number; shots?: number; shootingPctg?: number; avgToi?: string;
@@ -131,7 +135,7 @@ export function playerFront(l: Landing | null, row: Row | null): string {
 }
 
 /** Everything beside the card: season and career tiles, game log, season history with the advanced columns. */
-export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, SeasonXg>): string {
+export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, SeasonXg>, teamGp?: number): string {
   if (!l) return "";
   const goalie = l.position === "G";
   const s = l.featuredStats?.regularSeason?.subSeason, c = l.careerTotals?.regularSeason;
@@ -145,7 +149,9 @@ export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, S
     ? [["GSAx", nowX ? gsax(nowX.all) : "–"], ["WAR/84", per84]]
     : [["ixG", nowX?.all.xg !== undefined ? nowX.all.xg.toFixed(1) : "–"], ["xGF% 5v5", nowX ? xgfPct(nowX.five) : "–"], ["WAR/84", per84]];
   const out: string[] = [];
-  if (s) out.push(tiles(`This season${newest ? ` · ${seasonLabel(num(newest, "season"))}` : ""}`, [...set(s), ...extra]));
+  const now = s ? set(s) : [];
+  if (!goalie && s?.gamesPlayed) now.splice(4, 0, ["P/84", String(pace(s.points ?? 0, s.gamesPlayed, teamGp))]); // right after P
+  if (s) out.push(tiles(`This season${newest ? ` · ${seasonLabel(num(newest, "season"))}` : ""}`, [...now, ...extra]));
   if (c) out.push(tiles("Career", set(c)));
 
   if (l.last5Games?.length) {

@@ -1,11 +1,11 @@
 // A player's card: the classic xHockey card (percentiles, WAR by season, goalie shot stopping).
 import { dictFor } from "../_shared/layout.ts";
 import type { Env } from "../_shared/auth.ts";
-import { fetchLanding, fetchSeasonXg, flipCard, heroStar, playerFront, playerSections } from "../_shared/cardExtras.ts";
+import { fetchLanding, fetchSeasonXg, flipCard, heroStar, playerFront, playerSections, swappable } from "../_shared/cardExtras.ts";
 import { teamColor } from "../_shared/xh/teamColors.ts";
 import { render } from "../_shared/layout.ts";
 import { playerCard } from "../_shared/xh/playerCard.ts";
-import type { Row } from "../_shared/xh/stats.ts";
+import { paceTeamGames, type Row } from "../_shared/xh/stats.ts";
 
 export const cardPage = (request: Request, path: string, title: string, content: string, status = 200, style = "") =>
 {
@@ -40,5 +40,6 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const { card, rest } = playerCard(rows, found ? Number(row.season) : 0, goalie ? { gp: goalie.gp, ...JSON.parse(String(goalie.stats)) } : undefined);
   const xg = await fetchSeasonXg(env.XH, Number(id), row.position === "G");
   const color = teamColor(landing?.currentTeamAbbrev ?? String(row.team));
-  return cardPage(request, "/stats", String(row.name), flipCard(playerFront(landing, row), card, color, await heroStar(request, env, "player", id, row.position === "G")) + playerSections(landing, rows, xg) + rest, 200, `--team:${color}`);
+  const teamGp = (await paceTeamGames(env.XH, Number(rows[0].season))).get(landing?.currentTeamAbbrev ?? String(rows[0].team));
+  return cardPage(request, "/stats", String(row.name), flipCard(playerFront(landing, row), swappable(card), color, await heroStar(request, env, "player", id, row.position === "G")) + playerSections(landing, rows, xg, teamGp) + swappable(rest), 200, `--team:${color}`);
 };
