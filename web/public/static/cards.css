@@ -99,12 +99,12 @@ main > .stat-card, .team-card > .stat-card { margin-bottom: 14px; }
 .tl-link { white-space: nowrap; }
 
 /* Season and career tiles (Morning Hockey period cards) */
-.pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; }
+.pt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); gap: 8px; }
 .pt { background: var(--bg); border: 1px solid var(--border); border-top: 3px solid var(--team, var(--accent)); padding: 8px 10px; }
 .pt span { display: block; font-size: 0.72rem; color: var(--muted); }
 .pt b { font-family: var(--font-display); font-weight: 600; font-size: 1.7rem; line-height: 1.1; }
-/* Phones: always four tiles a row, not three or four by a few pixels. */
-@media (max-width: 500px) { .pt-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .pt { padding: 8px 6px; } .pt b { font-size: 1.5rem; } }
+/* On phones a bit tighter, so 393 px (iPhone 15 Pro) fits four tiles a row; wider screens get more. */
+@media (max-width: 500px) { .pt { padding: 8px 6px; } .pt b { font-size: 1.5rem; } }
 
 /* The flip card: a team-tinted front (photo, bio) and the saveable stats card on the back */
 .hero { margin: 0 0 16px; }
