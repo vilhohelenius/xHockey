@@ -102,7 +102,7 @@ def run() -> None:
 
     finished = finished_games_hash(d1)
     previous = d1.execute("SELECT hash FROM sync_state WHERE key = 'slow_finished'")["result"][0]["results"]
-    if previous and previous[0]["hash"] == finished and dt.datetime.now(dt.timezone.utc).hour not in _ALWAYS_RUN_HOURS_UTC:
+    if not os.environ.get("FORCE") and previous and previous[0]["hash"] == finished and dt.datetime.now(dt.timezone.utc).hour not in _ALWAYS_RUN_HOURS_UTC:
         print("No newly finished games and not a scheduled refresh hour: skipped.")
         return
 
