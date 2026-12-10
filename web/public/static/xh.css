@@ -247,3 +247,5 @@
 .bg-total span { font-size: .75rem; color: var(--muted); }
 .bg-list .pts { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .bg-list .hit { background: color-mix(in srgb, #2e9e5b 12%, transparent); }
+.bg-card > form { margin: 12px 0; }
+.bg-card > form + form, .bg-card > .sub + form { margin-top: 12px; }
