@@ -168,7 +168,7 @@ function renderDiagram(ctx: Ctx, round1ByConf: Map<string, Row[][]>, sim: Map<st
 <div class="pf-bk${extras ? " fc" : ""}">
   <h4 style="grid-column:1/4">Western</h4><h4 style="grid-column:5/8;text-align:right">Eastern</h4>
   ${side("Western", [1, 2, 3], "w")}${side("Eastern", [7, 6, 5], "e")}
-  <div class="pf-fin" style="grid-column:4;grid-row:2/span 8"><span>${extras?.champion ?? ""}${icon("trophy")}<br>Finaali</span></div>
+  <div class="pf-fin" style="grid-column:4;grid-row:2/span 8"><span>${extras?.champion ?? ""}${icon("trophy")}<br>${tr("Finaali", "Final")}</span></div>
 </div>`;
 }
 
