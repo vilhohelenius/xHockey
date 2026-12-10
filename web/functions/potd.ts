@@ -1,5 +1,7 @@
 // Archive of Players of the Day: the full cards, twelve nights per numbered page, newest first.
 // Nothing extra is stored: winners follow from the saved box scores.
+import { helsinkiToday } from "./_shared/dates.ts";
+import { seasonStart } from "./_shared/standings.ts";
 import type { Env } from "./_shared/auth.ts";
 import { loadGames } from "./_shared/front.ts";
 import { archiveCard, savedCards } from "./_shared/frontStats.ts";
@@ -29,7 +31,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const link = (n: number, label: string, current: number) => `<a href="/potd${view === "day" ? "?" : `?view=${view}&`}${q ? `${q}&` : ""}page=${n}"${n === current ? ' aria-current="page"' : ""}>${label}</a>`;
 
   // ponytail: reads every game of the season (~1300 rows) per view; store the winners if D1 reads ever matter.
-  const games = await env.MH.prepare("SELECT * FROM games ORDER BY start_time_utc").all<GameRow>();
+  const games = await env.MH.prepare("SELECT * FROM games WHERE date >= ? ORDER BY start_time_utc").bind(seasonStart(helsinkiToday())).all<GameRow>();
 
   if (view !== "day") {
     // One period per page: a first look computes and saves it, so older ones fill in as they are browsed.

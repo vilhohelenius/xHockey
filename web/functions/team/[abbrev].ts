@@ -1,4 +1,5 @@
 // A team's card: the classic xHockey card (profile with ranks, forecast, WAR by player).
+import { dictFor } from "../_shared/layout.ts";
 import { flipCard, heroStar, teamFront, teamSections } from "../_shared/cardExtras.ts";
 import { chartPoints, chartSection, chartState } from "../_shared/xh/chart.ts";
 import { CONFERENCES } from "../_shared/xh/divisions.ts";
@@ -10,7 +11,7 @@ import { seasonLabel } from "../_shared/xh/table.ts";
 import { TEAM_NAMES, teamColor } from "../_shared/xh/teamColors.ts";
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env, params }) => {
-  const missing = () => cardPage(request, "/teams", "Team", `<p class="empty-note">Team not found.</p>`, 404);
+  const missing = () => cardPage(request, "/standings", "Team", `<p class="empty-note">${dictFor(request).notFound}</p>`, 404);
   const abbrev = String(params.abbrev).toUpperCase();
   if (!/^[A-Z]{3}$/.test(abbrev)) return missing();
   const q = new URL(request.url).searchParams, chart = chartState(q);

@@ -29,15 +29,14 @@ export async function favoriteCardGrid(db: D1Database, user: string, lang: Lang,
   const { results: teams } = await db.prepare("SELECT s.* FROM favorite_teams f JOIN standings_rows s ON s.abbrev = f.team_abbrev WHERE f.username = ? ORDER BY s.name").bind(user).all<StandingsRow>();
   if (!teams.length) return "";
   const game = (abbrev: string, finished: number) =>
-    db.prepare(`SELECT * FROM games WHERE (away_abbrev = ?1 OR home_abbrev = ?1) AND is_finished = ?2 ORDER BY date ${finished ? "DESC" : "ASC"} LIMIT 1`).bind(abbrev, finished).first<GameRow>();
-  const cards = await Promise.all(teams.map(async (team) => {
-    const [recent, next, top] = await Promise.all([
-      game(team.abbrev, 1),
-      game(team.abbrev, 0),
-      db.prepare("SELECT * FROM team_roster_skaters WHERE team_abbrev = ? ORDER BY points DESC, goals DESC LIMIT 1").bind(team.abbrev).first<TeamRosterSkaterRow>(),
-    ]);
-    return favoriteCard(team, recent, next, top, lang, t, tz);
-  }));
+    db.prepare(`SELECT * FROM games WHERE (away_abbrev = ?1 OR home_abbrev = ?1) AND is_finished = ?2 ORDER BY date ${finished ? "DESC" : "ASC"} LIMIT 1`).bind(abbrev, finished);
+  // One round trip for every team (3 statements each) instead of one query per statement.
+  const out = await db.batch(teams.flatMap((team) => [
+    game(team.abbrev, 1),
+    game(team.abbrev, 0),
+    db.prepare("SELECT * FROM team_roster_skaters WHERE team_abbrev = ? ORDER BY points DESC, goals DESC LIMIT 1").bind(team.abbrev),
+  ]));
+  const cards = teams.map((team, i) => favoriteCard(team, (out[i * 3].results[0] as GameRow) ?? null, (out[i * 3 + 1].results[0] as GameRow) ?? null, (out[i * 3 + 2].results[0] as TeamRosterSkaterRow) ?? null, lang, t, tz));
   return `<div class="mh favs"><div class="fav-team-grid">${cards.join("")}</div></div>`;
 }
 
