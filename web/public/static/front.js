@@ -277,10 +277,12 @@
     var dialog = document.getElementById("leave");
     if (!root || !dialog || !document.contains(root) || !link || link.target || link.classList.contains("game-detail-full") || all()) return;
     event.preventDefault();
+    event.stopPropagation(); // top.js would otherwise swap a same-page link (/?spoiler=off) in behind the dialog
     target = link.href;
     dialog.returnValue = "";
     dialog.showModal();
-  });
+    if (document.activeElement) document.activeElement.blur(); // no focus ring on "Stay"
+  }, true);
   document.addEventListener("close", function (event) {
     if (event.target.id === "leave" && event.target.returnValue === "leave" && target) location.href = target;
   }, true);
