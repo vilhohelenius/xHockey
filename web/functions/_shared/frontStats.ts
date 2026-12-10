@@ -176,16 +176,30 @@ function leaderCard([title, unit]: string[], rows: Leader[], href: string): stri
   }).join("")}</ol></section>`;
 }
 
+// The three xHockey queries below only change when the daily pipeline runs, but ran on every front page view (~1M reads/day).
+// Keep their results in the isolate for a few minutes; a restart or another isolate simply refetches.
+const MEMO_MS = 5 * 60_000;
+let memo: { at: number; value: Promise<unknown> } | undefined;
+function xhFront<T>(load: () => Promise<T>): Promise<T> {
+  if (!memo || Date.now() - memo.at > MEMO_MS) {
+    const value = load();
+    memo = { at: Date.now(), value };
+    value.catch(() => { if (memo?.value === value) memo = undefined; }); // never keep a failed load
+  }
+  return memo.value as Promise<T>;
+}
+
 export async function seasonStats(xh: D1Database, mh: D1Database, t: Dict): Promise<string> {
   const f = t.front;
   try {
-    // ponytail: ~1000 rows read per front page view; cache the HTML per sync if D1 reads ever matter.
-    const [highlights, war, teams, standings] = await Promise.all([
+    const [[highlights, war, teams], standings] = await Promise.all([
+      xhFront(() => Promise.all([
       xh.prepare(`SELECT * FROM highlights WHERE title IN ('Best Game Score', 'Goalies above expected', 'Best expected goal share', 'Trending up', 'Points', 'PDO') ORDER BY title, position`).all<Highlight>(),
       xh.prepare(`SELECT id, name, team, headshot, json_extract(data, '$.all.box_war') AS v FROM skater_rows
           WHERE season = (SELECT MAX(season) FROM skater_rows) AND "window" = 'season' ORDER BY v DESC LIMIT 5`).all<{ id: number; name: string; team: string; headshot: string; v: number | null }>(),
       xh.prepare(`SELECT abbrev, json_extract(data, '$.all.goals_for') AS goals, json_extract(data, '$.all.xg_for') AS xg FROM team_rows
           WHERE season = (SELECT MAX(season) FROM team_rows) AND "window" = 'season'`).all<{ abbrev: string; goals: number | null; xg: number | null }>(),
+      ])),
       mh.prepare("SELECT * FROM standings_rows ORDER BY points DESC, games_played, goal_differential DESC LIMIT 5").all<StandingsRow>(),
     ]);
     const list = (title: string) => highlights.results.filter((r) => r.title === title);
