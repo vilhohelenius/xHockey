@@ -313,4 +313,5 @@
 :root[data-theme="dark"] .ps-p .tl-light { display: none; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ps-p .tl-dark { display: inline; } :root:not([data-theme="light"]) .ps-p .tl-light { display: none; } }
 .ps-card { overflow-x: auto; }
-@media (max-width: 520px) { .ps-card { padding: 10px 8px; } .ps-p .h { display: none; } .ps-t td, .ps-t th { padding: 8px 3px; } .ps-r { white-space: normal; width: 4.2em; } }
+@media (max-width: 520px) { .ps-card { padding: 10px 8px; } .ps-t td, .ps-t th { padding: 8px 3px; } .ps-r { white-space: normal; width: 4.2em; } }
+@media (max-width: 520px) { .ps-p { gap: 6px; } .ps-p .h { width: 30px; height: 30px; } .ps-t td:nth-child(1), .ps-t th:nth-child(1) { width: 14px; } .ps-p b { font-size: .9rem; } .ps-r { font-size: .68rem; width: 3.6em; } }
