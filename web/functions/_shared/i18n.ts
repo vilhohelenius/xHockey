@@ -81,6 +81,7 @@ const en = {
   timezone: "Time zone",
   zoneGroups: ["Europe", "USA"],
   primetime: { title: "Prime time", sub: (tz: string) => `Games starting 14:00–00:30 in ${tz} time.`, topMatchup: "Top matchup", showAll: "Show all (rest of the season)", empty: "No prime time games.", games: (n: number) => `${n} ${n === 1 ? "game" : "games"}`, rank: (n: number, div: string) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]} ${div}`, pts: (n: number) => `${n} pts` },
+  archive: { title: "Archive", sub: "Every finished game of the season, by day or by team.", byDay: "By day", byTeam: "By team", season: "Season", games: (n: number) => `${n} ${n === 1 ? "game" : "games"}`, record: "Record", gf: "Goals for", ga: "Goals against", prev: "Previous month", next: "Next month", none: "No finished games.", team: "Team", find: "Show" },
   bingo: {
     title: "Bingo", sub: (max: number) => `Pick the players you think will score a point tonight (up to ${max}).`, signIn: "Sign in to fill in your bingo slip.",
     slip: "Tonight's slip", empty: "Nothing on the slip yet. Search for a player or add your saved picks.", search: "Search player (3+ letters)", find: "Search", noMatch: "No matches.",
@@ -194,6 +195,7 @@ const fi: Dict = {
   timezone: "Aikavyöhyke",
   zoneGroups: ["Eurooppa", "USA"],
   primetime: { title: "Prime time", sub: (tz: string) => `Ottelut, jotka alkavat klo 14–00.30 (${tz}).`, topMatchup: "Päivän huippuottelu", showAll: "Näytä kaikki (loppukausi)", empty: "Ei prime time -otteluita.", games: (n: number) => `${n} ${n === 1 ? "ottelu" : "ottelua"}`, rank: (n: number, div: string) => `${n}. ${div}`, pts: (n: number) => `${n} p` },
+  archive: { title: "Arkisto", sub: "Kauden kaikki pelatut ottelut päivän tai joukkueen mukaan.", byDay: "Päivittäin", byTeam: "Joukkueittain", season: "Kausi", games: (n: number) => `${n} ottelua`, record: "Voitot-tappiot", gf: "Tehdyt", ga: "Päästetyt", prev: "Edellinen kuukausi", next: "Seuraava kuukausi", none: "Ei pelattuja otteluita.", team: "Joukkue", find: "Näytä" },
   bingo: {
     title: "Bingo", sub: (max: number) => `Valitse pelaajat, joiden uskot tekevän pisteen tänä iltana (enintään ${max}).`, signIn: "Kirjaudu sisään täyttääksesi bingolapun.",
     slip: "Illan lappu", empty: "Lappu on tyhjä. Hae pelaaja tai lisää tallennetut valinnat.", search: "Hae pelaajaa (vähintään 3 merkkiä)", find: "Hae", noMatch: "Ei osumia.",
