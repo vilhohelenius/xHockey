@@ -16,7 +16,7 @@ jobs:
         working-directory: sync
     env:
       CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
-      CF_D1_DATABASE_ID: ${{ secrets.CF_MH_DATABASE_ID }}
+      CF_D1_DATABASE_ID: ${{ secrets.CF_APP_DATABASE_ID }}
       CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
     steps:
       - uses: actions/checkout@v5
