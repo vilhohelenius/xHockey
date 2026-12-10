@@ -210,8 +210,8 @@ const SKATER_OVERVIEW: Column[] = [
   count("goals", "G", "Goals. Shootouts are excluded."),
   sum("assists", "A", "Assists, primary and secondary.", ["a1", "a2"]),
   sum("points", "P", "Points: goals and assists.", ["goals", "a1", "a2"]),
-  { key: "pace", label: "P/84", help: "Point pace: points scaled to 84 games, the schedule from 2026-27. Unstable after few games.", format: "count",
-    value: (r) => (n(r, "gp") ? Math.round((PACE * (n(r, "goals") + n(r, "a1") + n(r, "a2"))) / n(r, "gp")) : null) },
+  { key: "pace", label: "P/84", help: "Point pace over 84 games. This season: points so far plus points per game times the team's games left, so games already missed count as zero. Other seasons: points per game times 84.", format: "count",
+    value: (r) => (n(r, "gp") ? pace(n(r, "goals") + n(r, "a1") + n(r, "a2"), n(r, "gp"), n(r, "team_gp") || undefined) : null) },
   count("a1", "A1", "Primary assists."),
   count("a2", "A2", "Secondary assists."),
   count("sog", "SOG", "Shots on goal."),
@@ -292,6 +292,16 @@ const SKATER_IMPACT: Column[] = [
 ];
 
 export const PACE = 84; // games in a season from 2026-27, as in pipeline/cards.py
+
+/** Points so far plus the scoring rate over the team's remaining games; without teamGp it is the rate over a full season. */
+export const pace = (points: number, gp: number, teamGp = gp) => Math.round(points + (points / gp) * Math.max(PACE - teamGp, 0));
+
+/** Games played per team for pace; empty unless `season` is the newest one. */
+export async function paceTeamGames(xh: D1Database, season: number): Promise<Map<string, number>> {
+  const { results } = await xh.prepare(`SELECT abbrev, gp FROM team_rows WHERE season = ?1 AND "window" = 'season' AND ?1 = (SELECT MAX(season) FROM team_rows)`)
+    .bind(season).all<{ abbrev: string; gp: number }>();
+  return new Map(results.map((r) => [r.abbrev, r.gp]));
+}
 // Wins above replacement. Whole season and all strengths only: elsewhere the row is not rated.
 const WAR_NOTE = " Whole season and All strengths only. See the methodology page.";
 function rated(key: string, label: string, help: string, value = (r: Row) => n(r, key)): Column {

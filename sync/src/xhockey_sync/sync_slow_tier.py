@@ -63,6 +63,24 @@ def _rookies(d1: D1Client, client: NHLClient, season_id: int):
     return rookies
 
 
+def _drafts(d1: D1Client, client: NHLClient, season_id: int) -> None:
+    # Every season the stats pages can show, so retired players are found too.
+    params = {"cayenneExp": f"seasonId>=20212022 and seasonId<={season_id} and gameTypeId=2", "isAggregate": "true",
+              "sort": '[{"property":"playerId","direction":"ASC"}]', "limit": -1}
+    rows = sorted({p["playerId"]: p.get("draftYear") for kind in ("skater", "goalie")
+                   for p in client._stats_pages(f"{kind}/bios", params)}.items())
+
+    def write():
+        d1.execute("CREATE TABLE IF NOT EXISTS player_draft (player_id INTEGER PRIMARY KEY, draft_year INTEGER)")
+        for i in range(0, len(rows), 50):  # D1 allows 100 bound params per query
+            chunk = rows[i:i + 50]
+            d1.execute("INSERT OR REPLACE INTO player_draft VALUES " + ",".join(["(?, ?)"] * len(chunk)),
+                       [v for row in chunk for v in row])
+        return len(rows)
+
+    _sync(d1, "drafts", rows, write, "Draft years")
+
+
 # Slow-tier data only changes when games finish, so most runs are skipped; these
 # UTC hours always run anyway (~12 and ~14 Finnish time) as a safety net.
 _ALWAYS_RUN_HOURS_UTC = (10, 12)
@@ -99,6 +117,8 @@ def run() -> None:
 
     rookies = _rookies(d1, client, season_id)
     _sync(d1, "rookies", (season_id, rookies), lambda: sync_rookie_stats(d1, rookies, season_id), "Rookies")
+
+    _drafts(d1, client, season_id)
 
     standings = build_standings(client)
     _sync(d1, "standings", standings, lambda: sync_standings(d1, standings), "Standings")

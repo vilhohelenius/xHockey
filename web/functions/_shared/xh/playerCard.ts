@@ -72,7 +72,7 @@ export function playerCard(rows: Row[], selected: number, goalie?: Row): { card:
   const row = rows.find((r) => num(r, "season") === selected) ?? rows[0];
   const isGoalie = row.position === "G";
   const three = selected === 0;
-  const picker = segmented("Season", [{ label: "3-season", on: three, href: "?" }, ...rows.map((r) => ({ label: seasonLabel(num(r, "season")), on: r === row && !three, href: `?season=${num(r, "season")}` }))]);
+  const picker = segmented("Season", [{ label: "3-season", on: three, href: "?#card" }, ...rows.map((r) => ({ label: seasonLabel(num(r, "season")), on: r === row && !three, href: `?season=${num(r, "season")}#card` }))]);
   const nav = `<nav class="season-picker" aria-label="Season">${picker}<a class="filter-btn compare-link" href="/compare?type=${isGoalie ? "goalies" : "skaters"}&amp;season=${num(row, "season")}&amp;id=${num(row, "id")}">Compare</a></nav>`;
   let main: string;
   if (isGoalie) {

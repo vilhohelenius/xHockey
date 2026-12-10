@@ -12,13 +12,14 @@ export interface Spec {
   strength: string;
   skaters?: boolean; // position and name filters
   positions?: Record<string, string>; // choices of the position filter, the first is the default
+  draft?: boolean; // draft year filter
   fixed?: boolean; // only the page's strength and the whole season are stored
 }
 
-export const SKATERS: Spec = { tabs: SKATER_TABS, strength: "all", skaters: true, positions: POSITIONS };
+export const SKATERS: Spec = { tabs: SKATER_TABS, strength: "all", skaters: true, positions: POSITIONS, draft: true };
 export const LINES: Spec = { tabs: LINE_TABS, strength: "5on5", skaters: true, positions: { F: "Forward lines", D: "Defense pairs" }, fixed: true };
 export const TEAMS: Spec = { tabs: TEAM_TABS, strength: "5on5" };
-export const GOALIES: Spec = { tabs: GOALIE_TABS, strength: "all" };
+export const GOALIES: Spec = { tabs: GOALIE_TABS, strength: "all", draft: true };
 
 export interface State {
   spec: Spec;
@@ -31,6 +32,7 @@ export interface State {
   teams: string[];
   pos: string;
   q: string;
+  draft: string; // "" = all, "none" = undrafted, or a year
   mingp: number | null; // null = the page's default
   sort: string;
   dir: "asc" | "desc";
@@ -62,6 +64,7 @@ export function parseState(q: URLSearchParams, seasons: number[], spec: Spec = T
     side,
     pos: spec.positions ? pick(q.get("pos"), spec.positions, Object.keys(spec.positions)[0]) : "all",
     q: spec.skaters ? (q.get("q") ?? "").trim().slice(0, 40) : "",
+    draft: spec.draft && /^(none|\d{4})$/.test(q.get("draft") ?? "") ? q.get("draft")! : "",
     teams: q.getAll("team").filter((t) => /^[A-Z]{3}$/.test(t)),
     mingp: mingp ? Math.max(0, Math.floor(Number(mingp) || 0)) : null,
     sort,
@@ -74,7 +77,7 @@ export function href(state: State, change: Partial<State>, seasons: number[]): s
   const next = { ...state, ...change };
   const base = parseState(new URLSearchParams({ tab: next.tab, side: next.side }), seasons, next.spec);
   const q = new URLSearchParams();
-  for (const key of ["season", "strength", "window", "view", "tab", "side", "pos", "q", "mingp", "sort", "dir"] as const) {
+  for (const key of ["season", "strength", "window", "view", "tab", "side", "pos", "q", "draft", "mingp", "sort", "dir"] as const) {
     if (next[key] !== base[key] || (key === "tab" && next.tab !== "overview") || (key === "side" && next.side !== "for")) {
       q.set(key, String(next[key]));
     }
