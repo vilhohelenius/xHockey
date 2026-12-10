@@ -8,7 +8,6 @@ import { isGameLive, isStartingSoon } from "./mh/dayGames.ts";
 import { jerseyColors } from "./mh/teamColors.ts";
 import type { GameRow } from "./mh/types.ts";
 
-const OLD = "https://morning-hockey.pages.dev";
 
 export interface GameData {
   game: GameRow;

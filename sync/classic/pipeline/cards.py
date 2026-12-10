@@ -1,6 +1,6 @@
 """Values the player cards show beside WAR: age, comparison percentiles and the multi-season average.
 
-Computed here so the site only reads and renders them. See docs/decisions.md.
+Computed here so the site only reads and renders them.
 """
 import datetime as dt
 

@@ -2,7 +2,6 @@
 import type { Env } from "./_shared/auth.ts";
 import { dictFor, escapeHtml as esc, render } from "./_shared/layout.ts";
 
-const MH = "https://morning-hockey.pages.dev";
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url);

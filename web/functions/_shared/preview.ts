@@ -90,7 +90,8 @@ export async function preview(db: D1Database, xh: D1Database, game: GameRow, lan
     all<TeamRosterSkaterRow>(db, "SELECT * FROM team_roster_skaters WHERE team_abbrev IN (?, ?) ORDER BY points DESC, goals DESC, name", ...teams),
     all<TeamRosterGoalieRow>(db, "SELECT * FROM team_roster_goalies WHERE team_abbrev IN (?, ?) ORDER BY save_pct DESC", ...teams),
     all<TeamSeasonStatsRow>(db, "SELECT * FROM team_season_stats"),
-    Promise.all(teams.map((a) => all<GameRow>(db, "SELECT * FROM games WHERE is_finished = 1 AND (away_abbrev = ? OR home_abbrev = ?) ORDER BY date DESC, game_id DESC LIMIT 5", a, a))),
+// +is_finished: use the team indexes, not idx_games_state_start (115 vs 527 rows).
+    Promise.all(teams.map((a) => all<GameRow>(db, "SELECT * FROM games WHERE +is_finished = 1 AND (away_abbrev = ? OR home_abbrev = ?) ORDER BY date DESC, game_id DESC LIMIT 5", a, a))),
     Promise.all(ids.map((id) => all<{ f: number | null; a: number }>(db, "SELECT SUM(xgf) AS f, SUM(xga) AS a FROM team_game_xg WHERE team_id = ? AND season = (SELECT MAX(season) FROM team_game_xg WHERE team_id = ?)", id, id))),
   ]);
   const prev = await prevPoints(roster, game.date);

@@ -647,6 +647,7 @@ CREATE TABLE IF NOT EXISTS season_sim (
 );
 
 CREATE INDEX IF NOT EXISTS idx_season_sim_team ON season_sim(abbrev, season);
+CREATE INDEX IF NOT EXISTS idx_season_sim_as_of ON season_sim(as_of);
 
 -- Playoff opponent odds from the latest simulation only: p = share of all
 -- simulations where abbrev meets opponent in that round (rows below 0.005 left out).
