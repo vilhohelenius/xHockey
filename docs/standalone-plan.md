@@ -64,3 +64,7 @@ Creating the D1 database, a Cloudflare API token and the GitHub secrets in this 
 ## 7. Suggested order
 
 A → B → C → D. A and B can start now. C needs the user for a short window. D follows after two weeks of clean running.
+
+## 8. Progress
+
+- 2026-12-10, phase A part 1: MH sync package, tests and `d1/schema.sql` copied to `sync/` as package `xhockey_sync` (105 tests pass). Workflows `sync-fast-tier`, `sync-slow-tier`, `sync-digest` are manual-dispatch only and use this repo's secrets (`CF_MH_DATABASE_ID` as the target DB); `sync-tests` runs pytest on `sync/**` changes. The box warmer now opens xhockey-app `/games/<id>` instead of the MH site. Not yet: Classic `pipeline/` + `xg/`, row-for-row comparison against the old jobs.

@@ -3,3 +3,7 @@ node_modules/
 .dev.vars
 .DS_Store
 .claude/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.venv/

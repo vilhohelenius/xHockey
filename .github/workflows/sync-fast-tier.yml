@@ -1,0 +1,48 @@
+name: Sync fast-tier schedule to D1 (port, manual)
+
+# Phase A of docs/standalone-plan.md: runs the ported job by hand against the CURRENT database. The old Morning Hockey
+# workflow still does the scheduled runs; do not add a schedule here until the cutover (phase C).
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "YYYY-MM-DD to backfill that week from (blank = current week)"
+        required: false
+        default: ""
+      weeks:
+        description: "How many consecutive weeks to sync from --date"
+        required: false
+        default: "1"
+
+concurrency:
+  group: xhockey-sync-fast-tier
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: sync
+    env:
+      CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      CF_D1_DATABASE_ID: ${{ secrets.CF_MH_DATABASE_ID }}
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install .
+      - name: Sync schedule to D1
+        id: sync
+        run: python -m xhockey_sync.sync_fast_tier ${{ inputs.date && format('--date {0}', inputs.date) || '' }} ${{ inputs.weeks && inputs.weeks != '1' && format('--weeks {0}', inputs.weeks) || '' }}
+      - name: Warm box score cache
+        continue-on-error: true
+        run: python -m xhockey_sync.warm_box_scores
+      - name: Install xG dependencies
+        if: steps.sync.outputs.pending_xg == 'true'
+        run: pip install ".[xg]"
+      - name: Sync xG/GSAx to D1
+        if: steps.sync.outputs.pending_xg == 'true'
+        run: python -m xhockey_sync.sync_xg

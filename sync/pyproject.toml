@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xhockey-sync"
+version = "0.1.0"
+description = "xHockey sync jobs: NHL schedule, scores, standings, rosters, xG, digest, streaks and season simulation into Cloudflare D1."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "requests>=2.31",
+]
+
+[project.optional-dependencies]
+# xG/GSAx sync (sync_xg.py). Only the digest workflow and the tests need these.
+xg = [
+    "xgboost>=3.4,<4",  # model JSON loading across major versions isn't guaranteed
+    "pandas>=2.2",
+    "numpy>=2.0",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"xhockey_sync.xg" = ["models/*.json"]
+"xhockey_sync.winprob" = ["model_wp.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
