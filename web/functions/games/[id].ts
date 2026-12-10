@@ -23,6 +23,14 @@ import { highlightLinks } from "../_shared/youtube.ts";
 
 type Row = { player_id: number; v: number };
 
+// Seconds played in the current period of a running game.
+const elapsedSec = (live: { timeElapsed?: string; timeRemaining: string }) => {
+  const [m, sec] = (live.timeElapsed ?? "").split(":").map(Number);
+  if (live.timeElapsed) return m * 60 + sec;
+  const [rm, rs] = live.timeRemaining.split(":").map(Number);
+  return 1200 - (rm * 60 + rs);
+};
+
 // xG tables are written by the analytics sync; a missing table or row just hides the numbers.
 async function rows<T>(db: D1Database, sql: string, gameId: number): Promise<T[]> {
   try {
@@ -101,7 +109,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
 ${views.map((v, i) => `<div class="player-view-section${i ? " is-hidden" : ""}" data-pview="${v.key}">${v.html(s)}</div>`).join("")}</section></div>`).join("");
 
     body = `<section class="team-detail game-report">${detailBody(game, box, xgRow, prefs.lang, t, country, starOfGame(game, box, t, counts, map(gsax), onice.get(pickStar(box, counts, map(gsax))?.id ?? 0)))}</section>
-${shots.length ? `<div class="game-duo">${shotMap(shots, homeId, away, home, t)}${xgFlow(shots, homeId, away, home, totals, box.goals, t)}</div>` : ""}
+${shots.length ? `<div class="game-duo">${shotMap(shots, homeId, away, home, t)}${xgFlow(shots, homeId, away, home, totals, box.goals, t, game.is_finished || !box.live ? undefined : (box.live.periodNumber - 1) * 1200 + elapsedSec(box.live))}</div>` : ""}
 <h2 class="section-title">${t.game.players}</h2>
 ${teamPicker(game, t.game.both)}${picker}${players}
 ${onice.size ? xgShare(away, home, onice, t) : ""}`;

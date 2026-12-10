@@ -10,6 +10,7 @@ import type { GameScoreCounts } from "./mh/gameScore.ts";
 import type { GameRow } from "./mh/types.ts";
 import { dayOffset } from "./dayOffset.ts";
 import { readCookie, readPrefs, readTz, spoilerOn } from "./prefs.ts";
+import { liveGameXg } from "./xg/live.ts";
 import { detailBody, pickStar, starOfGame, xgOf } from "./gameBody.ts";
 import { favoriteCards } from "./favoriteCards.ts";
 import { gameCounts, playerOfTheDay, seasonStats } from "./frontStats.ts";
@@ -173,6 +174,16 @@ ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list
       console.error("Game Score counts lookup failed:", error);
     }
   }
+  // Games the analytics sync has not stored yet (every running game): numbers straight from the NHL feeds.
+  const fresh = new Map<number, NonNullable<Awaited<ReturnType<typeof liveGameXg>>>>();
+  await Promise.all(played.filter((d) => !counts.has(d.game.game_id)).slice(0, 6).map(async (d) => {
+    const x = await liveGameXg(d.game.game_id);
+    if (!x) return;
+    fresh.set(d.game.game_id, x);
+    xgRows.push(...x.teamXg.map((r) => ({ game_id: d.game.game_id, ...r })));
+    if (x.counts) counts.set(d.game.game_id, x.counts);
+    d.gsax = new Map(x.goalieGsax.map((r) => [r.player_id, r.v]));
+  }));
   // The stars' on-ice xG: two id lists per chunk (a superset of the pairs, filtered below).
   const onIce = new Map<string, { xgf: number; xga: number }>();
   const stars = played.map((d) => ({ g: d.game.game_id, p: pickStar(d.box!, counts.get(d.game.game_id), d.gsax) })).filter((x) => x.p && !x.p.goalie);
@@ -182,6 +193,7 @@ ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list
       const { results } = await db.prepare(`SELECT game_id, player_id, xgf, xga FROM skater_game_onice_xg WHERE game_id IN (${part.map(() => "?").join(",")}) AND player_id IN (${part.map(() => "?").join(",")})`)
         .bind(...part.map((x) => x.g), ...part.map((x) => x.p!.id)).all<{ game_id: number; player_id: number; xgf: number; xga: number }>();
       for (const r of results) onIce.set(`${r.game_id}|${r.player_id}`, r);
+      for (const x of part) for (const o of fresh.get(x.g)?.onice ?? []) if (o.player_id === x.p!.id) onIce.set(`${x.g}|${o.player_id}`, o);
     } catch (error) {
       console.error("Star on-ice xG lookup failed:", error);
     }
