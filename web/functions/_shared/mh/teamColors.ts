@@ -67,5 +67,5 @@ export function chartColors(away: string, home: string): [string, string] {
   const [hr, hg, hb] = rgb(h);
   return [Math.hypot(ar - hr, ag - hg, ab - hb) < 100 ? NEUTRAL : a, h];
 }
-// The colour as ink on the card: the neutral follows the theme's text colour.
-export const ink = (color: string) => (color === NEUTRAL ? "var(--text)" : color);
+// The colour as ink on the card: the neutral is a softened text colour.
+export const ink = (color: string) => (color === NEUTRAL ? "color-mix(in srgb, var(--text) 55%, transparent)" : color);
