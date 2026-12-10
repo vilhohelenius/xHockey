@@ -74,6 +74,7 @@ export function render(request: Request, page: Page): Response {
 <meta charset="utf-8">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="${escapeHtml(t.description)}">
 <title>${escapeHtml(page.title)} · xHockey</title>
 <style>html{background:#F2F2F4}@media(prefers-color-scheme:dark){html:not([data-theme="light"]){background:#0D0D0F}}html[data-theme="dark"]{background:#0D0D0F}</style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

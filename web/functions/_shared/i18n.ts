@@ -111,6 +111,7 @@ const en = {
     league: "League", wildcard: "Wild card race", inPlayoffs: "In a playoff spot today", asOf: "As of",
     window: "Games", scope: "Group", venue: "Venue", none: "No standings yet.",
   },
+  description: "NHL scores, standings, advanced stats, playoff forecasts and expected goals.",
   disclaimer: "Non-commercial hobby project. Not affiliated with the NHL.",
 };
 
@@ -228,6 +229,7 @@ const fi: Dict = {
     league: "Liiga", wildcard: "Villi kortti -taisto", inPlayoffs: "Mahtuisi pudotuspeleihin tänään", asOf: "Tilanne",
     window: "Ottelut", scope: "Ryhmä", venue: "Pelipaikka", none: "Sarjataulukkoa ei vielä ole.",
   },
+  description: "NHL-tulokset, sarjataulukot, edistyneet tilastot, playoff-ennusteet ja odotetut maalit.",
   disclaimer: "Ei-kaupallinen harrasteprojekti. Ei yhteyttä NHL:ään.",
 };
 
