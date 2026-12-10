@@ -332,15 +332,15 @@ function renderMovers(ctx: Ctx, simRows: SimRow[], previous: SimRow[]): string {
   <span>${label}</span><img src="${escapeHtml(r.logo)}" alt="${a}" width="72" height="72">
   <strong>${m.delta > 0 ? "▲" : "▼"} ${Math.abs(m.delta)}%</strong>
   <b>${odds(ctx, r.abbrev, m.before, "other")}% → ${odds(ctx, r.abbrev, m.now.p_playoffs, "playoffs")}%</b>
-  <small>ennuste ${Math.round(m.now.exp_points)} p · vrt. ${shortDate(previous[0].as_of)}</small></a>`;
+  <small>${tr("ennuste", "forecast")} ${Math.round(m.now.exp_points)} ${tr("p", "pts")} · ${tr("vrt.", "vs")} ${shortDate(previous[0].as_of)}</small></a>`;
   };
-  const html = card("Suurin nousija", riser) + card("Suurin putoaja", faller);
+  const html = card(tr("Suurin nousija", "Biggest riser"), riser) + card(tr("Suurin putoaja", "Biggest faller"), faller);
   return html ? `<div class="enn-movers">${html}</div>` : "";
 }
 
 // "2026-12-02" -> "2.12."
 // power = weighted team strength on a "win % vs average team - 50" scale, see winprob/season.py power_scores.
-const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(1).replace(".", ",")}`;
+const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(1).replace(".", EN ? "." : ",")}`;
 const rankMove = (d: number) =>
   d ? `<small class="move ${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"}${Math.abs(d)}</small>` : `<small class="move">–</small>`;
 
@@ -439,7 +439,7 @@ function renderAffecting(ctx: Ctx, tonight: Tonight, abbrev: string, base: numbe
   const own = all.filter(plays).map((rows) => gameCard(ctx, rows)).join("");
   const change = (p: number) => {
     const d = (p - base) * 100;
-    return `<small class="${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${Math.abs(d).toFixed(1).replace(".", ",")}%</small>`;
+    return `<small class="${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${Math.abs(d).toFixed(1).replace(".", EN ? "." : ",")}%</small>`;
   };
   const others = all
     .filter((rows) => !plays(rows) && rows.has(abbrev))
