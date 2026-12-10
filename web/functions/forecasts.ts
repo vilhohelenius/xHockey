@@ -702,7 +702,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (teamHtml) topTabs.push(["jk", tr("Joukkue", "Team")]);
   if (powerHtml) topTabs.push(["pw", "Power ranking"]);
   const content = `
-<link rel="stylesheet" href="/static/mh.css"><div class="mh">
+<link rel="stylesheet" href="/static/mh.css"><div class="mh" id="forecasts">
 <header class="page-header">
   <h1>${icon("trophy")} ${tr("Ennusteet", "Forecasts")}</h1>
   <p class="subtitle">${

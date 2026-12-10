@@ -446,3 +446,13 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 .who-tags img { width: 22px; height: 22px; object-fit: contain; }
 .who-tags .flag-img { width: 20px; height: 14px; border-radius: 2px; }
 .who .jersey { color: var(--muted); font-size: .72rem; }
+
+/* Phone: the forecast page keeps main's gutter only */
+@media (max-width: 600px) { .mh#forecasts { padding-left: 0; padding-right: 0; } }
+/* Wide front page: the left column also holds the week/month tiles and the favorites, beside the season stats */
+@media (min-width: 1100px) {
+  .below { row-gap: 0; grid-template-rows: auto auto auto 1fr; }
+  .below > * { margin-bottom: 16px; }
+  .below > .x-stats { grid-row: 1 / span 4; }
+  .below > .fav-panel { grid-column: 1; grid-row: 3; }
+}

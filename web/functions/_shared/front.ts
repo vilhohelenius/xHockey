@@ -62,7 +62,7 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
   const country = readCountry(request);
   const title = countryTitle(country, prefs.lang);
   const word = `<h1 class="word" aria-label="xHockey"><span><b>x</b>HOCKEY</span></h1>`;
-  const script = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261210"><script src="/static/front.js?v=20261210c" defer></script><script src="/static/card.js" defer></script>`;
+  const script = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261210b"><script src="/static/front.js?v=20261210c" defer></script><script src="/static/card.js" defer></script>`;
   const page = (content: string, top: { before: string; mini: string }, headers?: Headers) => render(request, { path: "/", title: t.nav.scores, content: word + content + script, ...top, prefs, headers });
 
   const tz = readTz(request);
