@@ -42,7 +42,7 @@ export function shotMap(shots: Shot[], homeId: number, away: Side, home: Side, t
 
 // `totals` is the stored team xG shown in the game stats; the shot list's own sum
 // can differ by 0.01 because each shot is rounded to 3 decimals.
-export function xgFlow(shots: Shot[], homeId: number, away: Side, home: Side, totals: [number, number] | null, goalList: GoalEvent[], t: Dict): string {
+export function xgFlow(shots: Shot[], homeId: number, away: Side, home: Side, totals: [number, number] | null, goalList: GoalEvent[], t: Dict, until?: number): string {
   const W = 330, H = 140;
   const end = Math.max(3600, ...shots.map((s) => s[5]));
   const ordered = [...shots].sort((a, b) => a[5] - b[5]);
@@ -71,7 +71,7 @@ export function xgFlow(shots: Shot[], homeId: number, away: Side, home: Side, to
       const { scorer, when } = info(s, side);
       goals += `<g class="flow-goal" tabindex="0" role="button" aria-label="${esc(`${scorer} ${when}`)}" data-x="${x(s[5])}" data-y="${y(sum)}" data-name="${esc(scorer)}" data-sub="${esc(when)}"><circle class="hit" cx="${x(s[5])}" cy="${y(sum)}" r="11"/><circle class="puck-dot" cx="${x(s[5])}" cy="${y(sum)}" r="5.5"/></g>`;
     }
-    return { path: `<g style="${vars(side.color)}"><path class="flow-line" d="${path}H${W}"/></g>`, goals: `<g style="${vars(side.color)}">${goals}</g>` };
+    return { path: `<g style="${vars(side.color)}"><path class="flow-line" d="${path}H${until === undefined ? W : x(until)}"/></g>`, goals: `<g style="${vars(side.color)}">${goals}</g>` };
   };
   const a = line(false, away), h = line(true, home);
   const breaks = [1200, 2400, ...(end > 3600 ? [3600] : [])].map((s) => `<path d="M${x(s)} 0V${H}" class="flow-grid" stroke-dasharray="3 3"/>`).join("");
