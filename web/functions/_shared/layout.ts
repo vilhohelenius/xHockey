@@ -42,9 +42,6 @@ export interface Page {
   mini?: string; // phone: small score boxes in the middle of the top bar
 }
 
-// Subpages not built here yet point at the old apps.
-const MH = "https://morning-hockey.pages.dev";
-
 export const dictFor = (request: Request): Dict => dicts[readPrefs(request).lang];
 
 export function render(request: Request, page: Page): Response {
@@ -52,7 +49,7 @@ export function render(request: Request, page: Page): Response {
   const t = dicts[lang];
   const link = ([label, href]: string[]) => `<a href="${href}"${href === page.path ? ' aria-current="page"' : ""}>${label}</a>`;
   const sub: Record<string, string[][]> = {
-    games: [[t.top.schedule, "/games"], [t.top.best, "/potd"], [t.top.primetime, "/games/primetime"], [t.top.bingo, "/games/bingo"], [t.top.archive, `${MH}/arkisto`]],
+    games: [[t.top.schedule, "/games"], [t.top.best, "/potd"], [t.top.primetime, "/games/primetime"], [t.top.bingo, "/games/bingo"], [t.top.archive, "/games/archive"]],
     stats: [[t.top.advPlayers, "/stats/players"], [t.top.advGoalies, "/stats/goalies"], [t.top.advTeams, "/stats/teams"], [t.top.lines, "/stats/lines"], [t.top.compare, "/compare"], [t.top.countries, "/country"]],
   };
   const nav = SECTIONS.map(([key, href]) => sub[key]
