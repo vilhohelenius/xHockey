@@ -125,25 +125,39 @@ export function computeGameXg(pbp: any, shifts: any[]): GameXg {
 }
 
 const CACHE_SECONDS = 15;
+const key = (id: number, kind: string) => new Request(`https://xhockey.internal/live-xg/${kind}/${id}`);
+const edge = () => (globalThis as any).caches?.default as Cache | undefined;
+
+/** The cached result: `fresh` within 15 s, otherwise the last stored copy (kept 10 min) or null. */
+export async function cachedXg(gameId: number): Promise<{ x: GameXg; fresh: boolean } | null> {
+  const cache = edge();
+  const hit = await cache?.match(key(gameId, "fresh"));
+  if (hit) return { x: await hit.json(), fresh: true };
+  const old = await cache?.match(key(gameId, "stale"));
+  return old ? { x: await old.json(), fresh: false } : null;
+}
 
 /** Fetches both feeds (cached 15 s per game at the edge, so many viewers cost one fetch) and computes. Null when the feeds are unavailable. */
 export async function liveGameXg(gameId: number): Promise<GameXg | null> {
-  const cache = (globalThis as any).caches?.default as Cache | undefined;
-  const cacheKey = new Request(`https://xhockey.internal/live-xg/${gameId}`);
-  const hit = await cache?.match(cacheKey);
-  if (hit) return hit.json();
+  const hit = await cachedXg(gameId);
+  if (hit?.fresh) return hit.x;
   try {
     const [pbpRes, shiftRes] = await Promise.all([
       fetch(`https://api-web.nhle.com/v1/gamecenter/${gameId}/play-by-play`),
       fetch(`https://api.nhle.com/stats/rest/en/shiftcharts?cayenneExp=gameId=${gameId}`),
     ]);
-    if (!pbpRes.ok) return null;
+    if (!pbpRes.ok) return hit?.x ?? null;
     const shifts = shiftRes.ok ? ((await shiftRes.json()) as any).data ?? [] : [];
     const result = computeGameXg(await pbpRes.json(), shifts);
-    await cache?.put(cacheKey, new Response(JSON.stringify(result), { headers: { "Cache-Control": `max-age=${CACHE_SECONDS}` } }));
+    const body = JSON.stringify(result);
+    const cache = edge();
+    await Promise.all([
+      cache?.put(key(gameId, "fresh"), new Response(body, { headers: { "Cache-Control": `max-age=${CACHE_SECONDS}` } })),
+      cache?.put(key(gameId, "stale"), new Response(body, { headers: { "Cache-Control": "max-age=600" } })),
+    ]);
     return result;
   } catch (error) {
     console.error("live xG failed:", error);
-    return null;
+    return hit?.x ?? null;
   }
 }

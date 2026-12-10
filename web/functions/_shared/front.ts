@@ -10,7 +10,7 @@ import type { GameScoreCounts } from "./mh/gameScore.ts";
 import type { GameRow } from "./mh/types.ts";
 import { dayOffset } from "./dayOffset.ts";
 import { readCookie, readPrefs, readTz, spoilerOn } from "./prefs.ts";
-import { liveGameXg } from "./xg/live.ts";
+import { cachedXg, liveGameXg } from "./xg/live.ts";
 import { detailBody, pickStar, starOfGame, xgOf } from "./gameBody.ts";
 import { favoriteCards } from "./favoriteCards.ts";
 import { gameCounts, playerOfTheDay, seasonStats } from "./frontStats.ts";
@@ -176,8 +176,12 @@ ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list
   }
   // Games the analytics sync has not stored yet (every running game): numbers straight from the NHL feeds.
   const fresh = new Map<number, NonNullable<Awaited<ReturnType<typeof liveGameXg>>>>();
-  await Promise.all(played.filter((d) => !counts.has(d.game.game_id)).slice(0, 6).map(async (d) => {
-    const x = await liveGameXg(d.game.game_id);
+  // Fresh copies are free; only a few games per request hit the NHL (the Workers subrequest cap), the rest show their last copy and get their turn on the next refresh.
+  const pending = played.filter((d) => !counts.has(d.game.game_id));
+  const looked = await Promise.all(pending.map(async (d) => ({ d, hit: await cachedXg(d.game.game_id) })));
+  const toFetch = new Set(looked.filter((l) => !l.hit?.fresh).sort((a, b) => Number(!!a.hit) - Number(!!b.hit)).slice(0, 8).map((l) => l.d));
+  await Promise.all(looked.map(async ({ d, hit }) => {
+    const x = toFetch.has(d) ? await liveGameXg(d.game.game_id) : hit?.x;
     if (!x) return;
     fresh.set(d.game.game_id, x);
     xgRows.push(...x.teamXg.map((r) => ({ game_id: d.game.game_id, ...r })));
