@@ -63,7 +63,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     <label>${w.minGp} <select id="cf-gp">${[1, 10, 20].map((n) => `<option>${n}</option>`).join("")}</select></label></div>`;
   const table = skaters.length || goalies.length ? filters + `<div id="country-tables">${rosterTables(country, skaters, goalies, extra.xg, extra.wars, true)}</div>` : `<p class="empty-note">${w.empty}</p>`;
 
-  const body = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/cards.css"><link rel="stylesheet" href="/static/xh.css?v=20261210b"><div class="mh" id="country">
+  const body = `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/cards.css"><link rel="stylesheet" href="/static/xh.css"><div class="mh" id="country">
 <div class="page-header"><h1>${nationalityFlag(country)} ${esc(countryTitle(country, prefs.lang))}</h1></div>
 <nav class="seg" id="country-views" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button type="button" aria-pressed="true" data-view="news">${w.news}</button><button type="button" aria-pressed="false" data-view="table">${w.table}</button></nav>
 <div data-view-pane="news">${news}</div><div data-view-pane="table" hidden>${table}</div></div>

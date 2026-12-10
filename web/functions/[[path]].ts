@@ -5,9 +5,7 @@ import type { Env } from "./_shared/auth.ts";
 import { frontPage } from "./_shared/front.ts";
 import { schedulePage } from "./_shared/schedule.ts";
 import { standingsPage } from "./_shared/standings.ts";
-import { dictFor, render, SECTIONS } from "./_shared/layout.ts";
-
-const OLD_APPS = `<ul class="links"><li><a href="https://morning-hockey.pages.dev">Morning Hockey</a></li><li><a href="https://xhockey.pages.dev">xHockey Classic</a></li></ul>`;
+import { dictFor, render } from "./_shared/layout.ts";
 
 export const onRequestGet: PagesFunction<Env> = async (context) => {
   const path = new URL(context.request.url).pathname;
@@ -18,11 +16,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (path === "/teams") return Response.redirect(new URL("/standings", context.request.url).href, 301);
   if (path === "/stats") return Response.redirect(new URL("/stats/players", context.request.url).href, 302);
   const t = dictFor(context.request);
-  const section = SECTIONS.find(([, href]) => href === path);
-  if (section) {
-    const title = t.nav[section[0]];
-    return render(context.request, { path, title, content: `<h1>${title}</h1><section class="card"><p>${t.comingSoon}</p>${OLD_APPS}</section>` });
-  }
   if (path === "/glossary") return glossaryPage(context);
   if (path === "/methodology") return methodologyPage(context);
   if (path === "/privacy") {
@@ -33,5 +26,5 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   }
   const asset = await context.next();
   if (asset.status !== 404) return asset;
-  return render(context.request, { path, title: t.notFound, status: 404, content: `<h1>${t.notFound}</h1>` });
+  return render(context.request, { path, title: t.notFound, status: 404, content: `<h1>${t.notFound}</h1><p><a href="/">${t.nav.scores}</a></p>` });
 };

@@ -18,7 +18,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const t = dicts[prefs.lang];
   const f = t.front;
   const url = new URL(request.url);
-  const page = (content: string) => render(request, { path: "/potd", prefs, title: t.top.best, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261210b"><script src="/static/card.js" defer></script>${content}` });
+  const page = (content: string) => render(request, { path: "/potd", prefs, title: t.top.best, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css"><script src="/static/card.js" defer></script>${content}` });
   // ?country=FIN narrows the archive to one nationality; its weeks and months are saved apart from the league's.
   const cc = /^[A-Z]{3}$/.test(url.searchParams.get("country") ?? "") ? url.searchParams.get("country")! : "";
   const q = cc ? `country=${cc}` : "";
