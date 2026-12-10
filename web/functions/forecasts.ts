@@ -5,6 +5,7 @@
 // WC1), and each division's 2nd/3rd place teams play each other.
 // With season_sim (playoff odds) the tables and bracket can be ordered by xP.
 
+import { AsyncLocalStorage } from "node:async_hooks";
 import type { Env } from "./_shared/auth.ts";
 import { getSession } from "./_shared/auth.ts";
 import { shortDate as shortDateL, timeLabel } from "./_shared/dates.ts";
@@ -16,10 +17,11 @@ import type { StandingsRow } from "./_shared/mh/types.ts";
 
 const icon = (name: string) => `<svg class="ic" aria-hidden="true"><use href="/static/icons.svg#i-${name}"></use></svg>`;
 // The page is written in Finnish; tr() gives the English text when that language is chosen.
-let EN = false;
-let TZ: string | undefined; // time zone of the current request, set next to EN
-const tr = (fi: string, en: string) => (EN ? en : fi);
-const shortDate = (d: string) => shortDateL(d, EN ? "en" : "fi");
+// Per request (AsyncLocalStorage), because rendering awaits and concurrent requests share this module.
+const als = new AsyncLocalStorage<{ en: boolean; tz?: string }>();
+const isEn = () => als.getStore()?.en ?? false;
+const tr = (fi: string, en: string) => (isEn() ? en : fi);
+const shortDate = (d: string) => shortDateL(d, isEn() ? "en" : "fi");
 
 type Row = StandingsRow;
 
@@ -340,7 +342,7 @@ function renderMovers(ctx: Ctx, simRows: SimRow[], previous: SimRow[]): string {
 
 // "2026-12-02" -> "2.12."
 // power = weighted team strength on a "win % vs average team - 50" scale, see winprob/season.py power_scores.
-const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(1).replace(".", EN ? "." : ",")}`;
+const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : "±"}${Math.abs(v).toFixed(1).replace(".", isEn() ? "." : ",")}`;
 const rankMove = (d: number) =>
   d ? `<small class="move ${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"}${Math.abs(d)}</small>` : `<small class="move">–</small>`;
 
@@ -396,7 +398,7 @@ async function fetchTonight(db: D1Database, asOf: string): Promise<Tonight> {
 
 const startTime = (iso: string) => {
   if (!iso) return "";
-  return timeLabel(iso, EN ? "en" : "fi", TZ);
+  return timeLabel(iso, isEn() ? "en" : "fi", als.getStore()?.tz);
 };
 
 const side = (ctx: Ctx, abbrev: string, extra = "") => `<div class="enn-side">${teamLink(ctx.rows.get(abbrev)!, 48, false)}<b>${escapeHtml(abbrev)}</b>${extra}</div>`;
@@ -439,7 +441,7 @@ function renderAffecting(ctx: Ctx, tonight: Tonight, abbrev: string, base: numbe
   const own = all.filter(plays).map((rows) => gameCard(ctx, rows)).join("");
   const change = (p: number) => {
     const d = (p - base) * 100;
-    return `<small class="${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${Math.abs(d).toFixed(1).replace(".", EN ? "." : ",")}%</small>`;
+    return `<small class="${d > 0 ? "up" : "down"}">${d > 0 ? "▲" : "▼"} ${Math.abs(d).toFixed(1).replace(".", isEn() ? "." : ",")}%</small>`;
   };
   const others = all
     .filter((rows) => !plays(rows) && rows.has(abbrev))
@@ -616,7 +618,7 @@ function renderForecastInfo(sim: SimRow[]): string {
   <p>There is no fixed number of games; newer games weigh more. A team's numbers are half short-term averages (the last 10 games make up half the weight) and half longer-term averages (40 games), so the end of last season still shows a little. For goalies the half-life is 25 games. Home advantage, schedule fatigue and the remaining schedule do not affect the number.</p>`;
   return `
 ${early}
-<details class="xg-info">${EN ? en : fi}
+<details class="xg-info">${isEn() ? en : fi}
 </details>`;
 }
 
@@ -638,11 +640,12 @@ async function favoriteTeams(db: D1Database, request: Request, env: Env): Promis
   return new Set(results.map((r) => r.team_abbrev));
 }
 
-export const onRequestGet: PagesFunction<Env> = async (context) => {
+export const onRequestGet: PagesFunction<Env> = (context) =>
+  als.run({ en: readPrefs(context.request).lang === "en", tz: readTz(context.request) }, () => handle(context));
+
+const handle: PagesFunction<Env> = async (context) => {
   const db = context.env.MH;
   const prefs = readPrefs(context.request);
-  EN = prefs.lang === "en";
-  TZ = readTz(context.request);
 
   const { results: rows } = await db
     .prepare("SELECT * FROM standings_rows ORDER BY conference, division, division_rank")
