@@ -17,7 +17,6 @@ Live at https://xhockey-app.pages.dev
 - `web/`: Cloudflare Pages Functions in TypeScript, rendered on the server without a framework, over a single Cloudflare D1 database.
 - `sync/`: Python jobs that fetch NHL data and write the database: schedule and live scores, season stats, digests, xG and win-probability models, season simulation, streaks. `sync/classic/` holds the play-by-play pipeline for WAR, RAPM, lines and highlights.
 - `worker/`: a Cloudflare Worker on a cron schedule that starts the sync workflows through GitHub Actions.
-- `docs/`: planning notes.
 
 ## Develop
 ```
