@@ -13,6 +13,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const account = user
     ? `<p>${t.signedInAs} <strong>${escapeHtml(user)}</strong></p><form method="post" action="/login/out"><button class="btn">${t.signOut}</button></form>`
     : `<p><a class="btn" href="/login?next=/settings">${t.signIn}</a></p>`;
+  const sent = new URL(request.url).searchParams.get("bug");
+  const bug = `<section class="card"><h2>${t.bugTitle}</h2><p>${t.bugHelp}</p>${sent === "sent" ? `<p role="status">${t.bugSent}</p>` : sent === "limit" ? `<p role="alert">${t.bugLimit}</p>` : ""}
+<form method="post" action="/bug"><textarea name="message" required maxlength="2000" rows="5" placeholder="${t.bugPlaceholder}" style="width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--card-bg);color:inherit"></textarea><p><button class="btn">${t.bugSend}</button></p></form></section>`;
   return render(request, {
     path: "/settings",
     title: t.settings,
@@ -32,7 +35,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   <h2>${t.spoiler}</h2>
   ${segmented(t.spoiler, ["on", "off"].map((v) => ({ label: v === "on" ? t.on : t.off, name: "spoiler", value: v, on: spoilerOn(request) === (v === "on") })))}
 </form>
-<section class="card"><h2>${t.account}</h2>${account}</section>`,
+<section class="card"><h2>${t.account}</h2>${account}</section>${user ? bug : ""}`,
   });
 };
 
