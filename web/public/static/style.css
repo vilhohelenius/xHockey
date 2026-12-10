@@ -434,7 +434,7 @@ body.refreshing .refresh svg { animation: spin .6s linear infinite; }
 .star-tiles .star-gs { background: #f5c84c; color: #141417; }
 .star-tiles .star-gs small { color: inherit; opacity: .7; }
 
-.country-more { display: block; width: fit-content; margin: 0 0 14px; padding: 6px 0; font-size: .8rem; font-weight: 600; }
+.country-more { display: block; width: fit-content; margin: -16px 0 14px; /* cancels the column gap, as under the Player of the Day card */ padding: 6px 0; font-size: .8rem; font-weight: 600; }
 
 /* Player cell shared by the stats, team and country tables */
 .who { display: inline-flex; align-items: center; gap: 8px; text-align: left; }

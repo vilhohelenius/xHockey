@@ -10,11 +10,9 @@ import { PACE } from "./xh/stats.ts";
 import { compactCard, goalieCard, percentileText, role, skaterCard, type Row } from "./xh/skaterCard.ts";
 import { TEAM_COLORS, TEAM_NAMES } from "./xh/teamColors.ts";
 
-const MH = "https://morning-hockey.pages.dev";
-const XH = "https://xhockey.pages.dev";
 // Where a stat box leads until the stats pages live here: the pipeline's own link, else the classic list.
 const ABOUT: Record<string, string> = { "Best Game Score": "/players?sort=gs", "Goalies above expected": "/goalies?sort=gsax", "Best expected goal share": "/teams", "Trending up": "/teams?window=l10", Points: "/players?sort=points", PDO: "/teams" };
-const classic = (title: string, link?: string) => `${XH}${link || ABOUT[title] || "/"}`;
+const classic = (title: string, link?: string) => `/stats${link || ABOUT[title] || "/players"}`;
 const signed = (n: number, digits = 0) => `${n > 0 ? "+" : ""}${n.toFixed(digits)}`;
 
 export interface Candidate { id: number; game: number; name: string; team: string; headshot: string; score: number; tiles: [string, string][] }
@@ -206,7 +204,7 @@ export async function seasonStats(xh: D1Database, mh: D1Database, t: Dict): Prom
     });
     const cards = [
       leaderCard(f.points, points, classic("Points", list("Points")[0]?.link)),
-      leaderCard(f.war, war.results.filter((r) => r.v !== null).map((r) => person(r.id, r.name, r.team, r.headshot, r.v!.toFixed(2))), `${XH}/players?tab=box`),
+      leaderCard(f.war, war.results.filter((r) => r.v !== null).map((r) => person(r.id, r.name, r.team, r.headshot, r.v!.toFixed(2))), `/stats/players?tab=box`),
       leaderCard(f.teamPoints, standings.results.map((r) => club(r.abbrev, `<small>${r.wins}-${r.losses}-${r.ot_losses}</small>${r.points}`)), "/standings"),
       leaderCard(f.pdo, list("PDO").slice(0, 5).map((r) => club(r.team, esc(r.value))), classic("PDO", list("PDO")[0]?.link)),
     ].join("");
@@ -215,7 +213,7 @@ export async function seasonStats(xh: D1Database, mh: D1Database, t: Dict): Prom
       .sort((a, b) => b.goals - b.xg - (a.goals - a.xg));
     const rows = (title: string, items: typeof finishing) => `<tbody><tr><th colspan="4">${title}</th></tr>${items.map((r) =>
       `<tr><td><a href="/team/${esc(r.abbrev)}">${logo(r.abbrev, 22)}${esc(TEAM_NAMES[r.abbrev] ?? r.abbrev)}</a></td><td>${r.goals}</td><td>${r.xg.toFixed(1)}</td><td><b>${signed(r.goals - r.xg, 1)}</b></td></tr>`).join("")}</tbody>`;
-    const table = finishing.length ? `<section class="ov-card"><h2>${f.finishing}</h2><p class="card-note">${f.finishingNote}</p><table class="ov-table"><thead><tr>${f.finishingHead.map((h) => `<th>${h}</th>`).join("")}</tr></thead>${rows(f.hot, finishing.slice(0, 5))}${rows(f.cold, finishing.slice(-5).reverse())}</table><a class="ov-more" href="https://xhockey.pages.dev/teams?strength=all&amp;tab=shooting&amp;sort=gax">${f.fullList}</a></section>` : "";
+    const table = finishing.length ? `<section class="ov-card"><h2>${f.finishing}</h2><p class="card-note">${f.finishingNote}</p><table class="ov-table"><thead><tr>${f.finishingHead.map((h) => `<th>${h}</th>`).join("")}</tr></thead>${rows(f.hot, finishing.slice(0, 5))}${rows(f.cold, finishing.slice(-5).reverse())}</table><a class="ov-more" href="/stats/teams?strength=all&amp;tab=shooting&amp;sort=gax">${f.fullList}</a></section>` : "";
 
     return `<section class="x-stats"><h2 class="x-heading">${f.seasonStats}</h2><div class="x-tiles">${tiles}</div><div class="x-pair">${cards}</div>${table}</section>`;
   } catch (error) {
