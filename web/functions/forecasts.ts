@@ -146,7 +146,7 @@ interface BracketExtras {
 function renderDiagram(ctx: Ctx, round1ByConf: Map<string, Row[][]>, sim: Map<string, SimRow>, extras?: BracketExtras): string {
   const slot = (r: Row) => {
     const s = sim.get(r.abbrev);
-    return `<a class="pf-s" href="/joukkueet/${escapeHtml(r.abbrev.toLowerCase())}" style="--tc:${color(r.abbrev)}"><img src="${escapeHtml(r.logo)}" alt="${extras ? escapeHtml(r.abbrev) : ""}">${extras ? "" : escapeHtml(r.abbrev)}${
+    return `<a class="pf-s" href="/team/${escapeHtml(r.abbrev.toUpperCase())}" style="--tc:${color(r.abbrev)}"><img src="${escapeHtml(r.logo)}" alt="${extras ? escapeHtml(r.abbrev) : ""}">${extras ? "" : escapeHtml(r.abbrev)}${
       s ? `<small>${odds(ctx, r.abbrev, s.p_playoffs, "playoffs")} %</small>` : ""
     }</a>`;
   };

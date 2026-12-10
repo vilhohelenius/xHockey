@@ -241,7 +241,7 @@ export async function teamSections(env: Env, abbrev: string, selected: number, s
   const all = games?.results ?? [];
   const line = (g: GameRow): TRow => {
     const home = g.home_abbrev === abbrev, opp = home ? g.away_abbrev : g.home_abbrev;
-    const result = !g.is_finished ? "–" : `${(home ? g.home_score > g.away_score : g.away_score > g.home_score) ? "W" : "L"}${g.final_type === "REG" ? "" : ` ${g.final_type}`} ${g.away_score}–${g.home_score}`;
+    const result = !g.is_finished ? "–" : `${(home ? g.home_score > g.away_score : g.away_score > g.home_score) ? "W" : "L"}${g.final_type === "REG" ? "" : ` ${g.final_type}`} ${home ? g.home_score : g.away_score}–${home ? g.away_score : g.home_score}`;
     return { rank: home ? "H" : "A", team: opp, name: teamLink(opp), cells: [`<a href="/games/${g.game_id}${g.is_finished ? "?show=1" : ""}">${shortDate(g.date, "en")}</a>`, result] };
   };
   const played = all.filter((g) => g.is_finished).slice(0, 5), next = all.filter((g) => !g.is_finished).slice(-5).reverse();
