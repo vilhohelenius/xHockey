@@ -89,7 +89,7 @@ export const standingsPage: PagesFunction<Env> = async ({ request, env }) => {
     let data = rows;
     if (venue !== "all") {
       // ponytail: reads every finished game, only on the home/away views; precompute in sync if D1 reads grow.
-      const { results: games } = await env.MH.prepare("SELECT away_abbrev, home_abbrev, away_score, home_score, final_type FROM games WHERE is_finished = 1").all<Result>();
+      const { results: games } = await env.MH.prepare("SELECT away_abbrev, home_abbrev, away_score, home_score, final_type FROM games WHERE is_finished = 1 AND date >= ?").bind(seasonStart(helsinkiToday())).all<Result>();
       data = venueRows(rows, games, venue);
     }
     const order = (list: StandingsRow[]) => (view === "division" && venue === "all" ? [...list].sort((a, b) => a.division_rank - b.division_rank) : sortStandings(list));
@@ -115,3 +115,6 @@ export const standingsPage: PagesFunction<Env> = async ({ request, env }) => {
 ${rows.length ? `<div class="standings-grid${single ? " single" : ""}">${body}</div>${view === "form" ? "" : `<p class="sub"><i class="in"></i> ${s.inPlayoffs}</p>`}` : `<p class="empty">${s.none}</p>`}</div>`,
   });
 };
+
+// First day a season's games can fall on: 1 Aug of the season year (months Aug-Dec belong to the year they start in).
+const seasonStart = (today: string): string => `${Number(today.slice(5, 7)) >= 8 ? today.slice(0, 4) : Number(today.slice(0, 4)) - 1}-08-01`;
