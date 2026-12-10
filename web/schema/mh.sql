@@ -66,3 +66,7 @@ CREATE TABLE IF NOT EXISTS potd_cards (night_game_id INTEGER PRIMARY KEY, data T
 
 -- Games whose result a signed-in user has marked seen behind the spoiler shield (new in xHockey).
 CREATE TABLE IF NOT EXISTS spoiler_seen (username TEXT NOT NULL, game_id INTEGER NOT NULL, PRIMARY KEY (username, game_id));
+
+-- Bingo slip (shared with Morning Hockey, already in production) and saved picks (new in xHockey, created on first save).
+CREATE TABLE IF NOT EXISTS bingo_picks (username TEXT NOT NULL, player_id INTEGER NOT NULL, round_date TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (username, player_id, round_date));
+CREATE TABLE IF NOT EXISTS bingo_saved (username TEXT NOT NULL, player_id INTEGER NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (username, player_id));

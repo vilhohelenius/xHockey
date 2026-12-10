@@ -81,6 +81,14 @@ const en = {
   timezone: "Time zone",
   zoneGroups: ["Europe", "USA"],
   primetime: { title: "Prime time", sub: (tz: string) => `Games starting 14:00–00:30 in ${tz} time.`, topMatchup: "Top matchup", showAll: "Show all (rest of the season)", empty: "No prime time games.", games: (n: number) => `${n} ${n === 1 ? "game" : "games"}`, rank: (n: number, div: string) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]} ${div}`, pts: (n: number) => `${n} pts` },
+  bingo: {
+    title: "Bingo", sub: (max: number) => `Pick the players you think will score a point tonight (up to ${max}).`, signIn: "Sign in to fill in your bingo slip.",
+    slip: "Tonight's slip", empty: "Nothing on the slip yet. Search for a player or add your saved picks.", search: "Search player (3+ letters)", find: "Search", noMatch: "No matches.",
+    add: "+ Add", onSlip: "On slip", remove: "Remove", save: "Save pick", unsave: "Remove from saved", clear: "Clear slip", nextRound: "Next round", round: "Round",
+    saved: "Saved picks", savedSub: "Your usual suspects. Add them to the slip with one tap; they stay saved after the slip resets.", savedEmpty: "No saved picks yet. Use ☆ on a player to save them.", addAll: "+ Add all saved",
+    rules: "The slip is for the next game night that has not started: a pick made in the morning goes to tonight's games, and so does one made mid-evening before the player's game. Picks for a later night show as \"Next round\". A night's slip and results stay visible until 14:00 Finnish time the next day, then it clears for everyone.",
+    results: "Results", goals: "Goals", assists: "Assists", points: "Points", gameCol: "Game", noGame: "No game this round", dnp: "Did not play", notYet: "Not played yet", noData: "No data", live: "LIVE", noRound: "Results appear here when tonight's games start.",
+  },
   favorites: {
     title: "Favorites", place: (division: string, rank: number) => `${division}: #${rank}`, signIn: "Sign in to follow your teams and players.", manage: "Edit favorites",
     teams: "Teams", players: "Players", goalies: "Goalies", search: "Player name", find: "Search", add: "Add", remove: "Remove",
@@ -186,6 +194,14 @@ const fi: Dict = {
   timezone: "Aikavyöhyke",
   zoneGroups: ["Eurooppa", "USA"],
   primetime: { title: "Prime time", sub: (tz: string) => `Ottelut, jotka alkavat klo 14–00.30 (${tz}).`, topMatchup: "Päivän huippuottelu", showAll: "Näytä kaikki (loppukausi)", empty: "Ei prime time -otteluita.", games: (n: number) => `${n} ${n === 1 ? "ottelu" : "ottelua"}`, rank: (n: number, div: string) => `${n}. ${div}`, pts: (n: number) => `${n} p` },
+  bingo: {
+    title: "Bingo", sub: (max: number) => `Valitse pelaajat, joiden uskot tekevän pisteen tänä iltana (enintään ${max}).`, signIn: "Kirjaudu sisään täyttääksesi bingolapun.",
+    slip: "Illan lappu", empty: "Lappu on tyhjä. Hae pelaaja tai lisää tallennetut valinnat.", search: "Hae pelaajaa (vähintään 3 merkkiä)", find: "Hae", noMatch: "Ei osumia.",
+    add: "+ Lisää", onSlip: "Lapussa", remove: "Poista", save: "Tallenna valinta", unsave: "Poista tallennetuista", clear: "Tyhjennä lappu", nextRound: "Seuraava kierros", round: "Kierros",
+    saved: "Tallennetut valinnat", savedSub: "Vakiovalintasi. Lisää ne lappuun yhdellä napautuksella; ne pysyvät tallessa lapun nollautuessa.", savedEmpty: "Ei vielä tallennettuja valintoja. Tallenna pelaaja ☆-napilla.", addAll: "+ Lisää kaikki tallennetut",
+    rules: "Lappu koskee seuraavaa alkamatonta pelikierrosta: aamulla tehty valinta menee illan peleihin, samoin illalla ennen pelaajan ottelua tehty. Myöhemmän kierroksen valinnat näkyvät merkinnällä \"Seuraava kierros\". Kierroksen lappu ja tulokset näkyvät seuraavan päivän klo 14 Suomen aikaa asti, jolloin se tyhjenee kaikilta.",
+    results: "Tulokset", goals: "Maalit", assists: "Syötöt", points: "Pisteet", gameCol: "Ottelu", noGame: "Ei peliä tällä kierroksella", dnp: "Ei pelannut", notYet: "Ei vielä pelannut", noData: "Tietoja ei saatu", live: "LIVE", noRound: "Tulokset ilmestyvät tähän, kun illan pelit alkavat.",
+  },
   favorites: {
     title: "Suosikit", place: (division: string, rank: number) => `${division}: ${rank}. sija`, signIn: "Kirjaudu sisään seurataksesi joukkueita ja pelaajia.", manage: "Muokkaa suosikkeja",
     teams: "Joukkueet", players: "Pelaajat", goalies: "Maalivahdit", search: "Pelaajan nimi", find: "Hae", add: "Lisää", remove: "Poista",
