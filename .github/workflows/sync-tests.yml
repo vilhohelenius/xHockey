@@ -1,0 +1,22 @@
+name: Sync tests
+
+on:
+  push:
+    branches: [main]
+    paths: ["sync/**"]
+  pull_request:
+    paths: ["sync/**"]
+
+jobs:
+  pytest:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: sync
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev,xg]"
+      - run: pytest

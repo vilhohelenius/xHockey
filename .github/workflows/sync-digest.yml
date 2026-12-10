@@ -1,0 +1,37 @@
+name: Sync digest, xG, season simulation and streaks to D1 (port, manual)
+
+# Phase A of docs/standalone-plan.md: manual only until the cutover (phase C).
+on:
+  workflow_dispatch: {}
+
+concurrency:
+  group: xhockey-sync-digest
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: sync
+    env:
+      CF_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
+      CF_D1_DATABASE_ID: ${{ secrets.CF_MH_DATABASE_ID }}
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install ".[xg]"
+      - name: Sync digest to D1
+        run: python -m xhockey_sync.sync_digest
+      - name: Sync xG/GSAx to D1
+        if: ${{ !cancelled() }}
+        run: python -m xhockey_sync.sync_xg
+      - name: Simulate season (playoff odds)
+        if: ${{ !cancelled() }}
+        run: python -m xhockey_sync.sync_season_sim
+      - name: Sync point streaks
+        if: ${{ !cancelled() }}
+        run: python -m xhockey_sync.sync_streaks
