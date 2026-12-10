@@ -219,3 +219,31 @@
 .x-best-stats small { font-size: .65rem; }
 .x-best .ov-tile { padding: 18px 8px 20px; gap: 12px; }
 .sc-link { color: inherit; text-decoration: none; }
+
+/* Bingo */
+.bg-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; align-items: start; margin-bottom: 16px; }
+.bg-card { padding: 14px; }
+.bg-card h2 { margin: 0 0 4px; font-size: 1.05rem; display: flex; justify-content: space-between; align-items: baseline; }
+.bg-card h2 small { color: var(--muted); font-weight: 400; }
+.bg-night { margin: 10px 0 0; font-size: .9rem; color: var(--muted); }
+.bg-list { list-style: none; margin: 0; padding: 0; }
+.bg-list li { display: grid; grid-template-columns: 36px 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); }
+.bg-list img.hs { width: 36px; height: 36px; border-radius: 50%; background: var(--border); }
+.bg-list small { color: var(--muted); display: block; }
+.bg-list .pts small, .bg-acts small { display: inline; }
+.bg-list img.tl { width: 16px; height: 16px; vertical-align: -3px; }
+.bg-list a { color: inherit; text-decoration: none; }
+.bg-acts { display: flex; align-items: center; gap: 4px; }
+.bg-acts form { margin: 0; }
+.bg-btn { border: 1px solid var(--accent); color: var(--accent); background: none; border-radius: 99px; padding: 5px 12px; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; }
+.bg-x { border: 0; background: none; color: var(--muted); font-size: 1.2rem; cursor: pointer; padding: 2px 6px; }
+.bg-search { flex: 1; min-width: 0; box-sizing: border-box; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--card-bg); color: inherit; font: inherit; }
+.bg-card .search { display: flex; gap: 8px; margin: 12px 0 4px; }
+.bg-chip { font-style: normal; font-size: .7rem; padding: 1px 7px; border-radius: 99px; border: 1px solid var(--accent); color: var(--accent); }
+.bg-rules { margin-top: 12px; font-size: .8rem; }
+.bg-total { display: flex; gap: 12px; margin: 8px 0 12px; }
+.bg-total div { flex: 1; text-align: center; padding: 8px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 8%, transparent); }
+.bg-total b { display: block; font-size: 1.6rem; font-family: Teko, sans-serif; }
+.bg-total span { font-size: .75rem; color: var(--muted); }
+.bg-list .pts { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.bg-list .hit { background: color-mix(in srgb, #2e9e5b 12%, transparent); }
