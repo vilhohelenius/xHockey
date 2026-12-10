@@ -151,3 +151,11 @@ document.addEventListener("beforetoggle", function (e) {
   var v = r.top > innerHeight / 2 ? "bottom:" + (innerHeight - r.top + 4) + "px;top:auto" : "top:" + (r.bottom + 4) + "px;bottom:auto";
   pop.style.cssText += ";margin:0;inset:auto;right:auto;left:" + left + "px;" + v;
 }, true);
+
+// Intermission countdowns (.int-clock, data-end = epoch ms) tick every second.
+setInterval(() => {
+  for (const el of document.querySelectorAll(".int-clock")) {
+    const s = Math.max(0, Math.round((Number(el.dataset.end) - Date.now()) / 1000));
+    el.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  }
+}, 1000);

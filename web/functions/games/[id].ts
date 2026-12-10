@@ -18,7 +18,7 @@ import { TEAM_IDS } from "../_shared/mh/teamIds.ts";
 import type { GameRow, TeamStatRow } from "../_shared/mh/types.ts";
 import { readPrefs, readTz, spoilerOn } from "../_shared/prefs.ts";
 import { preview, teamPicker } from "../_shared/preview.ts";
-import { liveLabel } from "../_shared/scores.ts";
+import { liveHtml } from "../_shared/scores.ts";
 import { highlightLinks } from "../_shared/youtube.ts";
 
 type Row = { player_id: number; v: number };
@@ -130,7 +130,7 @@ ${onice.size ? xgShare(away, home, onice, t) : ""}`;
 <div class="game-head"><a class="back-link" href="/">← ${t.game.back}</a><span>${esc(dayLabel(localDate(game.start_time_utc, readTz(request)), prefs.lang))}</span></div>
 <section class="game-card jersey-card" style="--ca:${ca};--ch:${ch}">
 <div class="score-row${note ? " has-note" : ""}"><span class="jc-half jc-away" data-abbr="${esc(game.away_abbrev)}" aria-hidden="true"></span><span class="jc-half jc-home" data-abbr="${esc(game.home_abbrev)}" aria-hidden="true"></span>${team("away")}<div class="score">${score}</div>${team("home")}${note ? `<span class="score-note">${note}</span>` : ""}</div>
-${hidden ? "" : game.is_finished ? `<p class="mt-final-label">${t.game.final}</p>` : live ? `<p class="live-tag"><span class="live-dot"></span>${esc(liveLabel(box?.live ?? null, t.scores))}</p>` : ""}
+${hidden ? "" : game.is_finished ? `<p class="mt-final-label">${t.game.final}</p>` : live ? `<p class="live-tag"><span class="live-dot"></span>${liveHtml(box?.live ?? null, t.scores)}</p>` : ""}
 ${youtube ? `<a class="game-card-youtube" href="${esc(youtube)}" target="_blank" rel="noopener">▶ ${t.game.highlights}</a>` : ""}
 </section>
 ${body}</div><script src="/static/game.js" defer></script><script src="/static/roster.js" defer></script>`;
