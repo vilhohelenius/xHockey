@@ -1,6 +1,6 @@
-name: Sync slow-tier stats to D1 (port, manual)
+name: Sync slow-tier stats to D1
 
-# Phase A of docs/standalone-plan.md: manual only until the cutover (phase C).
+# Fired by the xhockey-cron Worker (worker/), see its crons; can also be run by hand.
 on:
   workflow_dispatch: {}
 

@@ -6,7 +6,6 @@ import { escapeHtml as esc } from "./layout.ts";
 import { TEAM_COLORS } from "./mh/teamColors.ts";
 import type { GameRow, StandingsRow, TeamRosterSkaterRow } from "./mh/types.ts";
 
-const MH = "https://morning-hockey.pages.dev";
 
 // Logo for each theme (static/xh.css shows one of them).
 const logo = (src: string, cls: string) =>
@@ -29,7 +28,7 @@ export async function favoriteCardGrid(db: D1Database, user: string, lang: Lang,
   const { results: teams } = await db.prepare("SELECT s.* FROM favorite_teams f JOIN standings_rows s ON s.abbrev = f.team_abbrev WHERE f.username = ? ORDER BY s.name").bind(user).all<StandingsRow>();
   if (!teams.length) return "";
   const game = (abbrev: string, finished: number) =>
-    db.prepare(`SELECT * FROM games WHERE (away_abbrev = ?1 OR home_abbrev = ?1) AND is_finished = ?2 ORDER BY date ${finished ? "DESC" : "ASC"} LIMIT 1`).bind(abbrev, finished);
+    db.prepare(`SELECT * FROM games WHERE (away_abbrev = ?1 OR home_abbrev = ?1) AND +is_finished = ?2 ORDER BY date ${finished ? "DESC" : "ASC"} LIMIT 1`).bind(abbrev, finished);
   // One round trip for every team (3 statements each) instead of one query per statement.
   const out = await db.batch(teams.flatMap((team) => [
     game(team.abbrev, 1),

@@ -68,6 +68,7 @@ CREATE INDEX IF NOT EXISTS idx_goalie_season_stats_save_pct ON goalie_season_sta
 CREATE INDEX IF NOT EXISTS idx_onice_team_season ON skater_game_onice_xg (team_id, season);
 CREATE INDEX IF NOT EXISTS idx_rookie_season_stats_points ON rookie_season_stats(points DESC);
 CREATE INDEX IF NOT EXISTS idx_season_sim_team ON season_sim(abbrev, season);
+CREATE INDEX IF NOT EXISTS idx_season_sim_as_of ON season_sim(as_of);
 CREATE INDEX IF NOT EXISTS idx_skater_game_onice_xg_player ON skater_game_onice_xg(player_id, season);
 CREATE INDEX IF NOT EXISTS idx_skater_game_onice_xg_season ON skater_game_onice_xg(season, player_id);
 CREATE INDEX IF NOT EXISTS idx_skater_game_xg_player ON skater_game_xg(player_id, season);

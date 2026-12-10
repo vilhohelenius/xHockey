@@ -1,7 +1,6 @@
-name: Sync fast-tier schedule to D1 (port, manual)
+name: Sync fast-tier schedule to D1
 
-# Phase A of docs/standalone-plan.md: runs the ported job by hand against the CURRENT database. The old Morning Hockey
-# workflow still does the scheduled runs; do not add a schedule here until the cutover (phase C).
+# Fired by the xhockey-cron Worker (worker/), see its crons; can also be run by hand.
 on:
   workflow_dispatch:
     inputs:

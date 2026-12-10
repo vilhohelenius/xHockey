@@ -1,7 +1,7 @@
 """Wins above replacement per player and season: six components in goals, then wins.
 
 Skaters: even-strength offence and defence, power-play offence, penalty-kill defence (RAPM x ice time),
-penalties and shooting. Goalies: goals saved above expected. See docs/decisions.md.
+penalties and shooting. Goalies: goals saved above expected.
 """
 import numpy as np
 import pandas as pd

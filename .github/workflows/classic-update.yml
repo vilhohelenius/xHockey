@@ -1,7 +1,7 @@
-name: Update Classic data (port, manual)
+name: Update Classic data
 
-# Phase A of docs/standalone-plan.md: the Classic pipeline (download -> aggregate -> WAR/RAPM/highlights/odds -> XH database), run by hand
-# against the CURRENT xhockey database. The old repo's update.yml still does the scheduled daily run; no schedule here until the cutover.
+# The Classic pipeline: download -> aggregate -> WAR/RAPM/highlights/odds -> database.
+# Fired by the xhockey-cron Worker (worker/), see its crons; can also be run by hand.
 on:
   workflow_dispatch: {}
 

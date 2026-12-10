@@ -191,6 +191,7 @@ def sync_season_sim(d1: D1Client, client: NHLClient) -> int:
     _insert_rows(d1, "season_sim", _COLUMNS, rows)
     # The team tab reads one team's history: without this it scans every team's.
     d1.execute("CREATE INDEX IF NOT EXISTS idx_season_sim_team ON season_sim(abbrev, season)")
+    d1.execute("CREATE INDEX IF NOT EXISTS idx_season_sim_as_of ON season_sim(as_of)")
 
     def write_opponents() -> int:  # latest run only
         d1.execute("DELETE FROM season_sim_opponents")
