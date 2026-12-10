@@ -143,5 +143,5 @@ ${hidden ? "" : game.is_finished ? `<p class="mt-final-label">${t.game.final}</p
 ${youtube ? `<a class="game-card-youtube" href="${esc(youtube)}" target="_blank" rel="noopener">▶ ${t.game.highlights}</a>` : ""}
 </section>
 ${body}</div><script src="/static/game.js" defer></script><script src="/static/roster.js" defer></script>`;
-  return render(request, { path: "/", prefs, title: `${game.away_abbrev} – ${game.home_abbrev}`, content });
+  return render(request, { path: "/games", prefs, title: `${game.away_abbrev} – ${game.home_abbrev}`, content });
 };

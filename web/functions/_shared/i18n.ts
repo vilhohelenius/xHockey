@@ -34,6 +34,7 @@ const en = {
   comingSoon: "This section is not built yet. For now, use the current apps:",
   notFound: "Page not found.",
   glossary: "Glossary",
+  methodology: "Methodology",
   privacy: "Privacy",
   privacyText: [
     "xHockey stores your Google account identifier (not your email address or name), the username you choose, your settings and your favorite teams and players.",
@@ -83,7 +84,7 @@ const en = {
   zoneGroups: ["Europe", "USA"],
   primetime: { title: "Prime time", sub: (tz: string) => `Games starting 14:00–00:30 in ${tz} time.`, topMatchup: "Top matchup", showAll: "Show all (rest of the season)", empty: "No prime time games.", games: (n: number) => `${n} ${n === 1 ? "game" : "games"}`, rank: (n: number, div: string) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 100 < 14 ? 0 : n % 10 < 4 ? n % 10 : 0]} ${div}`, pts: (n: number) => `${n} pts` },
   archive: { title: "Archive", sub: "Every finished game of the season, by day or by team.", byDay: "By day", byTeam: "By team", season: "Season", games: (n: number) => `${n} ${n === 1 ? "game" : "games"}`, record: "Record", gf: "Goals for", ga: "Goals against", prev: "Previous month", next: "Next month", none: "No finished games.", team: "Team", find: "Show" },
-  streaks: { title: "Points streaks", sub: "Consecutive games with at least one point.", ongoing: "Ongoing", best: "Season's longest", note: (a: number, b: number) => `Ongoing: at least ${a} games. Season's longest: at least ${b} games, a player can appear several times.`, player: "Player", streak: "Streak", dates: "Dates", none: "No streaks yet.", still: "Still going" },
+  streaks: { title: "Point streaks", sub: "Consecutive games with at least one point.", ongoing: "Ongoing", best: "Season's longest", note: (a: number, b: number) => `Ongoing: at least ${a} games. Season's longest: at least ${b} games, a player can appear several times.`, player: "Player", streak: "Streak", dates: "Dates", none: "No streaks yet.", still: "Still going" },
   bingo: {
     title: "Bingo", sub: (max: number) => `Pick the players you think will score a point tonight (up to ${max}).`, signIn: "Sign in to fill in your bingo slip.",
     slip: "Tonight's slip", empty: "Nothing on the slip yet. Search for a player or add your saved picks.", search: "Search player (3+ letters)", find: "Search", noMatch: "No matches.",
@@ -150,6 +151,7 @@ const fi: Dict = {
   comingSoon: "Tätä osiota ei ole vielä rakennettu. Käytä toistaiseksi nykyisiä sovelluksia:",
   notFound: "Sivua ei löytynyt.",
   glossary: "Sanasto",
+  methodology: "Menetelmät",
   privacy: "Tietosuoja",
   privacyText: [
     "xHockey tallentaa Google-tilisi tunnisteen (ei sähköpostiosoitetta eikä nimeä), valitsemasi käyttäjänimen, asetuksesi sekä suosikkijoukkueesi ja -pelaajasi.",
