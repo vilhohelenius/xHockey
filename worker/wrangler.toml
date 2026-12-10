@@ -1,0 +1,17 @@
+name = "xhockey-cron"
+main = "src/index.ts"
+compatibility_date = "2026-10-02"
+
+# NOT DEPLOYED until the cutover (phase C of docs/standalone-plan.md): the old Workers still fire the old workflows, and two
+# schedulers would run every job twice. Keys of WORKFLOW_BY_CRON in src/index.ts must equal this array byte for byte.
+[triggers]
+crons = ["*/10 * * * *", "0 */2 * * *", "0 */6 * * *", "3 6 * * *"]
+
+[observability]
+enabled = true
+
+[vars]
+GITHUB_REPO = "vilhohelenius/xHockey"
+SITE = "https://xhockey-app.pages.dev"
+
+# GITHUB_TOKEN is a secret: `npx wrangler secret put GITHUB_TOKEN` with a fine-grained PAT for this repo only, Actions read+write.
