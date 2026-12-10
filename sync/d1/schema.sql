@@ -739,3 +739,5 @@ CREATE TABLE IF NOT EXISTS game_shot_maps (
 CREATE INDEX IF NOT EXISTS idx_onice_team_season ON skater_game_onice_xg (team_id, season);
 
 CREATE TABLE IF NOT EXISTS game_score_stats (game_id INTEGER PRIMARY KEY, data TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS player_career (player_id INTEGER NOT NULL, game_type INTEGER NOT NULL, goalie INTEGER NOT NULL, name TEXT NOT NULL, position TEXT NOT NULL, nation TEXT NOT NULL, team TEXT NOT NULL, active INTEGER NOT NULL, draft_year INTEGER, draft_pick INTEGER, gp INTEGER NOT NULL, g INTEGER, a INTEGER, p INTEGER, w INTEGER, l INTEGER, otl INTEGER, so INTEGER, ga INTEGER, sa INTEGER, toi INTEGER, PRIMARY KEY (player_id, game_type));
+CREATE INDEX IF NOT EXISTS idx_player_career_points ON player_career (game_type, goalie, p DESC);

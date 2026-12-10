@@ -152,7 +152,7 @@ def main(years):
     SHIFTS.mkdir(parents=True, exist_ok=True)
     for year in years:
         # A fully cached past season needs no schedule requests.
-        if len(list(PBP.glob(f"{year}02*.json"))) >= 1312:
+        if len(list(PBP.glob(f"{year}02*.json"))) >= (1344 if year >= 2026 else 1312):  # 84 games a team from 2026-27
             print(year, "play-by-play complete in cache")
         else:
             missing = [g for g in finished_games(year) if not (PBP / f"{g}.json").exists()]
