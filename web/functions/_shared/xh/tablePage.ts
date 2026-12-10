@@ -173,7 +173,7 @@ export const tablePage = (config: TablePage): PagesFunction<Env> => async ({ req
         `<a${side === state.side ? ' aria-current="true"' : ""} href="${href(state, { side, sort: state.sort.replace(/_(for|against)$/, `_${side}`) }, seasons)}">${side === "for" ? "For" : "Against"}</a>`).join("")}</div>`
     : "";
 
-  return render(request, { path: `/stats/${key}`, title, content: `<div class="stats-page"><link rel="stylesheet" href="/static/stats.css?v=20261210g"><script src="/static/stats.js" defer></script>
+  return render(request, { path: `/stats/${key}`, title, content: `<div class="stats-page"><link rel="stylesheet" href="/static/stats.css"><script src="/static/stats.js" defer></script>
     ${heading}
     ${filters(config, state, seasons, abbrevs, defaultGp, config.skaters ? [...new Set(all.flatMap(searchNames))].sort() : [])}
     <div class="table-meta"><span>${rows.length} rows${mingp ? ` · min ${mingp} GP` : ""}</span><a href="${state.tab === "overview" ? `/stats/${key}` : `/stats/${key}?tab=${state.tab}`}">Clear filters</a></div>

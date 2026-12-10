@@ -24,7 +24,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url);
   const param = (k: string, re: RegExp) => { const v = url.searchParams.get(k) ?? ""; return re.test(v) ? v : ""; };
   const today = todayIn(tz);
-  const page = (content: string) => render(request, { path: "/games/archive", prefs, title: a.title, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261210b"><h1>${a.title}</h1><p class="sub">${a.sub}</p>${content}` });
+  const page = (content: string) => render(request, { path: "/games/archive", prefs, title: a.title, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css"><h1>${a.title}</h1><p class="sub">${a.sub}</p>${content}` });
 
   // Seasons that have finished games, newest first (derived from dates; the table has no season column).
   const span = await env.MH.prepare("SELECT MIN(date) AS first, MAX(date) AS last FROM games WHERE is_finished = 1").first<{ first: string | null; last: string | null }>();

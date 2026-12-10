@@ -67,7 +67,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const t = dicts[prefs.lang];
   const b = t.bingo;
   const tz = readTz(request);
-  const page = (content: string) => render(request, { path: PATH, prefs, title: b.title, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css?v=20261210b"><h1>${b.title}</h1>${content}`, headers: new Headers({ "Cache-Control": "no-store" }) });
+  const page = (content: string) => render(request, { path: PATH, prefs, title: b.title, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css"><h1>${b.title}</h1>${content}`, headers: new Headers({ "Cache-Control": "no-store" }) });
   const user = (await getSession(request, env))?.username;
   if (!user) return page(`<section class="panel"><p>${b.signIn}</p><p><a class="btn" href="/login?next=${PATH}">${t.signIn}</a></p></section>`);
 
