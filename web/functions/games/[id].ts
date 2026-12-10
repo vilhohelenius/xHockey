@@ -1,6 +1,6 @@
 // Game page, ported from Morning Hockey: matchup card, timeline, team stats, shot map, xG flow and
 // player stats (basic / on-ice xG / Game Score switch client-side). Unplayed games show a preview.
-import type { Env } from "../_shared/auth.ts";
+import { getSession, type Env } from "../_shared/auth.ts";
 import { readCountry } from "../_shared/country.ts";
 import { dayLabel, localDate, timeLabel } from "../_shared/dates.ts";
 import { detailBody, pickStar, starOfGame, xgOf } from "../_shared/gameBody.ts";
@@ -54,7 +54,16 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const live = !game.is_finished && isGameLive(game);
   const started = !!game.is_finished || live;
   // Spoiler shield: no score or report until asked for.
-  const hidden = started && spoilerOn(request) && new URL(request.url).searchParams.get("show") !== "1";
+  // A game already marked seen on the front page (or revealed here before) stays open for a signed-in user.
+  const shown = new URL(request.url).searchParams.get("show") === "1";
+  let hidden = started && spoilerOn(request) && !shown;
+  if (started && spoilerOn(request)) {
+    const user = (await getSession(request, env))?.username;
+    if (user) {
+      if (shown) await db.prepare("INSERT OR IGNORE INTO spoiler_seen (username, game_id) VALUES (?, ?)").bind(user, id).run().catch(() => null);
+      else if (await db.prepare("SELECT 1 FROM spoiler_seen WHERE username = ? AND game_id = ?").bind(user, id).first().catch(() => null)) hidden = false;
+    }
+  }
   const { box, fetchError } = started && !hidden ? await getBoxScore(db, game) : { box: null, fetchError: false };
   const links = game.is_finished ? await highlightLinks(db, [game]) : new Map<number, string>();
   const [ca, ch] = jerseyColors(game.away_abbrev, game.home_abbrev);

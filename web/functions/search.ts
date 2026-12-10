@@ -21,7 +21,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       found.flatMap((r) => r.results as { player_id: number; name: string; team_abbrev: string }[])
         .map((p) => `<a href="/player/${p.player_id}">${esc(p.name)}<small>${esc(p.team_abbrev)}</small></a>`).join("");
   }
-  const body = `<div class="results-list">${hits || `<p>${t.top.noMatch}</p>`}</div>`;
+  const body = `<div class="results-list">${hits || (q.length >= 2 ? `<p>${t.top.noMatch}</p>` : "")}</div>`;
   if (url.searchParams.has("part")) return new Response(body, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "private, max-age=60" } });
-  return render(request, { path: "/search", title: t.top.search, content: `<h1>${t.top.search}</h1><section class="card results">${body}</section>` });
+  return render(request, { path: "/search", title: t.top.search, content: `<h1>${t.top.search}</h1><form action="/search" role="search" class="search-page"><input type="search" name="q" value="${esc(q)}" placeholder="${t.top.search}" aria-label="${t.top.search}" maxlength="40" autofocus></form><section class="card search-hits">${body}</section>` });
 };
