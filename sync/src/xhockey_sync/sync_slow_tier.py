@@ -11,6 +11,7 @@ import datetime as dt
 import os
 import time
 
+from .career import sync_career
 from .d1_sync import (
     D1Client,
     sync_if_changed,
@@ -136,6 +137,9 @@ def run() -> None:
 
     team_stats = build_all_team_season_stats(client, all_abbrevs, season_id)
     _sync(d1, "team_stats", team_stats, lambda: sync_team_season_stats(d1, team_stats), "Team season stats")
+
+    written = sync_career(d1, client, season_id, force=bool(os.environ.get("FORCE")))
+    print(f"Career totals: {'done today' if written is None else f'wrote {written}'}. ({_lap():.0f} s)", flush=True)
 
     d1.execute("INSERT OR REPLACE INTO sync_state (key, hash) VALUES ('slow_finished', ?)", [finished])
 
