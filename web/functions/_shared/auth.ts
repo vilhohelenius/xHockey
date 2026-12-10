@@ -30,12 +30,21 @@ export interface Session {
   google_sub: string;
 }
 
-export async function getSession(request: Request, env: Env): Promise<Session | null> {
-  const token = readCookie(request, SESSION);
-  if (!token) return null;
-  return env.MH.prepare("SELECT username, google_sub FROM sessions WHERE id_hash = ? AND expires_at > ?")
-    .bind(await hashHex(token), new Date().toISOString())
-    .first<Session>();
+// One lookup per request, however many callers ask (page, layout, shield).
+const sessions = new WeakMap<Request, Promise<Session | null>>();
+export function getSession(request: Request, env: Env): Promise<Session | null> {
+  let hit = sessions.get(request);
+  if (!hit) {
+    hit = (async () => {
+      const token = readCookie(request, SESSION);
+      if (!token) return null;
+      return env.MH.prepare("SELECT username, google_sub FROM sessions WHERE id_hash = ? AND expires_at > ?")
+        .bind(await hashHex(token), new Date().toISOString())
+        .first<Session>();
+    })();
+    sessions.set(request, hit);
+  }
+  return hit;
 }
 
 // Returns the Set-Cookie value.
