@@ -1,6 +1,6 @@
 // Side by side comparison of skaters, goalies or teams. Pure, so it can be tested with node.
 import { escapeHtml } from "../layout.ts";
-import { GOALIE_TABS, PACE, SKATER_TABS, type Column, type Row } from "./stats.ts";
+import { GOALIE_TABS, PACE, SKATER_TABS, TEAM_TABS, type Column, type Row } from "./stats.ts";
 import { formatValue, seasonLabel } from "./table.ts";
 import { GROUPS } from "./teamCard.ts";
 import { TEAM_NAMES, teamColor } from "./teamColors.ts";
@@ -25,7 +25,7 @@ export function resolve(typed: string, options: Option[]): string | undefined {
 }
 
 // fill: the bar's length 0-100 from the percentile or league rank, when there is one
-type Cell = { value: number | null; text: string; note?: string; rank?: number; fill?: number };
+type Cell = { value: number | null; text: string; note?: string; rank?: number; fill?: number; low?: boolean };
 type Metric = { group: string; label: string; cell: (row: Row) => Cell };
 
 const num = (row: Row, key: string) => Number(row[key] ?? 0);
@@ -52,13 +52,17 @@ const SKATER_METRICS: Metric[] = [
     ({ group: "5on5 scoring", label, cell: (r) => ({ ...fixed(num(r, key)), ...percentile(r, key) }) })),
 ];
 
-const fromColumn = (group: string, column: Column): Metric => ({
-  group, label: column.label,
+// the star goes to the smallest of these
+const lowerBest = ["goals_against", "xg_against", "on_goals_against", "on_xg_against", "giveaways", "penalties", "high_goals", "med_goals", "low_goals"];
+const fromColumn = (group: string, column: Column, view: "total" | "p60" = "total", low = lowerBest.includes(column.key)): Metric => ({
+  group, label: view === "p60" ? `${column.label}/60` : column.label,
   cell: (r) => {
-    const value = column.value(r, "total");
-    return typeof value === "number" ? { value, text: formatValue(value, column.format, "total") } : none;
+    const value = column.value(r, view);
+    return typeof value === "number" ? { value, text: formatValue(value, column.format, view), low } : none;
   },
 });
+const per60 = (columns: Column[], keys: string[], group = "Per 60 minutes, all strengths") =>
+  keys.map((key) => fromColumn(group, columns.find((c) => c.key === key)!, "p60"));
 const goalie = (tab: keyof typeof GOALIE_TABS, group: string, keys: string[]) =>
   GOALIE_TABS[tab].columns("for").filter((c) => keys.includes(c.key)).map((c) => fromColumn(group, c));
 
@@ -66,6 +70,9 @@ const GOALIE_METRICS: Metric[] = [
   { group: "Total", label: "WAR", cell: (r) => (r.war == null ? none : fixed(num(r, "war"))) },
   { group: "Total", label: "WAR/84", cell: (r) => (r.war == null ? none : fixed(per84(r, "war"))) },
   ...goalie("overview", "Shot stopping, all strengths", ["sv_pct", "gsax", "gsax60"]),
+  // for a goalie "goals" is goals allowed; shots and xGA faced are workload
+  ...per60(GOALIE_TABS.overview.columns("for"), ["sog", "xga"]),
+  fromColumn("Per 60 minutes, all strengths", GOALIE_TABS.overview.columns("for").find((c) => c.key === "goals")!, "p60", true),
   ...goalie("danger", "By danger", GOALIE_TABS.danger.columns("for").map((c) => c.key).filter((k) => k !== "gp")),
 ];
 
@@ -73,6 +80,8 @@ const skater = (tab: keyof typeof SKATER_TABS, group: string, keys: string[]) =>
   SKATER_TABS[tab].columns("for").filter((c) => keys.includes(c.key)).map((c) => fromColumn(group, c));
 const SKATER_EXTRA: Metric[] = [
   ...skater("overview", "Scoring, all strengths", ["gs", "goals", "assists", "points", "ppg", "pace", "sog", "sh_pct", "xg", "gax"]),
+  ...per60(SKATER_TABS.overview.columns("for"), ["goals", "a1", "assists", "points", "sog", "xg"]),
+  ...per60(SKATER_TABS.onice.columns("for"), ["on_xg_for", "on_xg_against", "on_goals_for", "on_goals_against"]),
   ...skater("onice", "On ice, all strengths", ["toi", "on_xgf_pct", "on_cf_pct", "on_gf_pct", "on_xg_for", "on_xg_against"]),
   ...skater("other", "Other", ["hits", "blocks", "takeaways", "giveaways", "penalties_drawn", "penalties"]),
 ];
@@ -87,6 +96,7 @@ const ranked = (group: string, key: string, label: string, format: (v: number) =
 });
 const TEAM_METRICS: Metric[] = [
   ...GROUPS.flatMap(([group, metrics]) => metrics.map(([key, label, format]) => ranked(group, key, label, format))),
+  ...per60([...TEAM_TABS.overview.columns("for"), ...TEAM_TABS.shooting.columns("for")], ["goals_for", "goals_against", "xg_for", "xg_against", "sog_for", "attempts_for"]),
   { group: "Wins above replacement", label: "Team WAR", cell: (r) => (r.war == null ? none : fixed(num(r, "war"), 1)) },
 ];
 
@@ -106,7 +116,7 @@ function bars(type: Type, items: Item[]): string {
     const low = Math.min(0, ...known.map((c) => c.value!));
     const span = Math.max(0, ...known.map((c) => c.value!)) - low;
     const width = (c: Cell) => Math.max(2, filled ? c.fill! : span ? ((c.value! - low) / span) * 100 : 0);
-    const score = (c: Cell) => (c.value === null ? -Infinity : c.rank ? -c.rank : c.value);
+    const score = (c: Cell) => (c.value === null ? -Infinity : c.rank ? -c.rank : c.low ? -c.value : c.value);
     const best = Math.max(...cells.map(score));
     const rows = cells.map((c, i) => {
       const top = known.length > 1 && score(c) === best;
@@ -147,7 +157,7 @@ export function compareView(type: Type, seasons: number[], season: number, items
   }).join("");
 
   const note = type === "teams"
-    ? "Bars follow the NHL rank, longer is better, also for goals against. Team WAR bars follow the value."
+    ? "Bars follow the NHL rank, longer is better, also for goals against. Per 60 and Team WAR bars follow the value."
     : type === "goalies" ? "Bars compare the picks with each other; the lowest negative value is the shortest."
     : "Bars show the percentile within the player's own group, forwards or defensemen, so across groups the longest bar may not have the star. Where a percentile is missing they follow the values. A dash for power play or penalty kill: under a minute a game.";
 
