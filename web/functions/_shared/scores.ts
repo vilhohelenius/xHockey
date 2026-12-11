@@ -107,14 +107,16 @@ export function countrySection(games: GameData[], t: Dict, country: Country, tit
     return [{ skaters: players.skaters.map((p) => ({ ...p, ...context(p.team) })), goalies: players.goalies.map((p) => ({ ...p, ...context(p.team) })) }];
   });
   const skaters = all.flatMap((g) => g.skaters).sort((a, b) => b.points - a.points || b.goals - a.goals || a.name.localeCompare(b.name));
-  const goalies = all.flatMap((g) => g.goalies).sort((a, b) => a.name.localeCompare(b.name));
+  // The three best nights (same goalie score as Player of the game).
+  const worth = (g: { saves: number; shots_against: number }) => 0.1 * g.saves - 0.75 * (g.shots_against - g.saves);
+  const goalies = all.flatMap((g) => g.goalies).sort((a, b) => worth(b) - worth(a)).slice(0, 3);
   const name = (p: { player_id: number; name: string; headshot: string; own: string }, position: string) =>
     `<td data-v="${esc(p.name)}"><a class="player" href="/player/${p.player_id}"><img src="${esc(p.headshot)}" alt=""><span>${esc(p.name)}<small>${esc(position)} · ${p.own}</small></span></a></td>`;
   const table = (head: string[], rows: string[]) =>
     rows.length ? `<div class="yf-scroll"><table class="yf"><thead><tr>${head.map((h, i) => (i === head.length - 1 ? `<th>${h}</th>` : `<th><button type="button">${h}</button></th>`)).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : "";
   const body =
     table([s.skater, "G", "A", "PTS", "+/-", "TOI", s.game], skaters.slice(0, limit).map((p) => `<tr>${name(p, p.position)}<td>${p.goals}</td><td>${p.assists}</td><td class="pts">${p.points}</td><td>${signed(p.plus_minus)}</td><td>${esc(p.toi)}</td>${p.game}</tr>`)) +
-    table([s.goalie, "SV", "SV%", "W/L", "TOI", s.game], goalies.slice(0, limit).map((p) => `<tr>${name(p, "G")}<td>${p.saves}/${p.shots_against}</td><td class="pts">${p.shots_against ? p.save_pct.toFixed(3) : "–"}</td><td>${p.decision === "W" || p.decision === "L" ? p.decision : p.decision ? "OTL" : "–"}</td><td>${esc(p.toi)}</td>${p.game}</tr>`));
+    table([s.goalie, "SV", "SV%", "W/L", "TOI", s.game], goalies.map((p) => `<tr>${name(p, "G")}<td>${p.saves}/${p.shots_against}</td><td class="pts">${p.shots_against ? p.save_pct.toFixed(3) : "–"}</td><td>${p.decision === "W" || p.decision === "L" ? p.decision : p.decision ? "OTL" : "–"}</td><td>${esc(p.toi)}</td>${p.game}</tr>`));
   return countryBox(title, body || `<p class="empty">${s.countryNone}</p>`);
 }
 

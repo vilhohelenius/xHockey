@@ -2,6 +2,7 @@
 import { dictFor } from "../_shared/layout.ts";
 import type { Env } from "../_shared/auth.ts";
 import { fetchLanding, fetchSeasonXg, flipCard, heroStar, playerFront, playerSections, swappable } from "../_shared/cardExtras.ts";
+import { nations } from "../_shared/mh/nations.ts";
 import { teamColor } from "../_shared/xh/teamColors.ts";
 import { render } from "../_shared/layout.ts";
 import { playerCard } from "../_shared/xh/playerCard.ts";
@@ -23,6 +24,8 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
     ) SELECT w.season, id, name, team, headshot, position, gp, json_extract(data, '$.all') AS stats
       FROM s CROSS JOIN war_rows w ON w.season = s.season AND w."window" = 'season' AND w.id = ?
       ORDER BY w.season DESC`).bind(Number(id)).all<Row>().then((r) => r.results)]);
+  const nation = (await nations(env.MH, [Number(id)])).get(Number(id));
+  if (landing && nation) landing.nationalityCode = nation;
   if (!stored.length) {
     if (!landing?.position) return missing();
     const color = teamColor(landing.currentTeamAbbrev ?? "");

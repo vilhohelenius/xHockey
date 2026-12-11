@@ -108,7 +108,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
     const views = [
       { key: "own", label: t.game.statsView, html: (s: Team) => playerTables(skatersOf(s), goaliesOf(s), map(ixg), map(gsax), t, country, markOf(s)) },
       ...(onice.size ? [{ key: "onice", label: t.game.onIce, html: (s: Team) => onIceTable(skatersOf(s), onice, t, markOf(s)) }] : []),
-      ...(counts ? [{ key: "gs", label: "Game Score", html: (s: Team) => gameScoreTable(skatersOf(s), counts, t, markOf(s)) }] : []),
+      ...(counts ? [{ key: "gs", label: "Game Score", html: (s: Team) => gameScoreTable(skatersOf(s), goaliesOf(s), counts, t, markOf(s)) }] : []),
     ];
     const picker = views.length > 1
       ? `<div class="player-view-picker seg">${views.map((v, i) => `<button type="button" aria-pressed="${!i}" data-pview="${v.key}">${v.label}</button>`).join("")}</div>`

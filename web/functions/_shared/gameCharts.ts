@@ -1,11 +1,11 @@
 // Shot map, cumulative xG, on-ice xG and Game Score, ported from Morning Hockey.
 import { readable } from "./country.ts";
 import { ink, NEUTRAL } from "./mh/teamColors.ts";
-import { gsLook, img, skaterMeta, playerCell, playerHref, sortTable, type Head } from "./gamePage.ts";
+import { gsLook, img, nationalityFlag, skaterMeta, playerCell, playerHref, sortTable, type Head } from "./gamePage.ts";
 import type { Dict } from "./i18n.ts";
 import { escapeHtml as esc } from "./layout.ts";
 import { gameScore, type GameScoreCounts } from "./mh/gameScore.ts";
-import type { GoalEvent, PlayerGameStat } from "./mh/types.ts";
+import type { GoalEvent, GoalieGameStat, PlayerGameStat } from "./mh/types.ts";
 
 // [team_id, shooter_id, x, y, period, game_sec, xg, result, skaters, opp_skaters]
 export type Shot = [number, number | null, number, number, number, number, number, "g" | "s" | "m", number, number];
@@ -129,7 +129,17 @@ const heat = (v: number) => {
   return `<td style="background:color-mix(in srgb, ${v < 0 ? "#E07A32" : "#4678DC"} ${mix}%, transparent)">${v.toFixed(2)}</td>`;
 };
 
-export function gameScoreTable(skaters: PlayerGameStat[], counts: Record<string, GameScoreCounts> | null, t: Dict, mark: Mark = () => ""): string {
+// Goalies have no skater components, so their Game Score gets a table of its own.
+function goalieScoreTable(goalies: GoalieGameStat[], t: Dict, mark: (p: GoalieGameStat) => string): string {
+  const rows = goalies.filter((g) => g.shots_against > 0)
+    .map((g) => ({ g, ga: g.shots_against - g.saves, gs: 0.1 * g.saves - 0.75 * (g.shots_against - g.saves) }))
+    .sort((a, b) => b.gs - a.gs)
+    .map(({ g, ga, gs }) => `<tr data-name="${esc(g.name)}" data-gs="${gs}" data-sv="${g.saves}" data-ga="${ga}" data-svp="${g.save_pct}">${playerCell(g, nationalityFlag(g.nationality) + mark(g))}${heat(gs)}<td>${g.saves}</td><td>${ga}</td><td>${g.save_pct.toFixed(3)}</td></tr>`)
+    .join("");
+  return rows ? sortTable([[t.scores.goalie, "name"], ["GS", "gs"], ["SV", "sv"], ["GA", "ga"], ["SV%", "svp"]], rows).replace('class="stats-table ', 'class="stats-table gs-table ') : "";
+}
+
+export function gameScoreTable(skaters: PlayerGameStat[], goalies: GoalieGameStat[], counts: Record<string, GameScoreCounts> | null, t: Dict, mark: (p: { player_id: number }) => string = () => ""): string {
   if (!counts) return "";
   const rows = skaters
     .flatMap((p) => (counts[p.player_id] ? [{ p, g: gameScore(counts[p.player_id]) }] : []))
@@ -137,5 +147,5 @@ export function gameScoreTable(skaters: PlayerGameStat[], counts: Record<string,
     .map(({ p, g }) => `<tr data-name="${esc(p.name)}" data-sc="${g.scoring}" data-sh="${g.shooting}" data-on="${g.onIce}" data-fo="${g.faceoffs}" data-di="${g.discipline}" data-gs="${g.total}">${playerCell(p, skaterMeta(p, mark(p)))}${heat(g.total)}${heat(g.scoring)}${heat(g.shooting)}${heat(g.onIce)}${heat(g.faceoffs)}${heat(g.discipline)}</tr>`)
     .join("");
   const [sc, sh, on, fo, di] = t.game.gsHead.map((long, i) => `<span class="long">${long}</span><span class="short">${t.game.gsShort[i]}</span>`);
-  return sortTable([[t.game.player, "name"], ["GS", "gs"], [sc, "sc"], [sh, "sh"], [on, "on"], [fo, "fo"], [di, "di"]], rows).replace('class="stats-table ', 'class="stats-table gs-table ') + `<p class="page-footnote">${t.game.gsNote}</p>`;
+  return sortTable([[t.game.player, "name"], ["GS", "gs"], [sc, "sc"], [sh, "sh"], [on, "on"], [fo, "fo"], [di, "di"]], rows).replace('class="stats-table ', 'class="stats-table gs-table ') + goalieScoreTable(goalies, t, mark) + `<p class="page-footnote">${t.game.gsNote}</p>`;
 }

@@ -6,6 +6,7 @@
 // path instead of the dashboard re-implementing its own copy.
 
 import { attachGoalClips, buildGoalEvents, buildGoalieChanges, buildPenaltyEvents, buildShootoutAttempts, buildTeamStats, parseTimeline, resolveFinalType, serializeTimeline, type RawPlayByPlay, type RawShift } from "./boxscore.ts";
+import { applyNations, nations } from "./nations.ts";
 import { rosterNationalities, teamPlayerStats } from "./gameReport.ts";
 import type { GameBoxScoreRow, GameRow, GoalEvent, GoalieChange, GoalieGameStat, PenaltyEvent, PlayerGameStat, ShootoutAttempt, TeamStatRow } from "./types.ts";
 
@@ -89,7 +90,7 @@ function elapsedInPeriod(game: GameRow, periodType: string, secondsRemaining: nu
   return `${String(Math.floor(played / 60)).padStart(2, "0")}:${String(played % 60).padStart(2, "0")}`;
 }
 
-async function fetchAndParseBoxScore(game: GameRow): Promise<ParsedBoxScore> {
+async function fetchAndParseBoxScore(db: D1Database, game: GameRow): Promise<ParsedBoxScore> {
   const seasonId = seasonIdForDate(game.date);
 
   const [landing, rightRail, boxscore, awayRoster, homeRoster, playByPlay, shifts] = await Promise.all([
@@ -115,9 +116,13 @@ async function fetchAndParseBoxScore(game: GameRow): Promise<ParsedBoxScore> {
   const finnishIds = new Set<number>();
   const awayNationalities = rosterNationalities(awayRoster);
   const homeNationalities = rosterNationalities(homeRoster);
-  for (const [id, country] of awayNationalities) if (country === "FIN") finnishIds.add(id);
-  for (const [id, country] of homeNationalities) if (country === "FIN") finnishIds.add(id);
   const nationalities = new Map([...awayNationalities, ...homeNationalities]);
+  const sporting = await nations(db, [...nationalities.keys()]);
+  for (const [id, born] of nationalities) {
+    const country = sporting.get(id) ?? born;
+    nationalities.set(id, country);
+    if (country === "FIN") finnishIds.add(id);
+  }
 
   const baseGoals = buildGoalEvents(landing?.summary?.scoring ?? [], game.away_abbrev, game.home_abbrev, finnishIds);
   const goals = playByPlay ? attachGoalClips(baseGoals, playByPlay, game.away_abbrev, game.home_abbrev) : baseGoals;
@@ -199,6 +204,7 @@ export async function getCachedBoxScores(db: D1Database, gameIds: number[]): Pro
     .all<GameBoxScoreRow>();
 
   for (const row of results) map.set(row.game_id, fromCacheRow(row));
+  await applyNations(db, [...map.values()]);
   return map;
 }
 
@@ -246,6 +252,7 @@ export async function loadBoxScoreRows(db: D1Database, gameIds: number[]): Promi
     .prepare(`SELECT * FROM game_box_scores WHERE game_id IN (${gameIds.map(() => "?").join(",")})`)
     .bind(...gameIds)
     .all<GameBoxScoreRow>();
+  await applyNations(db, results.map(fromCacheRow)); // one lookup for the whole page, not one per getBoxScore
   return new Map(results.map((r) => [r.game_id, r]));
 }
 
@@ -262,6 +269,17 @@ export async function loadBoxScoreRows(db: D1Database, gameIds: number[]): Promi
 // `preloaded` (from loadBoxScoreRows) replaces the per-game cache lookup when
 // a page renders many games, so it costs one query instead of one per game.
 export async function getBoxScore(
+  db: D1Database,
+  game: GameRow,
+  preloaded?: Map<number, GameBoxScoreRow>,
+  budget?: { left: number },
+): Promise<{ box: ParsedBoxScore | null; fetchError: boolean }> {
+  const result = await readBoxScore(db, game, preloaded, budget);
+  if (result.box) await applyNations(db, [result.box]);
+  return result;
+}
+
+async function readBoxScore(
   db: D1Database,
   game: GameRow,
   preloaded?: Map<number, GameBoxScoreRow>,
@@ -286,7 +304,7 @@ export async function getBoxScore(
   if (budget && budget.left-- <= 0) return { box: cached ? fromCacheRow(cached) : null, fetchError: true };
 
   try {
-    const box = await fetchAndParseBoxScore(game);
+    const box = await fetchAndParseBoxScore(db, game);
     // NHL's edge caches can briefly serve an older snapshot than one we've
     // already stored; a live game never loses goals, so keep the newer row.
     if (cached && !game.is_finished && !NHL_FINISHED_STATES.has(box.nhlGameState)) {
