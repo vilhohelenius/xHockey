@@ -126,7 +126,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const remove = (id: number) => toggle("player", id, true, "×");
   const skaterRows = skaters.map((p) => {
     const l = skaterLast(logs.get(p.player_id) ?? [], 5);
-    return `<tr><td>${playerLink(p, p.position)}</td><td>${p.games_played}</td><td>${p.goals}</td><td>${p.assists}</td><td><b>${p.points}</b></td><td>${p.games_played ? pace(p.points, p.games_played, teams.find((x) => x.abbrev === p.team_abbrev)?.games_played) : "–"}</td><td>${signed(p.plus_minus)}</td><td>${l.gp ? `${l.goals}+${l.assists}` : "–"}</td><td>${remove(p.player_id)}</td></tr>`;
+    return `<tr><td>${playerLink(p, p.position)}</td><td>${p.games_played}</td><td>${p.goals}</td><td>${p.assists}</td><td><b>${p.points}</b></td><td>${p.games_played ? (p.points / p.games_played).toFixed(2) : "–"}</td><td>${p.games_played ? pace(p.points, p.games_played, teams.find((x) => x.abbrev === p.team_abbrev)?.games_played) : "–"}</td><td>${signed(p.plus_minus)}</td><td>${l.gp ? `${l.goals}+${l.assists}` : "–"}</td><td>${remove(p.player_id)}</td></tr>`;
   });
   const goalieRows = goalies.map((p) => {
     const l = goalieLast(logs.get(p.player_id) ?? [], 5);

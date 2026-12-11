@@ -4,7 +4,7 @@ const en = {
   settings: "Settings",
   top: { schedule: "Schedule", primetime: "Prime time", bingo: "Bingo", archive: "Archive", overview: "Overview", advPlayers: "Players", career: "Career", advGoalies: "Goalies", advTeams: "Teams", lines: "Lines", compare: "Compare", best: "Best players", points: "Points", goalies: "Goalies", countries: "Countries", expected: "Expected", analytics: "Analytics", search: "Search players or teams", noMatch: "No matches." },
   front: {
-    potd: "Player of the Day", potw: "Player of the Week", potm: "Player of the Month", dayLabel: "Day", weekLabel: "Week", monthLabel: "Month", gameScoreAvg: "Game Score avg", toiAvg: "TOI avg", gamesShort: "GP", gameScoreShort: "GS avg", potdAll: "All players of the day →", potdPast: "Players of the Day", potdGame: "Game →", potdSeason: (season: string) => `${season} Season`, savePct: "Save %", games: "Games", pointsPer84: "Points / 84", potdNow: "Season numbers as of today", potdPages: "Pages", potdNights: "nights", potdNone: "No nights here yet.", seasonStats: "Season Stats", gameScore: "Game Score", saves: "Saves", shots: "Shots",
+    potd: "Player of the Day", potw: "Player of the Week", potm: "Player of the Month", dayLabel: "Day", weekLabel: "Week", monthLabel: "Month", gameScoreAvg: "Game Score avg", toiAvg: "TOI avg", gamesShort: "GP", gameScoreShort: "GS avg", potdAll: "All players of the day →", potdPast: "Players of the Day", potdGame: "Game →", potdSeason: (season: string) => `${season} Season`, savePct: "Save %", games: "Games", pointsPerGame: "Points / game", potdNow: "Season numbers as of today", potdPages: "Pages", potdNights: "nights", potdNone: "No nights here yet.", seasonStats: "Season Stats", gameScore: "Game Score", saves: "Saves", shots: "Shots",
     tiles: [["Best Game Score", "Per game"], ["Top goalie", "Goals saved above expected"], ["Best team, 5on5", "Expected goal share"], ["Best finishing", "Goals minus expected goals"]],
     points: ["Points", "points"], war: ["Box WAR", "wins above replacement"], teamPoints: ["Team points", "points"], pdo: ["PDO", "shooting % + save %"], pts: "pts",
     form: "Form, last 10", formNote: "Change in 5on5 expected goal share: last 10 games against the season.", formHead: ["Team", "Last 10", "Season", "Change"], hot: "Hot", cold: "Cold", fullList: "Full list →",
@@ -99,7 +99,7 @@ const en = {
     noMatch: "No players found.", empty: "No favorites yet. Pick teams and players below.", lastNight: "Last night", next: "Next up",
     limit: (n: number) => `You can follow at most ${n} players. Remove one first.`,
     teamColumns: ["Team", "GP", "W-L-OTL", "PTS", "Last 5", "GF–GA", "Next"],
-    skaterColumns: ["Player", "GP", "G", "A", "PTS", "P/84", "+/-", "Last 5", ""],
+    skaterColumns: ["Player", "GP", "G", "A", "PTS", "P/GP", "Proj. P", "+/-", "Last 5", ""],
     goalieColumns: ["Goalie", "GP", "W", "SV%", "GAA", "SV% L5", ""],
   },
   standings: {
@@ -122,7 +122,7 @@ const fi: Dict = {
   settings: "Asetukset",
   top: { schedule: "Otteluohjelma", primetime: "Prime time", bingo: "Bingo", archive: "Arkisto", overview: "Yleiskatsaus", advPlayers: "Pelaajat", career: "Uratilastot", advGoalies: "Maalivahdit", advTeams: "Joukkueet", compare: "Vertailu", best: "Parhaat pelaajat", lines: "Ketjut", points: "Pistepörssi", goalies: "Maalivahdit", countries: "Maat", expected: "Odotetut", analytics: "Analytiikka", search: "Hae pelaajia tai joukkueita", noMatch: "Ei osumia." },
   front: {
-    potd: "Päivän pelaaja", potw: "Viikon pelaaja", potm: "Kuukauden pelaaja", dayLabel: "Päivä", weekLabel: "Viikko", monthLabel: "Kuukausi", gameScoreAvg: "Game Score ka.", toiAvg: "TOI ka.", gamesShort: "ott.", gameScoreShort: "GS ka.", potdAll: "Kaikki päivän pelaajat →", potdPast: "Päivän pelaajat", potdGame: "Otteluun →", potdSeason: (season: string) => `Kausi ${season}`, savePct: "Torjunta-%", games: "Ottelut", pointsPer84: "Pisteet / 84", potdNow: "Kauden luvut tältä päivältä (ei tallennettu illalta)", potdPages: "Sivut", potdNights: "iltaa", potdNone: "Ei vielä pelaajia tällä välillä.", seasonStats: "Kauden tilastot", gameScore: "Game Score", saves: "Torjunnat", shots: "Laukaukset",
+    potd: "Päivän pelaaja", potw: "Viikon pelaaja", potm: "Kuukauden pelaaja", dayLabel: "Päivä", weekLabel: "Viikko", monthLabel: "Kuukausi", gameScoreAvg: "Game Score ka.", toiAvg: "TOI ka.", gamesShort: "ott.", gameScoreShort: "GS ka.", potdAll: "Kaikki päivän pelaajat →", potdPast: "Päivän pelaajat", potdGame: "Otteluun →", potdSeason: (season: string) => `Kausi ${season}`, savePct: "Torjunta-%", games: "Ottelut", pointsPerGame: "Pisteet / ott.", potdNow: "Kauden luvut tältä päivältä (ei tallennettu illalta)", potdPages: "Sivut", potdNights: "iltaa", potdNone: "Ei vielä pelaajia tällä välillä.", seasonStats: "Kauden tilastot", gameScore: "Game Score", saves: "Torjunnat", shots: "Laukaukset",
     tiles: [["Paras Game Score", "Per ottelu"], ["Paras maalivahti", "Torjutut maalit yli odotuksen"], ["Paras joukkue, 5v5", "Odotettujen maalien osuus"], ["Paras viimeistely", "Maalit miinus odotetut"]],
     points: ["Pisteet", "pistettä"], war: ["Box WAR", "voittoa yli korvaajatason"], teamPoints: ["Joukkuepisteet", "pistettä"], pdo: ["PDO", "laukaisu-% + torjunta-%"], pts: "p",
     form: "Vire, viimeiset 10", formNote: "Odotettujen maalien osuuden muutos 5v5: viimeiset 10 peliä verrattuna koko kauteen.", formHead: ["Joukkue", "10 viim.", "Kausi", "Muutos"], hot: "Kuumat", cold: "Kylmät", fullList: "Koko lista →",
@@ -217,7 +217,7 @@ const fi: Dict = {
     noMatch: "Pelaajia ei löytynyt.", empty: "Ei vielä suosikkeja. Valitse joukkueet ja pelaajat alta.", lastNight: "Viime yö", next: "Seuraavaksi",
     limit: (n: number) => `Voit seurata enintään ${n} pelaajaa. Poista ensin yksi.`,
     teamColumns: ["Joukkue", "O", "V-H-JH", "P", "Viim. 5", "TM–PM", "Seuraava"],
-    skaterColumns: ["Pelaaja", "O", "M", "S", "P", "P/84", "+/-", "Viim. 5", ""],
+    skaterColumns: ["Pelaaja", "O", "M", "S", "P", "P/O", "Enn. P", "+/-", "Viim. 5", ""],
     goalieColumns: ["Maalivahti", "O", "V", "T%", "PMKA", "T% viim. 5", ""],
   },
   standings: {
