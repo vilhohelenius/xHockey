@@ -1,5 +1,6 @@
 // Bingo: the user's slip of skaters who should score a point tonight, with live results and saved picks.
 // Slip logic (nights, reset at 14:00 Finnish time the next day) lives in _shared/bingo.ts, shared in spirit with Morning Hockey's table bingo_picks.
+import { likeName } from "../_shared/finnishNames.ts";
 import { getSession, type Env } from "../_shared/auth.ts";
 import { buildBingoRows, currentNight, expiredThrough, gameNight, hasStarted, newPickRoundDate, nightLabel, pickPhase, type BingoGameData, type BingoPick, type BingoRow, type PickPhase } from "../_shared/bingo.ts";
 import { addDays, helsinkiToday, timeLabel } from "../_shared/dates.ts";
@@ -94,7 +95,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
   let found = "";
   if (q.length >= 3) {
-    const { results } = await db.prepare("SELECT player_id, name, headshot, position, team_abbrev FROM team_roster_skaters WHERE name LIKE ? ORDER BY games_played DESC LIMIT 15").bind(`%${q.replace(/[%_]/g, "")}%`).all<Rosterish>();
+    const { results } = await db.prepare("SELECT player_id, name, headshot, position, team_abbrev FROM team_roster_skaters WHERE name LIKE ? ORDER BY games_played DESC LIMIT 15").bind(likeName(q)).all<Rosterish>();
     found = results.length ? `<ul class="bg-list">${results.map((r) => { const p = toPick(r); return `<li>${who(p)}<span class="bg-acts">${onSlip.has(p.player_id) ? `<small>${b.onSlip}</small>` : form("add", { player_id: p.player_id }, b.add)}${star(p)}</span></li>`; }).join("")}</ul>` : `<p class="sub">${b.noMatch}</p>`;
   }
 

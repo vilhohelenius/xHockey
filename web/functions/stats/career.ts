@@ -1,4 +1,5 @@
 // Career totals of every NHL player (table player_career, written by the slow-tier sync).
+import { likeName } from "../_shared/finnishNames.ts";
 import type { Env } from "../_shared/auth.ts";
 import { who } from "../_shared/cardExtras.ts";
 import { escapeHtml as esc, render } from "../_shared/layout.ts";
@@ -46,7 +47,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   else if (draft) add("draft_year = ?", Number(draft));
   if (pos) add(`position IN (${POSITIONS[pos][1].map(() => "?").join(",")})`, ...POSITIONS[pos][1]);
   if (nation) add("nation = ?", nation);
-  if (name) add("name LIKE ?", `%${name.replace(/[%_]/g, "")}%`);
+  if (name) add("name LIKE ?", likeName(name));
   if (floor) add("gp >= ?", floor);
 
   // ponytail: sorts other than points read every matching row (~8k); add indexes if D1 reads grow.
