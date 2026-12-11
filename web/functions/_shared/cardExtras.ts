@@ -18,9 +18,16 @@ const sv = (v?: number) => (v === undefined ? "–" : v.toFixed(3).replace(/^0/,
 const section = (title: string, body: string) => `<section class="stat-card"><h2>${title}</h2>${body}</section>`;
 const NAME_TO_ABBREV = Object.fromEntries(Object.entries(TEAM_NAMES).map(([a, n]) => [n, a]));
 
+// Folded and moved clubs (old players' draft team) have no plain <abbrev> file, only their last era's.
+const OLD_LOGOS: Record<string, string> = Object.fromEntries(("QUE_19791980-19941995 TSP_19261927 OAK_19671968-19691970 KCS_19741975-19761977 SEN_19171918-19331934 " +
+  "ATL_19992000-20102011 SLE_19341935 QBD_19191920 PHX_20032004-20132014 MWN_19171918 QUA_19301931 HAM_19231924-19241925 DCG_19261927-19291930 CLR_19761977-19811982 " +
+  "PIR_19291930 HFD_19921993-19961997 NYA_19401941 MNS_19911992-19921993 MMR_19351936-19371938 CLE_19761977-19771978 BRK_19411942 DFL_19301931-19311932 " +
+  "CGS_19741975-19761977 AFM_19721973-19791980 TAN_19171918-19181919 WIN_19901991-19951996").split(" ").map((file) => [file.split("_")[0], file]));
+export const logoFile = (abbrev: string) => OLD_LOGOS[abbrev] ?? abbrev;
+
 /** A team logo, light and dark variant (the theme CSS shows one). */
 export const logo = (abbrev: string, cls = "tl") =>
-  abbrev ? `<img class="${cls} tl-light" src="https://assets.nhle.com/logos/nhl/svg/${esc(abbrev)}_light.svg" alt="" loading="lazy"><img class="${cls} tl-dark" src="https://assets.nhle.com/logos/nhl/svg/${esc(abbrev)}_dark.svg" alt="" loading="lazy">` : "";
+  abbrev ? `<img class="${cls} tl-light" src="https://assets.nhle.com/logos/nhl/svg/${esc(logoFile(abbrev))}_light.svg" alt="" loading="lazy"><img class="${cls} tl-dark" src="https://assets.nhle.com/logos/nhl/svg/${esc(logoFile(abbrev))}_dark.svg" alt="" loading="lazy">` : "";
 const teamLogo = (abbrev: string) => `<a class="tl-link" href="/team/${esc(abbrev)}" title="${esc(abbrev)}">${logo(abbrev)}</a>`;
 const teamLink = (abbrev: string) => `<a class="tl-link" href="/team/${esc(abbrev)}">${logo(abbrev)}${esc(abbrev)}</a>`;
 
@@ -70,6 +77,7 @@ export interface Landing {
   birthDate?: string; birthCity?: { default: string }; birthStateProvince?: { default: string }; birthCountry?: string; nationalityCode?: string;
   heightInCentimeters?: number; weightInKilograms?: number; headshot?: string; currentTeamAbbrev?: string; fullTeamName?: { default: string };
   draftDetails?: { year: number; round: number; pickInRound: number; overallPick: number; teamAbbrev: string };
+  isActive?: boolean;
   featuredStats?: { regularSeason?: { subSeason?: Totals } };
   careerTotals?: { regularSeason?: Totals };
   last5Games?: ({ gameId: number; gameDate: string; opponentAbbrev: string; homeRoadFlag: string; toi?: string; decision?: string } & Totals)[];
@@ -120,7 +128,8 @@ export function playerFront(l: Landing | null, row: Row | null): string {
     ...(place || nation ? [["From", esc([place, nation].filter(Boolean).join(", "))] as [string, string]] : []),
   ];
   const d = l?.draftDetails;
-  const s = l?.featuredStats?.regularSeason?.subSeason;
+  const retired = l?.isActive === false;
+  const s = retired ? undefined : l?.featuredStats?.regularSeason?.subSeason; // the career tiles below already say it all
   const key: [string, string][] = !s ? [] : goalie
     ? [["GP", dash(s.gamesPlayed)], ["W", dash(s.wins)], ["GAA", s.goalsAgainstAvg?.toFixed(2) ?? "–"], ["SV%", sv(s.savePctg)]]
     : [["GP", dash(s.gamesPlayed)], ["G", dash(s.goals)], ["A", dash(s.assists)], ["P", dash(s.points)]];
@@ -138,7 +147,8 @@ export function playerFront(l: Landing | null, row: Row | null): string {
 export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, SeasonXg>, teamGp?: number): string {
   if (!l) return "";
   const goalie = l.position === "G";
-  const s = l.featuredStats?.regularSeason?.subSeason, c = l.careerTotals?.regularSeason;
+  const retired = l.isActive === false;
+  const s = retired ? undefined : l.featuredStats?.regularSeason?.subSeason, c = l.careerTotals?.regularSeason;
   const newest = rows[0];
   const per84 = newest && num(newest, "gp") ? ((84 * num(newest, "war")) / num(newest, "gp")).toFixed(2) : "";
   const nowX = newest ? xg.get(num(newest, "season")) : undefined;
@@ -154,7 +164,7 @@ export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, S
   if (s) out.push(tiles(`This season${newest ? ` · ${seasonLabel(num(newest, "season"))}` : ""}`, [...now, ...extra]));
   if (c) out.push(tiles("Career", set(c)));
 
-  if (l.last5Games?.length) {
+  if (!retired && l.last5Games?.length) {
     out.push(section("Last 5 games", grid("Last 5 games", goalie ? ["Game", "Dec", "SV%"] : ["Game", "G", "A", "P", "+/-", "SOG", "TOI"],
       l.last5Games.map((g, i) => ({ rank: i + 1, name: `<a href="/games/${g.gameId}?show=1">${shortDate(g.gameDate, "en")}</a> ${g.homeRoadFlag === "H" ? "vs" : "@"} ${teamLink(g.opponentAbbrev)}`, team: g.opponentAbbrev,
         cells: goalie ? [dash(g.decision), g.goalsAgainst === 0 ? (g.shotsAgainst ? "1.000" : "–") : sv(g.savePctg)] : [dash(g.goals), dash(g.assists), dash(g.points), signed(g.plusMinus ?? 0), dash(g.shots), dash(g.toi)] })))));
