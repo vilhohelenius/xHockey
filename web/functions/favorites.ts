@@ -1,4 +1,5 @@
 // Favorite teams and players (tables shared with Morning Hockey): last night, tonight, season and last-5 stats.
+import { likeName } from "./_shared/finnishNames.ts";
 import { getSession, type Env } from "./_shared/auth.ts";
 import { timeLabel, dayLabel, helsinkiToday, localDate } from "./_shared/dates.ts";
 import { seasonStart } from "./_shared/standings.ts";
@@ -55,7 +56,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const teamPicker = `<div class="team-picker">${teams.map((x) => toggle("team", x.abbrev, abbrevs.includes(x.abbrev), `<img src="${esc(x.logo)}" alt="" loading="lazy">${esc(x.abbrev)}`)).join("")}</div>`;
   let found = "";
   if (q.length >= 2) {
-    const like = `%${q.replace(/[%_]/g, "")}%`;
+    const like = likeName(q);
     const search = (table: string, goalie: number) => db.prepare(`SELECT player_id, name, team_abbrev, ${goalie} AS is_goalie FROM ${table} WHERE name LIKE ? ORDER BY games_played DESC LIMIT 10`).bind(like).all<{ player_id: number; name: string; team_abbrev: string; is_goalie: number }>();
     const [a, b] = await Promise.all([search("team_roster_skaters", 0), search("team_roster_goalies", 1)]);
     const owned = new Set(favPlayers.results.map((r) => r.player_id));

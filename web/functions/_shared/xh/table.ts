@@ -96,7 +96,7 @@ export function searchNames(row: Row): string[] {
 
 /** Position (F = any forward) and case and accent insensitive name search. */
 export function matches(row: Row, state: State): boolean {
-  const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+  const plain = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ø/g, "o");
   const position = String(row.position);
   if (state.pos !== "all" && !(state.pos === "F" ? "CLRF".includes(position) : position === state.pos)) return false;
   return !state.q || searchNames(row).some((name) => plain(name).includes(plain(state.q)));

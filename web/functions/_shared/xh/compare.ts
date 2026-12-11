@@ -15,7 +15,7 @@ export type Option = { id: string; name: string; label: string };
 
 /** What was typed or chosen: an exact label or name, else the only name containing it. */
 export function resolve(typed: string, options: Option[]): string | undefined {
-  const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
+  const plain = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ø/g, "o").trim();
   const want = plain(typed);
   if (!want) return;
   for (const match of [(o: Option) => plain(o.label) === want, (o: Option) => plain(o.name) === want, (o: Option) => plain(o.name).includes(want)]) {
