@@ -6,7 +6,6 @@ import { escapeHtml as esc } from "./layout.ts";
 import { gameScore, type GameScoreCounts } from "./mh/gameScore.ts";
 import type { StandingsRow } from "./mh/types.ts";
 import type { GameData } from "./scores.ts";
-import { pace, paceTeamGames } from "./xh/stats.ts";
 import { compactCard, goalieCard, percentileText, role, skaterCard, type Row } from "./xh/skaterCard.ts";
 import { TEAM_COLORS, TEAM_NAMES } from "./xh/teamColors.ts";
 
@@ -65,7 +64,7 @@ async function seasonLine(xh: D1Database, row: Row, t: Dict): Promise<string[][]
   }
   const points = (all.goals ?? 0) + (all.a1 ?? 0) + (all.a2 ?? 0);
   const on = (five.on_xg_for ?? 0) + (five.on_xg_against ?? 0);
-  return [["PTS", String(points)], ["WAR %", percentileText(row, "war")], ["xGF% 5v5", on ? `${((100 * five.on_xg_for) / on).toFixed(1)}%` : "–"], [f.pointsPer84, gp ? String(pace(points, gp, (await paceTeamGames(xh, Number(row.season))).get(String(row.team)))) : "–"]];
+  return [["PTS", String(points)], ["WAR %", percentileText(row, "war")], ["xGF% 5v5", on ? `${((100 * five.on_xg_for) / on).toFixed(1)}%` : "–"], [f.pointsPerGame, gp ? (points / gp).toFixed(2) : "–"]];
 }
 
 /** The player's newest season row and season line; null when the card data does not know them. */

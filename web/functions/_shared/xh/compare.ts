@@ -72,7 +72,7 @@ const GOALIE_METRICS: Metric[] = [
 const skater = (tab: keyof typeof SKATER_TABS, group: string, keys: string[]) =>
   SKATER_TABS[tab].columns("for").filter((c) => keys.includes(c.key)).map((c) => fromColumn(group, c));
 const SKATER_EXTRA: Metric[] = [
-  ...skater("overview", "Scoring, all strengths", ["gs", "goals", "assists", "points", "pace", "sog", "sh_pct", "xg", "gax"]),
+  ...skater("overview", "Scoring, all strengths", ["gs", "goals", "assists", "points", "ppg", "pace", "sog", "sh_pct", "xg", "gax"]),
   ...skater("onice", "On ice, all strengths", ["toi", "on_xgf_pct", "on_cf_pct", "on_gf_pct", "on_xg_for", "on_xg_against"]),
   ...skater("other", "Other", ["hits", "blocks", "takeaways", "giveaways", "penalties_drawn", "penalties"]),
 ];

@@ -160,7 +160,7 @@ export function playerSections(l: Landing | null, rows: Row[], xg: Map<number, S
     : [["ixG", nowX?.all.xg !== undefined ? nowX.all.xg.toFixed(1) : "–"], ["xGF% 5v5", nowX ? xgfPct(nowX.five) : "–"], ["WAR/84", per84]];
   const out: string[] = [];
   const now = s ? set(s) : [];
-  if (!goalie && s?.gamesPlayed) now.splice(4, 0, ["P/84", String(pace(s.points ?? 0, s.gamesPlayed, teamGp))]); // right after P
+  if (!goalie && s?.gamesPlayed) now.splice(4, 0, ["P/GP", ((s.points ?? 0) / s.gamesPlayed).toFixed(2)], ["Proj. P", String(pace(s.points ?? 0, s.gamesPlayed, teamGp))]); // right after P
   if (s) out.push(tiles(`This season${newest ? ` · ${seasonLabel(num(newest, "season"))}` : ""}`, [...now, ...extra]));
   if (c) out.push(tiles("Career", set(c)));
 
