@@ -60,9 +60,9 @@ function teamList(picked: string[], abbrevs: string[]): string {
   return `${conferences.join("")}${columns.join("")}`;
 }
 
-function filters(config: TablePage, state: State, seasons: number[], abbrevs: string[], defaultGp: number, names: string[]): string {
+function filters(config: TablePage, state: State, seasons: number[], abbrevs: string[], defaultGp: number, names: string[], countries: string[]): string {
   const columns = config.tabs[state.tab].columns(state.side);
-  const active = [state.strength !== (config.tabs[state.tab].strength ?? config.strength), state.window !== "season", state.view !== "total", state.season !== seasons[0], state.teams.length > 0, state.draft !== "", state.pos !== parseState(new URLSearchParams(), seasons, config).pos, state.q !== "", state.mingp !== null].filter(Boolean).length;
+  const active = [state.strength !== (config.tabs[state.tab].strength ?? config.strength), state.window !== "season", state.view !== "total", state.season !== seasons[0], state.teams.length > 0, state.draft !== "", state.nation !== "", state.pos !== parseState(new URLSearchParams(), seasons, config).pos, state.q !== "", state.mingp !== null].filter(Boolean).length;
   return `
   <details class="filter-panel">
     <summary class="filter-btn">Filters and sorting${active ? ` (${active})` : ""}</summary>
@@ -78,6 +78,7 @@ function filters(config: TablePage, state: State, seasons: number[], abbrevs: st
       <datalist id="player-names"></datalist>
       <template id="all-names">${names.map((n) => `<option value="${escapeHtml(n)}"></option>`).join("")}</template>` : ""}
       ${config.draft ? `<select name="draft" aria-label="Draft year">${option("", "All draft years", !state.draft)}${option("none", "Undrafted", state.draft === "none")}${Array.from({ length: Math.floor(seasons[0] / 10000) - 1996 }, (_, i) => String(Math.floor(seasons[0] / 10000) - i)).map((y) => option(y, `Draft ${y}`, y === state.draft)).join("")}</select>` : ""}
+      ${config.draft ? `<select name="nation" aria-label="Country">${option("", "All countries", !state.nation)}${countries.map((c) => option(c, c, c === state.nation)).join("")}</select>` : ""}
       <details class="multi-select">
         <summary class="filter-btn">Teams${state.teams.length ? ` (${state.teams.length})` : ""}</summary>
         <div class="multi-select-list">
@@ -163,7 +164,7 @@ export const tablePage = (config: TablePage): PagesFunction<Env> => async ({ req
   const drafted = state.draft ? new Map((await env.MH.prepare("SELECT player_id, draft_year FROM player_draft").all<{ player_id: number; draft_year: number | null }>())
     .results.map((r) => [r.player_id, r.draft_year])) : null;
   const inDraft = (r: Row) => !drafted || (drafted.has(Number(r.id)) && String(drafted.get(Number(r.id)) ?? "none") === state.draft);
-  const picked = all.filter((r) => inDraft(r) && (!state.teams.length || state.teams.includes(config.team(r))) && Number(r.gp) >= mingp && (!config.skaters || matches(r, state)));
+  const picked = all.filter((r) => inDraft(r) && (!state.nation || r.nation === state.nation) && (!state.teams.length || state.teams.includes(config.team(r))) && Number(r.gp) >= mingp && (!config.skaters || matches(r, state)));
   const rows = sortRows(picked, columns.find((c) => c.key === state.sort), state.view, state.dir);
 
   // Only the top rows are drawn (the sort has already been applied); "Show more" asks for 50 further ones.
@@ -184,7 +185,7 @@ export const tablePage = (config: TablePage): PagesFunction<Env> => async ({ req
 
   return render(request, { path: `/stats/${key}`, title, content: `<div class="stats-page"><link rel="stylesheet" href="/static/stats.css"><script src="/static/stats.js" defer></script>
     ${heading}
-    ${filters(config, state, seasons, abbrevs, defaultGp, config.skaters ? [...new Set(all.flatMap(searchNames))].sort() : [])}
+    ${filters(config, state, seasons, abbrevs, defaultGp, config.skaters ? [...new Set(all.flatMap(searchNames))].sort() : [], [...new Set(all.map((r) => String(r.nation ?? "")).filter(Boolean))].sort())}
     <div class="table-meta"><span>${rows.length} rows${mingp ? ` · min ${mingp} GP` : ""}</span><a href="${state.tab === "overview" ? `/stats/${key}` : `/stats/${key}?tab=${state.tab}`}">Clear filters</a></div>
     ${Object.keys(tabs).length > 1 ? `<nav class="seg" aria-label="Column groups">${links}</nav>` : ""}
     ${sides}
