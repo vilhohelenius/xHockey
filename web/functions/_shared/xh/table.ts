@@ -33,6 +33,7 @@ export interface State {
   pos: string;
   q: string;
   draft: string; // "" = all, "none" = undrafted, or a year
+  nation: string; // "" = all, or an NHL country code
   mingp: number | null; // null = the page's default
   sort: string;
   dir: "asc" | "desc";
@@ -65,6 +66,7 @@ export function parseState(q: URLSearchParams, seasons: number[], spec: Spec = T
     pos: spec.positions ? pick(q.get("pos"), spec.positions, Object.keys(spec.positions)[0]) : "all",
     q: spec.skaters ? (q.get("q") ?? "").trim().slice(0, 40) : "",
     draft: spec.draft && /^(none|\d{4})$/.test(q.get("draft") ?? "") ? q.get("draft")! : "",
+    nation: spec.draft && /^[A-Z]{3}$/.test(q.get("nation") ?? "") ? q.get("nation")! : "",
     teams: q.getAll("team").filter((t) => /^[A-Z]{3}$/.test(t)),
     mingp: mingp ? Math.max(0, Math.floor(Number(mingp) || 0)) : null,
     sort,
@@ -77,7 +79,7 @@ export function href(state: State, change: Partial<State>, seasons: number[]): s
   const next = { ...state, ...change };
   const base = parseState(new URLSearchParams({ tab: next.tab, side: next.side }), seasons, next.spec);
   const q = new URLSearchParams();
-  for (const key of ["season", "strength", "window", "view", "tab", "side", "pos", "q", "draft", "mingp", "sort", "dir"] as const) {
+  for (const key of ["season", "strength", "window", "view", "tab", "side", "pos", "q", "draft", "nation", "mingp", "sort", "dir"] as const) {
     if (next[key] !== base[key] || (key === "tab" && next.tab !== "overview") || (key === "side" && next.side !== "for")) {
       q.set(key, String(next[key]));
     }
