@@ -8,7 +8,7 @@ import type { GoalEvent, GoalieChange, PenaltyEvent, ShootoutAttempt, TeamSeason
 
 const PERIOD_NUMBER_LABELS: Record<number, string> = { 1: "1. erä", 2: "2. erä", 3: "3. erä" };
 const STRENGTH_LABELS: Record<string, string> = { pp: "YV", sh: "AV" };
-const FINNISH_FLAG = "🇫🇮";
+export const FINNISH_FLAG = "🇫🇮";
 
 interface RawPerson {
   playerId: number;

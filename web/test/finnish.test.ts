@@ -9,4 +9,6 @@ test("Finnish surnames get their ä and ö back, other words stay", () => {
   assert.equal(finnishNames("Mads Sogaard"), "Mads Søgaard");
   assert.equal(resolve("Mads Søgaard", [{ id: "1", name: "Mads Sogaard", label: "" }]), "1");
   assert.equal(likeName("Määttä%"), "%M__tt_%");
+  assert.equal(finnishNames("Tom Kuhnhackl"), "Tom Kühnhackl");
+  assert.equal(likeName("Kühn"), "%K_hn%");
 });
