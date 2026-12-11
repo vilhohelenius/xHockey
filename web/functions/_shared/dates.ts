@@ -9,7 +9,7 @@ export const dayLabel = (date: string, lang: Lang): string =>
 export const shortDate = (date: string, lang: Lang): string =>
   new Intl.DateTimeFormat(LOCALE[lang], { day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
 export const timeLabel = (iso: string, lang: Lang, tz: string = TZ): string =>
-  new Intl.DateTimeFormat(LOCALE[lang], { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(new Date(iso));
+  iso ? new Intl.DateTimeFormat(LOCALE[lang], { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: tz }).format(new Date(iso)) : ""; // no game: empty, not a RangeError
 /** The calendar date (YYYY-MM-DD) of an instant in a time zone. */
 export const localDate = (iso: string | Date, tz: string = TZ): string => new Intl.DateTimeFormat("en-CA", { timeZone: tz }).format(new Date(iso));
 export const helsinkiToday = (now = new Date()): string => localDate(now);
