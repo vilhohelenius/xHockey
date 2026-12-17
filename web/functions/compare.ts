@@ -9,6 +9,20 @@ const parse = (json: unknown): Row => JSON.parse(String(json ?? "{}"));
 const page = (request: Request, title: string, body: string) => render(request, { path: "/compare", title,
   content: `<div class="stats-page"><link rel="stylesheet" href="/static/stats.css"><link rel="stylesheet" href="/static/cards.css"><script src="/static/stats.js" defer></script>${body}</div>` });
 
+// The suggestions are the season's ~900 war_rows names, which change once a day, but were read on every view
+// (6.3M rows on a crawler's day). An isolate keeps them for 10 minutes; another isolate simply reads them again.
+const NAMES_MS = 10 * 60_000;
+const names = new Map<number, { at: number; rows: Promise<Row[]> }>();
+function seasonPlayers(db: D1Database, season: number): Promise<Row[]> {
+  const hit = names.get(season);
+  if (hit && Date.now() - hit.at < NAMES_MS) return hit.rows;
+  const rows = db.prepare(`SELECT id, name, team, position FROM war_rows WHERE season = ? AND "window" = 'season' ORDER BY name`)
+    .bind(season).all<Row>().then((r) => r.results);
+  names.set(season, { at: Date.now(), rows });
+  rows.catch(() => { if (names.get(season)?.rows === rows) names.delete(season); }); // never keep a failed load
+  return rows;
+}
+
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url);
   const asked = url.searchParams.get("type") ?? "";
@@ -21,9 +35,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const wanted = Number(url.searchParams.get("season"));
   const season = seasons.includes(wanted) ? wanted : seasons[0];
 
-  // ponytail: the suggestions read the season's ~900 war_rows on every view; cache if the read quota ever gets close
-  const players = type === "teams" ? [] : (await env.XH.prepare(`SELECT id, name, team, position FROM war_rows
-      WHERE season = ? AND "window" = 'season' ORDER BY name`).bind(season).all<Row>()).results;
+  const players = type === "teams" ? [] : await seasonPlayers(env.XH, season);
   const options: Option[] = type === "teams"
     ? Object.entries(TEAM_NAMES).map(([id, name]) => ({ id, name, label: name }))
     : players.filter((p) => (p.position === "G") === (type === "goalies"))
