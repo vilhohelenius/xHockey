@@ -2,8 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { nearMarks, nextMark } from "../functions/_shared/milestoneWatch.ts";
 
-test("marks: skater points and games 100, 500, 1000 then every 100; goals and goalies every 100", () => {
-  assert.deepEqual([nextMark(80, "p", false), nextMark(100, "p", false), nextMark(480, "gp", false), nextMark(990, "p", false), nextMark(1050, "p", false)], [100, 500, 500, 1000, 1100]);
+test("marks: skater points and games 300, 500, 1000 then every 100; goals and goalies every 100", () => {
+  assert.deepEqual([nextMark(80, "p", false), nextMark(280, "gp", false), nextMark(300, "p", false), nextMark(480, "gp", false), nextMark(990, "p", false), nextMark(1050, "p", false)], [300, 300, 500, 500, 1000, 1100]);
   assert.deepEqual([nextMark(180, "g", false), nextMark(395, "w", true), nextMark(40, "gp", true)], [200, 400, 100]);
 });
 
