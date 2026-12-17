@@ -170,6 +170,10 @@ const GOALIE_OVERVIEW: Column[] = [
     key: "gsax60", label: "GSAx/60", help: "Goals saved above expected per 60 minutes, whatever view is selected.", format: "rate",
     value: (r) => (n(r, "toi") > 0 ? ((n(r, "xga") - n(r, "gsax_goals")) * 3600) / n(r, "toi") : null),
   },
+  {
+    key: "gsax100", label: "GSAx/100", help: "Goals saved above expected per 100 shots on goal faced, whatever view is selected.", format: "rate",
+    value: (r) => (n(r, "sog") > 0 ? ((n(r, "xga") - n(r, "gsax_goals")) * 100) / n(r, "sog") : null),
+  },
 ];
 
 const GOALIE_DANGER: Column[] = [
