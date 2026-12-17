@@ -1,4 +1,4 @@
-// Active players close to a round career number: skater points and games at 100, 500, 1000 and then every 100,
+// Active players close to a round career number: skater points and games at 300, 500, 1000 and then every 100,
 // skater goals, goalie wins and goalie games every 100. Pure, so it can be tested with node.
 
 export type Stat = "p" | "g" | "gp" | "w";
@@ -6,7 +6,7 @@ export interface Career { player_id: number; name: string; team: string; positio
 export interface Near extends Career { stat: Stat; value: number; mark: number; left: number }
 
 export function nextMark(value: number, stat: Stat, goalie: boolean): number {
-  if (!goalie && stat !== "g") for (const mark of [100, 500, 1000]) if (value < mark) return mark;
+  if (!goalie && stat !== "g") for (const mark of [300, 500, 1000]) if (value < mark) return mark;
   return (Math.floor(value / 100) + 1) * 100;
 }
 
