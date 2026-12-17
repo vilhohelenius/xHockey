@@ -1,7 +1,7 @@
 """CLI entry point for the point-streak table (Analytiikka > Pisteputket), run
 once a day as its own step of the digest workflow. Reads every skater game row
-of the current regular season from the NHL stats API (isGame=true, 10000 rows
-per page) and stores each skater's active streak and season-longest streak of
+of the current regular season from the NHL stats API (isGame=true, 7-day
+windows) and stores each skater's active streak and season-longest streak of
 consecutive games with at least one point (min 3 games)."""
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def _fetch_games(client: NHLClient, season_id: int) -> list[dict]:
     while day <= today:
         end = day + dt.timedelta(days=7)
         rows += client.skater_game_rows(
-            f"seasonId={season_id} and gameTypeId=2 and gameDate>='{day}' and gameDate<'{end}'"
+            f"gameTypeId=2 and gameDate>='{day}' and gameDate<'{end}'"
         )
         day = end
     return rows

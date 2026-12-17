@@ -170,13 +170,27 @@ def test_stats_query_pages_past_the_100_row_cap():
     assert session.calls == 2
 
 
-def test_stats_query_adds_a_unique_tie_breaker_so_pages_do_not_overlap():
+def test_stats_query_fetches_in_id_order_and_sorts_locally():
     client = NHLClient(session=FakeSession([]))
     seen = []
-    client._stats_pages = lambda resource, params: seen.append(params["sort"]) or []
+    rows = [{"playerId": 1, "points": 5, "goals": 1}, {"playerId": 2, "points": 9, "goals": 2},
+            {"playerId": 3, "points": 5, "goals": 3}, {"playerId": 4, "points": None, "goals": 0}]
+    client._stats_pages = lambda resource, params: seen.append(params["sort"]) or [dict(r) for r in rows]
 
-    client.skater_summary("x", '[{"property":"points","direction":"DESC"}]')
-    client.team_summary("x", "[]")
+    top = client.skater_summary("x", '[{"property":"points","direction":"DESC"},{"property":"goals","direction":"DESC"}]', 3)
+    client.team_summary("y", "[]")
 
-    assert seen[0].endswith('{"property":"playerId","direction":"ASC"}]')
-    assert seen[1] == "[]"
+    assert [r["playerId"] for r in top] == [2, 3, 1]
+    assert seen == ['[{"property":"playerId","direction":"ASC"}]', '[{"property":"teamId","direction":"ASC"}]']
+
+
+def test_canonical_rewrites_queries_into_the_shape_the_api_accepts():
+    from xhockey_sync.nhl_api import _canonical
+
+    season = _canonical({"cayenneExp": 'seasonId=20262027 and nationalityCode="FIN" and gameTypeId=2', "limit": -1})
+    dates = _canonical({"isGame": "true", "cayenneExp": "gameTypeId=2 and gameDate>='2026-12-01' and gameDate<'2026-12-08'", "limit": 10})
+
+    assert season == {"isAggregate": "false", "isGame": "false", "limit": 100,
+                      "cayenneExp": 'gameTypeId=2 and nationalityCode="FIN" and seasonId<=20262027 and seasonId>=20262027'}
+    assert dates["cayenneExp"] == 'gameDate<="2026-12-07 23:59:59" and gameDate>="2026-12-01" and gameTypeId=2'
+    assert (dates["isGame"], dates["limit"]) == ("true", 10)

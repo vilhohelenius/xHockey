@@ -8,7 +8,9 @@ https://github.com/Zmalski/NHL-API-Reference
 """
 from __future__ import annotations
 
+import datetime as dt
 import json
+import re
 import time
 
 import requests
@@ -30,6 +32,26 @@ _BACKOFF_SECONDS = 1.0
 # down, or the very next call just gets rate-limited again.
 _INITIAL_THROTTLE_SECONDS = 1.0
 _MAX_THROTTLE_SECONDS = 8.0
+
+
+def _canonical(params: dict) -> dict:
+    """Since Dec 2026 the stats API answers 400 "Unsupported request" unless
+    the query looks like the ones nhl.com sends: both isAggregate and isGame
+    set, limit 1-100, seasons as `seasonId<=X and seasonId>=X`, dates as
+    `gameDate<="D 23:59:59"`, and the cayenneExp clauses in alphabetical order."""
+    clauses = []
+    for c in params["cayenneExp"].split(" and "):
+        if m := re.fullmatch(r"seasonId=(\d+)", c):
+            clauses += [f"seasonId<={m[1]}", f"seasonId>={m[1]}"]
+        elif m := re.fullmatch(r"gameDate<'(.+)'", c):
+            clauses.append(f'gameDate<="{dt.date.fromisoformat(m[1]) - dt.timedelta(days=1)} 23:59:59"')
+        elif m := re.fullmatch(r"gameDate>='(.+)'", c):
+            clauses.append(f'gameDate>="{m[1]}"')
+        else:
+            clauses.append(c)
+    limit = params.get("limit", -1)
+    return {"isAggregate": "false", "isGame": "false", **params,
+            "cayenneExp": " and ".join(sorted(clauses)), "limit": limit if 0 < limit <= 100 else 100}
 
 
 class NHLClient:
@@ -121,21 +143,26 @@ class NHLClient:
         return self._get(f"/schedule/{date}")
 
     def _stats_query(self, resource: str, cayenne_exp: str, sort: str, limit: int) -> list[dict]:
-        """Query a season-long stats report (api.nhle.com/stats/rest)."""
-        if not resource.startswith("team/"):
-            # Paging needs a total order: with ties, the API can repeat a player
-            # on two pages and drop another.
-            tie_break = {"property": "playerId", "direction": "ASC"}
-            sort = json.dumps(json.loads(sort) + [tie_break], separators=(",", ":"))
+        """Query a season-long stats report (api.nhle.com/stats/rest). The API
+        only accepts a few sorts now (400 "SORT" on names or several keys), so
+        fetch every row in id order and apply the requested sort here."""
         key = ("stats", resource, cayenne_exp, sort, limit)
         if key not in self._cache:
-            self._cache[key] = self._stats_pages(resource, {"cayenneExp": cayenne_exp, "sort": sort, "limit": limit})
+            id_sort = '[{"property":"%s","direction":"ASC"}]' % ("teamId" if resource.startswith("team/") else "playerId")
+            rows = self._stats_pages(resource, {"cayenneExp": cayenne_exp, "sort": id_sort, "limit": -1})
+            for s in reversed(json.loads(sort)):  # stable sorts, last key first
+                prop, desc = s["property"], s["direction"] == "DESC"
+                # Missing values sort last either way.
+                rows.sort(key=lambda r: (r.get(prop) is not None, r.get(prop)) if desc else (r.get(prop) is None, r.get(prop)),
+                          reverse=desc)
+            self._cache[key] = rows[:limit] if limit > 0 else rows
         return self._cache[key]
 
     def _stats_pages(self, resource: str, params: dict) -> list[dict]:
-        """The API returns at most 100 rows per request (even with limit=-1),
-        so page with `start` until `total` (or a positive limit) is reached."""
+        """The API returns at most 100 rows per request, so page with `start`
+        until `total` (or a positive limit) is reached."""
         limit = params["limit"]
+        params = _canonical(params)
         rows: list[dict] = []
         while True:
             body = self._request(f"{STATS_BASE_URL}/{resource}", params={**params, "start": len(rows)}).json()
@@ -148,7 +175,8 @@ class NHLClient:
 
     def skater_game_rows(self, cayenne_exp: str) -> list[dict]:
         """One row per skater per game (isGame=true). The sort keeps paging
-        stable; the API caps `total` at 10000, so keep the date window narrow."""
+        stable; the API caps `total` at 10000, so keep the date window narrow.
+        It rejects seasonId together with gameDate, so filter by date only."""
         sort = '[{"property":"gameId","direction":"ASC"},{"property":"playerId","direction":"ASC"}]'
         return self._stats_pages("skater/summary", {"isGame": "true", "cayenneExp": cayenne_exp, "sort": sort, "limit": -1})
 

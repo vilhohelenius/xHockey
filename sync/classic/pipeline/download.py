@@ -137,7 +137,9 @@ def birth_dates(year):
     for kind in ("skater", "goalie"):
         start, total, seen = 0, 1, set()
         while start < total:
-            reply = get(f"{STATS}/{kind}/bios?limit=100&start={start}&sort=playerId&cayenneExp=seasonId={year}{year + 1}%20and%20gameTypeId=2")
+            # The API only takes nhl.com's own query shape (400 otherwise).
+            reply = get(f"{STATS}/{kind}/bios?isAggregate=false&isGame=false&sort=%5B%7B%22property%22:%22playerId%22,%22direction%22:%22ASC%22%7D%5D"
+                        f"&start={start}&limit=100&cayenneExp=gameTypeId=2%20and%20seasonId%3C={year}{year + 1}%20and%20seasonId%3E={year}{year + 1}")
             dates |= {str(r["playerId"]): r["birthDate"] for r in reply["data"] if r.get("birthDate")}
             seen |= {r["playerId"] for r in reply["data"]}
             start, total = start + 100, reply["total"]
