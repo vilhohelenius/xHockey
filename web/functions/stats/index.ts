@@ -44,9 +44,9 @@ const section = (cat: string, title: string, href: string, more: string, cards: 
 const STAT: Record<Stat, string> = { p: "P", g: "G", gp: "GP", w: "W" };
 
 /** Active players near a round career number, as list items. */
-export const milestoneItems = (rows: Career[]) => rows.map((r) => {
+const milestoneItems = (rows: Career[]) => rows.map((r) => {
   const n = r as ReturnType<typeof nearMarks>[number], range = within(n.stat, Boolean(n.goalie));
-  return `<li>${n.team ? logo(esc(n.team), 22) : "<span></span>"}<a href="/player/${n.player_id}">${esc(n.name)}</a><span class="ov-v">${n.mark} ${STAT[n.stat]}<small>${n.left} to go</small></span><span class="ov-bar"><i style="width:${Math.round((100 * (range - n.left + 1)) / (range + 1))}%"></i></span></li>`;
+  return `<li><img class="ov-face" src="https://assets.nhle.com/mugs/nhl/latest/${n.player_id}.png" alt="" width="26" height="26" loading="lazy"><span class="ov-name"><a href="/player/${n.player_id}">${esc(n.name)}</a>${n.team ? logo(esc(n.team), 18) : ""}</span><span class="ov-v">${n.mark} ${STAT[n.stat]}<small>${n.left} to go</small></span><span class="ov-bar"><i style="width:${Math.round((100 * (range - n.left + 1)) / (range + 1))}%"></i></span></li>`;
 }).join("");
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {

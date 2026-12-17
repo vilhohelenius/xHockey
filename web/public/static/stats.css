@@ -255,5 +255,14 @@ a.filter-btn { text-decoration: none; }
 .ov-mini h3 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 600; }
 .ov-mini p { margin: 0; color: var(--muted); font-size: 14px; flex: 1; }
 .ov-mini .ov-go { margin: 0 -16px; }
-.ov-wide { max-width: 640px; }
 .ov-note { margin-top: 24px; color: var(--muted); font-size: 13px; }
+.ov-face { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: var(--bg); }
+.ov-ms li:has(.ov-face) { grid-template-columns: 26px minmax(0, 1fr) auto; }
+.ov-name { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.ov-name a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-name img { flex: none; }
+/* Career > Milestone watch */
+.ms-table td small { color: var(--muted); font-weight: 500; }
+.ms-cell { width: 120px; }
+.ms-bar { display: block; height: 6px; border-radius: 3px; background: var(--border); min-width: 80px; }
+.ms-bar i { display: block; height: 100%; border-radius: 3px; background: var(--team, var(--accent)); }
