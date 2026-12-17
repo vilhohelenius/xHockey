@@ -1,6 +1,6 @@
 // One dictionary per language. `fi` is typed against `en`, so a missing key fails the typecheck.
 const en = {
-  nav: { scores: "Scores", games: "Games", standings: "Standings", stats: "Stats", teams: "Teams", forecasts: "Forecasts" },
+  nav: { scores: "Scores", games: "Games", standings: "Standings", stats: "Stats", nation: "Nation", teams: "Teams", forecasts: "Forecasts" },
   settings: "Settings",
   top: { schedule: "Schedule", primetime: "Prime time", bingo: "Bingo", archive: "Archive", overview: "Overview", advPlayers: "Players", career: "Career", advGoalies: "Goalies", advTeams: "Teams", lines: "Lines", compare: "Compare", best: "Best players", points: "Points", goalies: "Goalies", countries: "Countries", expected: "Expected", analytics: "Analytics", search: "Search players or teams", noMatch: "No matches." },
   front: {
@@ -118,7 +118,7 @@ const en = {
 export type Dict = typeof en;
 
 const fi: Dict = {
-  nav: { scores: "Tulokset", games: "Pelit", standings: "Sarjataulukko", stats: "Tilastot", teams: "Joukkueet", forecasts: "Ennusteet" },
+  nav: { scores: "Tulokset", games: "Pelit", standings: "Sarjataulukko", stats: "Tilastot", nation: "Maa", teams: "Joukkueet", forecasts: "Ennusteet" },
   settings: "Asetukset",
   top: { schedule: "Otteluohjelma", primetime: "Prime time", bingo: "Bingo", archive: "Arkisto", overview: "Yleiskatsaus", advPlayers: "Pelaajat", career: "Uratilastot", advGoalies: "Maalivahdit", advTeams: "Joukkueet", compare: "Vertailu", best: "Parhaat pelaajat", lines: "Ketjut", points: "Pistepörssi", goalies: "Maalivahdit", countries: "Maat", expected: "Odotetut", analytics: "Analytiikka", search: "Hae pelaajia tai joukkueita", noMatch: "Ei osumia." },
   front: {

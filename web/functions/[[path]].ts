@@ -14,7 +14,6 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   if (path === "/standings") return standingsPage(context);
   if (path === "/ennusteet") return Response.redirect(new URL("/forecasts", context.request.url).href, 301);
   if (path === "/teams") return Response.redirect(new URL("/standings", context.request.url).href, 301);
-  if (path === "/stats") return Response.redirect(new URL("/stats/players", context.request.url).href, 302);
   const t = dictFor(context.request);
   if (path === "/glossary") return glossaryPage(context);
   if (path === "/methodology") return methodologyPage(context);
