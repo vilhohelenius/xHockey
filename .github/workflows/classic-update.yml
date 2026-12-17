@@ -12,7 +12,7 @@ concurrency:
   group: xhockey-classic-update # two syncs at once would collide in D1
 
 env:
-  SEASONS: "2024 2025 2026" # season start years; add a new one after its first games
+  SEASONS: "2023 2024 2025 2026" # season start years; add a new one after its first games
 
 jobs:
   update:
