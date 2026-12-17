@@ -172,8 +172,9 @@ a.filter-btn { text-decoration: none; }
 
 /* Phone: give the numbers room. Narrow rank column, name hugging it, no position tag. */
 @media (max-width: 600px) {
-  .porssi-table .col-rank { width: 28px; min-width: 28px; max-width: 28px; padding-left: 6px; padding-right: 2px; }
-  .porssi-table th:nth-child(2) { left: 28px; padding-left: 4px; padding-right: 6px; }
+  /* :is() lifts these over the rules nested in .stats-page { } above, and still covers the cards. */
+  :is(.stats-page, body) .porssi-table .col-rank { width: 28px; min-width: 28px; max-width: 28px; padding-left: 6px; padding-right: 2px; }
+  :is(.stats-page, body) .porssi-table th:nth-child(2) { left: 28px; padding-left: 4px; padding-right: 6px; }
   .porssi-table .who { gap: 5px; }
   .porssi-table .who-img { width: 28px; height: 28px; }
   .porssi-table .who-tags .jersey { display: none; }
