@@ -5,6 +5,8 @@ import { who } from "../_shared/cardExtras.ts";
 import { escapeHtml as esc, render } from "../_shared/layout.ts";
 import { logo } from "../_shared/xh/tablePage.ts";
 import { teamColor } from "../_shared/xh/teamColors.ts";
+import { nearMarks, type Career } from "../_shared/milestoneWatch.ts";
+import { milestoneItems } from "./index.ts";
 
 type Row = Record<string, number | string | null>;
 // key: label, SQL value (also the sort order), decimals
@@ -23,6 +25,15 @@ const option = (value: string, label: string, current: string) => `<option value
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const q = new URL(request.url).searchParams;
+  const tabs = (watch: boolean) => `<nav class="seg"><a${watch ? "" : ' aria-current="true"'} href="/stats/career">Totals</a><a${watch ? ' aria-current="true"' : ""} href="/stats/career?view=watch">Milestone watch</a></nav>`;
+  if (q.get("view") === "watch") {
+    const careers = (await env.MH.prepare("SELECT player_id, name, team, position, nation, goalie, gp, g, p, w FROM player_career WHERE active = 1 AND game_type = 2").all<Career>()
+      .catch(() => ({ results: [] as Career[] }))).results;
+    const near = nearMarks(careers);
+    return render(request, { path: "/stats/career", title: "Milestone watch", content: `<link rel="stylesheet" href="/static/stats.css"><div class="stats-page"><div class="page-header"><h1>Career</h1></div>${tabs(true)}
+      <p class="subtitle">Active players close to a round regular season number: points and games at 100, 500, 1000 and every 100 after (listed within 25), goals, goalie wins and goalie games every 100 (within 10).</p>
+      <div class="ov"><article class="ov-card ov-wide" style="--c:var(--c-more)">${near.length ? `<ol class="ov-ms">${milestoneItems(near)}</ol>` : `<p class="ov-pad">Nobody is close right now.</p>`}</article></div></div>` });
+  }
   const goalie = q.get("type") === "goalies";
   const playoffs = q.get("games") === "playoffs";
   const columns = [...(goalie ? GOALIE : SKATER), ...DRAFT];
@@ -83,7 +94,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const filtered = [active, draft, pos, nation, name, mingp !== null].filter(Boolean).length;
 
   return render(request, { path: "/stats/career", title: "Career", content: `<div class="stats-page"><link rel="stylesheet" href="/static/stats.css"><script src="/static/stats.js" defer></script>
-    <div class="page-header"><h1>Career</h1></div>
+    <div class="page-header"><h1>Career</h1></div>${tabs(false)}
     ${seg([["Skaters", !goalie, link({ type: "", sort: "", dir: "", pos: "" })], ["Goalies", goalie, link({ type: "goalies", sort: "", dir: "", pos: "" })]])}
     ${seg([["Regular season", !playoffs, link({ games: "" })], ["Playoffs", playoffs, link({ games: "playoffs" })]])}
     <details class="filter-panel">

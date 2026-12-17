@@ -204,3 +204,56 @@ a.filter-btn { text-decoration: none; }
   .stats-page .min-gp input { width: 60px; height: 36px; box-sizing: border-box; text-align: center; border-radius: 10px; }
   .stats-page .sort-controls { display: contents; }
 }
+
+/* Stats overview (/stats): category coloured leader cards, one swipeable row per category. */
+.ov { --c-players: #B07A00; --c-teams: #1F6FEB; --c-goalies: #0B8A78; --c-lines: #7C4DEB; --c-more: #D93D42; }
+:root[data-theme="dark"] .ov { --c-players: #F5C84C; --c-teams: #5B9DFF; --c-goalies: #2DD4BF; --c-lines: #A78BFA; --c-more: #FF6B6B; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ov { --c-players: #F5C84C; --c-teams: #5B9DFF; --c-goalies: #2DD4BF; --c-lines: #A78BFA; --c-more: #FF6B6B; } }
+.ov-hero { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; }
+.ov-hero h1 { margin: 0; }
+.ov-search { margin: 12px 0 8px; }
+.ov-search input { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--card-bg); color: var(--text); font: inherit; }
+.ov-cat { margin-top: 26px; }
+.ov-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.ov-head h2 { display: flex; align-items: center; gap: 10px; margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 30px; }
+.ov-head h2::before { content: ""; width: 6px; height: 26px; border-radius: 3px; background: var(--c); }
+.ov-head a { color: var(--c); font-weight: 600; font-size: 14px; text-decoration: none; }
+.ov-row { contain: inline-size; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(260px, 1fr); gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 6px; }
+@media (max-width: 700px) { .ov-row { grid-auto-columns: 84%; } }
+.ov-card { position: relative; display: flex; flex-direction: column; scroll-snap-align: start; background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; color: var(--text); text-decoration: none; }
+.ov-card a { color: inherit; text-decoration: none; }
+.ov-card a:hover { text-decoration: underline; }
+.ov-label { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--c); }
+.ov-label em { font-style: normal; letter-spacing: 0; text-transform: none; color: var(--muted); font-weight: 500; text-align: right; }
+.ov-pad { padding: 14px 14px 4px; margin: 0; }
+.ov-lead { position: relative; display: grid; grid-template-columns: auto 1fr auto; align-items: end; column-gap: 10px; min-height: 132px; padding: 14px 14px 10px; overflow: hidden;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--c) 22%, transparent), transparent 70%); }
+.ov-lead .ov-label { grid-column: 1 / -1; align-self: start; position: relative; z-index: 1; }
+.ov-mug { height: 84px; width: auto; margin: -6px 0 -10px -6px; position: relative; z-index: 1; }
+.ov-crest { position: absolute; right: -18px; top: -10px; opacity: .14; pointer-events: none; }
+.ov-crest img { width: 150px; height: 150px; }
+.ov-lead:not(:has(.ov-mug)) .ov-who { grid-column: 1 / 3; }
+.ov-who { min-width: 0; position: relative; z-index: 1; }
+.ov-who strong { display: block; font-size: 17px; overflow-wrap: anywhere; }
+.ov-who small { color: var(--muted); font-size: 13px; }
+.ov-who .line-names { display: flex; flex-wrap: wrap; }
+.ov-big { position: relative; z-index: 1; font-family: var(--font-display); font-size: 46px; line-height: .85; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ov-card ol { list-style: none; margin: 0; padding: 4px 14px 10px; flex: 1; }
+.ov-card li { display: grid; grid-template-columns: 18px 22px minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.ov-card li > b { color: var(--muted); font-weight: 500; }
+.ov-card li > a, .ov-card li .line-names { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-card li .line-names { display: block; }
+.ov .name-short { display: none; }
+.ov-v { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.ov-v small { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+.ov-bar { grid-column: 3 / 5; height: 4px; border-radius: 2px; background: var(--border); margin-top: -2px; }
+.ov-bar i { display: block; height: 100%; border-radius: 2px; background: var(--c); }
+.ov-ms li { grid-template-columns: 22px minmax(0, 1fr) auto; }
+.ov-ms .ov-bar { grid-column: 2 / 4; }
+.ov-go { display: block; padding: 9px 14px; border-top: 1px solid var(--border); font-size: 13px; font-weight: 600; color: var(--c) !important; }
+.ov-mini { padding: 16px 16px 0; gap: 8px; background: linear-gradient(160deg, color-mix(in srgb, var(--c) 16%, transparent), transparent 60%), var(--card-bg); }
+.ov-mini h3 { margin: 0; font-family: var(--font-display); font-size: 26px; font-weight: 600; }
+.ov-mini p { margin: 0; color: var(--muted); font-size: 14px; flex: 1; }
+.ov-mini .ov-go { margin: 0 -16px; }
+.ov-wide { max-width: 640px; }
+.ov-note { margin-top: 24px; color: var(--muted); font-size: 13px; }
