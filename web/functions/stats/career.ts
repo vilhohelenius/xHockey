@@ -5,8 +5,7 @@ import { who } from "../_shared/cardExtras.ts";
 import { escapeHtml as esc, render } from "../_shared/layout.ts";
 import { logo } from "../_shared/xh/tablePage.ts";
 import { teamColor } from "../_shared/xh/teamColors.ts";
-import { nearMarks, type Career } from "../_shared/milestoneWatch.ts";
-import { milestoneItems } from "./index.ts";
+import { nearMarks, within, type Career } from "../_shared/milestoneWatch.ts";
 
 type Row = Record<string, number | string | null>;
 // key: label, SQL value (also the sort order), decimals
@@ -30,9 +29,19 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     const careers = (await env.MH.prepare("SELECT player_id, name, team, position, nation, goalie, gp, g, p, w FROM player_career WHERE active = 1 AND game_type = 2").all<Career>()
       .catch(() => ({ results: [] as Career[] }))).results;
     const near = nearMarks(careers);
-    return render(request, { path: "/stats/career", title: "Milestone watch", content: `<link rel="stylesheet" href="/static/stats.css"><div class="stats-page"><div class="page-header"><h1>Career</h1></div>${tabs(true)}
-      <p class="subtitle">Active players close to a round regular season number: points and games at 100, 500, 1000 and every 100 after (listed within 25), goals, goalie wins and goalie games every 100 (within 10).</p>
-      <div class="ov"><article class="ov-card ov-wide" style="--c:var(--c-more)">${near.length ? `<ol class="ov-ms">${milestoneItems(near)}</ol>` : `<p class="ov-pad">Nobody is close right now.</p>`}</article></div></div>` });
+    const LABEL = { p: "points", g: "goals", gp: "games", w: "wins" };
+    const body = near.map((n, i) => {
+      const team = esc(n.team), range = within(n.stat, Boolean(n.goalie)), pct = Math.round((100 * (range - n.left + 1)) / (range + 1));
+      return `<tr style="--team:${teamColor(n.team)}"><td class="col-rank">${i + 1}</td><th scope="row"><span class="team-cell">${who(n.player_id, n.name, `https://assets.nhle.com/mugs/nhl/latest/${n.player_id}.png`, n.nation, undefined,
+        `${team ? `<span title="${team}">${logo(team, 26)}<span class="sr-only">${team}</span></span>` : ""}<small class="jersey">${esc(n.position)}</small>`)}</span></th>
+        <td class="stat-strong">${n.mark} <small>${LABEL[n.stat]}</small></td><td>${n.value}</td><td>${n.left}</td><td class="ms-cell"><span class="ms-bar"><i style="width:${pct}%"></i></span></td></tr>`;
+    }).join("");
+    return render(request, { path: "/stats/career", title: "Milestone watch", content: `<div class="stats-page"><link rel="stylesheet" href="/static/stats.css"><script src="/static/stats.js" defer></script>
+      <div class="page-header"><h1>Career</h1></div>${tabs(true)}
+      <p class="subtitle">Active players close to a round regular season number: points and games at 100, 500, 1000 and every 100 after (listed within 25); goals, goalie wins and goalie games every 100 (within 10). Closest first.</p>
+      ${body ? `<div class="table-wrap" tabindex="0" role="region" aria-label="Milestone watch"><table class="porssi-table ms-table">
+        <thead><tr><th class="col-rank" scope="col">#</th><th scope="col">Player</th><th scope="col">Milestone</th><th scope="col">Now</th><th scope="col">To go</th><th scope="col"><span class="sr-only">Progress</span></th></tr></thead>
+        <tbody>${body}</tbody></table></div>` : `<p class="empty-note">Nobody is close right now.</p>`}</div>` });
   }
   const goalie = q.get("type") === "goalies";
   const playoffs = q.get("games") === "playoffs";
