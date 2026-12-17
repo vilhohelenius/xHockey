@@ -266,3 +266,14 @@ a.filter-btn { text-decoration: none; }
 .ms-cell { width: 120px; }
 .ms-bar { display: block; height: 6px; border-radius: 3px; background: var(--border); min-width: 80px; }
 .ms-bar i { display: block; height: 100%; border-radius: 3px; background: var(--team, var(--accent)); }
+@media (max-width: 600px) {
+  .stats-page .ms-table :is(.ms-now, .ms-cell) { display: none; }
+  .stats-page .ms-table :is(th, td) { padding-left: 3px; padding-right: 3px; }
+  .stats-page .ms-table td small { display: block; font-size: 0.7rem; margin-top: 2px; }
+  .stats-page .ms-table thead th { font-size: 0.85rem; white-space: normal; }
+  .stats-page .ms-table .flag-img { display: none; }
+  .stats-page .ms-table .who-img { width: 24px; height: 24px; }
+  .stats-page .ms-table .who-tags img { width: 18px; height: 18px; }
+  .stats-page .ms-table .col-rank { width: 28px; min-width: 28px; max-width: 28px; padding: 0 2px; }
+  .stats-page .ms-table th:nth-child(2) { left: 28px; }
+}
