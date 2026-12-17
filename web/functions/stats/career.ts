@@ -34,13 +34,13 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
       const team = esc(n.team), range = within(n.stat, Boolean(n.goalie)), pct = Math.round((100 * (range - n.left + 1)) / (range + 1));
       return `<tr style="--team:${teamColor(n.team)}"><td class="col-rank">${i + 1}</td><th scope="row"><span class="team-cell">${who(n.player_id, n.name, `https://assets.nhle.com/mugs/nhl/latest/${n.player_id}.png`, n.nation, undefined,
         `${team ? `<span title="${team}">${logo(team, 26)}<span class="sr-only">${team}</span></span>` : ""}<small class="jersey">${esc(n.position)}</small>`)}</span></th>
-        <td class="stat-strong">${n.mark} <small>${LABEL[n.stat]}</small></td><td>${n.value}</td><td>${n.left}</td><td class="ms-cell"><span class="ms-bar"><i style="width:${pct}%"></i></span></td></tr>`;
+        <td class="stat-strong">${n.mark} <small>${LABEL[n.stat]}</small></td><td class="ms-now">${n.value}</td><td>${n.left}</td><td class="ms-cell"><span class="ms-bar"><i style="width:${pct}%"></i></span></td></tr>`;
     }).join("");
     return render(request, { path: "/stats/career", title: "Milestone watch", content: `<div class="stats-page"><link rel="stylesheet" href="/static/stats.css"><script src="/static/stats.js" defer></script>
       <div class="page-header"><h1>Career</h1></div>${tabs(true)}
       <p class="subtitle">Active players close to a round regular season number: points and games at 100, 500, 1000 and every 100 after (listed within 25); goals, goalie wins and goalie games every 100 (within 10). Closest first.</p>
       ${body ? `<div class="table-wrap" tabindex="0" role="region" aria-label="Milestone watch"><table class="porssi-table ms-table">
-        <thead><tr><th class="col-rank" scope="col">#</th><th scope="col">Player</th><th scope="col">Milestone</th><th scope="col">Now</th><th scope="col">To go</th><th scope="col"><span class="sr-only">Progress</span></th></tr></thead>
+        <thead><tr><th class="col-rank" scope="col">#</th><th scope="col">Player</th><th scope="col">Milestone</th><th scope="col" class="ms-now">Now</th><th scope="col">To go</th><th scope="col" class="ms-cell"><span class="sr-only">Progress</span></th></tr></thead>
         <tbody>${body}</tbody></table></div>` : `<p class="empty-note">Nobody is close right now.</p>`}</div>` });
   }
   const goalie = q.get("type") === "goalies";
