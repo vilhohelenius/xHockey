@@ -8,7 +8,7 @@ from __future__ import annotations
 import datetime as dt
 import os
 
-from .d1_sync import D1Client, _insert_rows
+from .d1_sync import D1Client, _replace_table
 from .nhl_api import NHLClient
 from .suomiporssi import current_season_id
 
@@ -108,15 +108,25 @@ def compute_all_streaks(games: list[dict], season_id: int) -> list[dict]:
     return out
 
 
+def _store(d1: D1Client, table: str, columns: list[str], key: tuple[str, ...], rows: list[dict]) -> None:
+    """Writes only the rows that changed and deletes streaks that are gone (D1 bills row writes)."""
+    if not rows:  # games were fetched, so no streaks is the real answer
+        d1.execute(f"DELETE FROM {table}")
+        return
+    _replace_table(d1, table, f"INSERT INTO {table} ({', '.join(columns)}) VALUES", [[r[c] for c in columns] for r in rows], key)
+
+
 def run() -> None:
     d1 = D1Client(os.environ["CF_ACCOUNT_ID"], os.environ["CF_D1_DATABASE_ID"], os.environ["CF_API_TOKEN"])
     client = NHLClient()
     season_id = current_season_id(client)
     games = _fetch_games(client, season_id)
+    if not games:  # an empty fetch must not wipe the tables
+        print("No game rows fetched: point streaks kept as they were.")
+        return
     rows = compute_streaks(games, season_id)
-    d1.execute("DELETE FROM skater_point_streaks")
-    _insert_rows(d1, "skater_point_streaks", _COLUMNS, rows)
-    print(f"Point streaks: {len(rows)} row(s) written.")
+    _store(d1, "skater_point_streaks", _COLUMNS, ("player_id", "kind"), rows)
+    print(f"Point streaks: {len(rows)} row(s).")
     # xHockey's table: all long streaks, several per player. Created here so no manual DDL is needed.
     d1.execute(
         "CREATE TABLE IF NOT EXISTS point_streaks (player_id INTEGER NOT NULL, kind TEXT NOT NULL, season_id INTEGER NOT NULL, "
@@ -125,10 +135,8 @@ def run() -> None:
         "PRIMARY KEY (player_id, kind, start_date))"
     )
     all_rows = compute_all_streaks(games, season_id)
-    if games:  # an empty fetch must not wipe the table
-        d1.execute("DELETE FROM point_streaks")
-        _insert_rows(d1, "point_streaks", _ALL_COLUMNS, all_rows)
-    print(f"All point streaks: {len(all_rows)} row(s) written.")
+    _store(d1, "point_streaks", _ALL_COLUMNS, ("player_id", "kind", "start_date"), all_rows)
+    print(f"All point streaks: {len(all_rows)} row(s).")
 
 
 if __name__ == "__main__":

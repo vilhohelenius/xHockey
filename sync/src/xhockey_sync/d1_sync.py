@@ -30,7 +30,11 @@ ON CONFLICT(game_id) DO UPDATE SET
     is_finished = excluded.is_finished,
     final_type = excluded.final_type,
     updated_at = excluded.updated_at
+WHERE away_score IS NOT excluded.away_score OR home_score IS NOT excluded.home_score
+    OR game_state IS NOT excluded.game_state OR is_finished IS NOT excluded.is_finished
+    OR final_type IS NOT excluded.final_type
 """
+# The WHERE above: an unchanged game (most of the ~100 per 10-min run) costs no D1 row write; nothing reads updated_at.
 
 
 class D1Client:
@@ -152,27 +156,34 @@ def _goalie_params(row, season_id: int, synced_at: str) -> list:
 _ROWS_PER_INSERT = 100  # keeps a statement under D1's 100 KB limit
 
 
-def _insert_many(client: D1Client, sql: str, rows: list[list]) -> None:
+def _insert_many(client: D1Client, sql: str, rows: list[list], tail: str = "") -> None:
     """Runs a single-row INSERT ... VALUES (?, ...) statement as multi-row
-    inserts with inlined literals: one HTTP call per row is far too slow."""
+    inserts with inlined literals: one HTTP call per row is far too slow.
+    `tail` (an ON CONFLICT clause) goes after the VALUES list."""
     head = sql[: sql.index("VALUES") + len("VALUES")]
     for start in range(0, len(rows), _ROWS_PER_INSERT):
-        values = ",".join(
-            "(" + ",".join("NULL" if v is None else _sql_literal(v) for v in row) + ")"
-            for row in rows[start : start + _ROWS_PER_INSERT]
-        )
-        client.execute(f"{head} {values}")
+        client.execute(f"{head} {_literal_rows(rows[start : start + _ROWS_PER_INSERT])}{tail}")
 
 
-def _replace_table(client: D1Client, table: str, sql: str, rows: list[list], synced_at: str) -> None:
-    """Swaps a table's contents without a window where it is empty: upsert the new rows (PK player_id),
-    then delete whatever the sync did not touch (a player who dropped out of the list). If an insert
-    fails midway the old rows stay, instead of the page showing an empty list until the next good run.
-    An empty result (NHL API hiccup) keeps the old rows. The last column of every row is updated_at."""
+def _literal_rows(rows: list[list]) -> str:
+    return ",".join("(" + ",".join("NULL" if v is None else _sql_literal(v) for v in row) + ")" for row in rows)
+
+
+def _replace_table(client: D1Client, table: str, sql: str, rows: list[list], key: tuple[str, ...] = ("player_id",)) -> None:
+    """Swaps a table's contents without a window where it is empty, writing only what changed (D1
+    bills row writes): upsert the new rows, rewriting an existing row only when a column other than
+    updated_at differs, then delete the keys this sync did not return (a player who dropped out of
+    the list). If an insert fails midway the old rows stay. An empty result (NHL API hiccup) keeps
+    the old rows. `key` = the primary key columns."""
     if not rows:
         return
-    _insert_many(client, sql.replace("INSERT INTO", "INSERT OR REPLACE INTO", 1), rows)
-    client.execute(f"DELETE FROM {table} WHERE updated_at <> ?", [synced_at])
+    columns = [c.strip() for c in sql[sql.index("(") + 1 : sql.index(")")].split(",")]
+    values = [c for c in columns if c not in key]
+    update = ", ".join(f"{c} = excluded.{c}" for c in values)
+    changed = " OR ".join(f"{c} IS NOT excluded.{c}" for c in values if c != "updated_at")
+    _insert_many(client, sql, rows, f" ON CONFLICT({', '.join(key)}) DO UPDATE SET {update} WHERE {changed}")
+    keys = _literal_rows([[row[columns.index(k)] for k in key] for row in rows])
+    client.execute(f"DELETE FROM {table} WHERE ({', '.join(key)}) NOT IN (VALUES {keys})")
 
 
 def sync_skater_stats(client: D1Client, rows: list, season_id: int) -> int:
@@ -181,19 +192,19 @@ def sync_skater_stats(client: D1Client, rows: list, season_id: int) -> int:
     top-N leaderboard, so a player who drops out of it needs to disappear
     from the table too, not just never get updated again."""
     synced_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-    _replace_table(client, "skater_season_stats", _INSERT_SKATER_WITH_SHOTS_SQL, [_skater_params(row, season_id, synced_at)[:-1] + [row.shots, synced_at] for row in rows], synced_at)
+    _replace_table(client, "skater_season_stats", _INSERT_SKATER_WITH_SHOTS_SQL, [_skater_params(row, season_id, synced_at)[:-1] + [row.shots, synced_at] for row in rows])
     return len(rows)
 
 
 def sync_goalie_stats(client: D1Client, rows: list, season_id: int) -> int:
     synced_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-    _replace_table(client, "goalie_season_stats", _INSERT_GOALIE_SQL, [_goalie_params(row, season_id, synced_at) for row in rows], synced_at)
+    _replace_table(client, "goalie_season_stats", _INSERT_GOALIE_SQL, [_goalie_params(row, season_id, synced_at) for row in rows])
     return len(rows)
 
 
 def sync_rookie_stats(client: D1Client, rows: list, season_id: int) -> int:
     synced_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-    _replace_table(client, "rookie_season_stats", _INSERT_ROOKIE_SQL, [_skater_params(row, season_id, synced_at) for row in rows], synced_at)
+    _replace_table(client, "rookie_season_stats", _INSERT_ROOKIE_SQL, [_skater_params(row, season_id, synced_at) for row in rows])
     return len(rows)
 
 
@@ -233,13 +244,13 @@ def sync_finnish_skaters(client: D1Client, rows: list, season_id: int) -> int:
     """Replaces the whole finnish_skater_stats table -- same delete-then-
     reinsert reasoning as the other leaderboard tables above."""
     synced_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-    _replace_table(client, "finnish_skater_stats", _INSERT_FINNISH_SKATER_SQL, [_finnish_skater_params(row, season_id, synced_at) for row in rows], synced_at)
+    _replace_table(client, "finnish_skater_stats", _INSERT_FINNISH_SKATER_SQL, [_finnish_skater_params(row, season_id, synced_at) for row in rows])
     return len(rows)
 
 
 def sync_finnish_goalies(client: D1Client, rows: list, season_id: int) -> int:
     synced_at = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
-    _replace_table(client, "finnish_goalie_stats", _INSERT_FINNISH_GOALIE_SQL, [_finnish_goalie_params(row, season_id, synced_at) for row in rows], synced_at)
+    _replace_table(client, "finnish_goalie_stats", _INSERT_FINNISH_GOALIE_SQL, [_finnish_goalie_params(row, season_id, synced_at) for row in rows])
     return len(rows)
 
 
@@ -377,8 +388,8 @@ def sync_team_rosters(client: D1Client, rosters: dict) -> tuple[int, int]:
         for abbrev, (_, goalies) in rosters.items()
         for row in goalies
     ]
-    _replace_table(client, "team_roster_skaters", _INSERT_ROSTER_SKATER_SQL, skater_rows, synced_at)
-    _replace_table(client, "team_roster_goalies", _INSERT_ROSTER_GOALIE_SQL, goalie_rows, synced_at)
+    _replace_table(client, "team_roster_skaters", _INSERT_ROSTER_SKATER_SQL, skater_rows)
+    _replace_table(client, "team_roster_goalies", _INSERT_ROSTER_GOALIE_SQL, goalie_rows)
     return len(skater_rows), len(goalie_rows)
 
 

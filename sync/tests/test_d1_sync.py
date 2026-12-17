@@ -29,7 +29,7 @@ from xhockey_sync.suomiporssi import GoalieLeaderboardRow, LeaderboardRow
 
 def _values(call):
     """First row of a batched insert's inlined VALUES list, as Python values."""
-    literals = call["json"]["sql"].split("VALUES ", 1)[1]
+    literals = call["json"]["sql"].split("VALUES ", 1)[1].split(" ON CONFLICT", 1)[0]
     return list(ast.literal_eval(literals.split("),(")[0].strip("()").join("[]")))
 
 
@@ -188,8 +188,8 @@ def test_sync_skater_stats_upserts_then_deletes_stale_rows():
 
     assert count == 1
     assert len(session.calls) == 2
-    assert session.calls[0]["json"]["sql"].strip().startswith("INSERT OR REPLACE INTO skater_season_stats")
-    assert session.calls[1]["json"]["sql"] == "DELETE FROM skater_season_stats WHERE updated_at <> ?"
+    assert session.calls[0]["json"]["sql"].strip().startswith("INSERT INTO skater_season_stats")
+    assert session.calls[1]["json"]["sql"].startswith("DELETE FROM skater_season_stats WHERE (player_id) NOT IN (VALUES (")
     insert_params = _values(session.calls[0])
     assert insert_params[0] == 1  # player_id
     assert insert_params[1] == 20262027  # season_id
@@ -204,8 +204,8 @@ def test_sync_goalie_stats_upserts_then_deletes_stale_rows():
     count = sync_goalie_stats(client, [GOALIE], 20262027)
 
     assert count == 1
-    assert session.calls[0]["json"]["sql"].strip().startswith("INSERT OR REPLACE INTO goalie_season_stats")
-    assert session.calls[1]["json"]["sql"] == "DELETE FROM goalie_season_stats WHERE updated_at <> ?"
+    assert session.calls[0]["json"]["sql"].strip().startswith("INSERT INTO goalie_season_stats")
+    assert session.calls[1]["json"]["sql"].startswith("DELETE FROM goalie_season_stats WHERE (player_id) NOT IN (VALUES (")
     insert_params = _values(session.calls[0])
     assert insert_params[0] == 2
     assert insert_params[2] == "Jeremy Swayman"
@@ -220,8 +220,8 @@ def test_sync_rookie_stats_reuses_the_skater_shape_into_its_own_table():
     count = sync_rookie_stats(client, [SKATER], 20262027)
 
     assert count == 1
-    assert session.calls[0]["json"]["sql"].strip().startswith("INSERT OR REPLACE INTO rookie_season_stats")
-    assert session.calls[1]["json"]["sql"] == "DELETE FROM rookie_season_stats WHERE updated_at <> ?"
+    assert session.calls[0]["json"]["sql"].strip().startswith("INSERT INTO rookie_season_stats")
+    assert session.calls[1]["json"]["sql"].startswith("DELETE FROM rookie_season_stats WHERE (player_id) NOT IN (VALUES (")
     assert _values(session.calls[0])[2] == "Connor McDavid"
 
 
@@ -262,8 +262,8 @@ def test_sync_finnish_skaters_upserts_then_deletes_stale_rows():
     count = sync_finnish_skaters(client, [FIN_SKATER], 20262027)
 
     assert count == 1
-    assert session.calls[0]["json"]["sql"].strip().startswith("INSERT OR REPLACE INTO finnish_skater_stats")
-    assert session.calls[1]["json"]["sql"] == "DELETE FROM finnish_skater_stats WHERE updated_at <> ?"
+    assert session.calls[0]["json"]["sql"].strip().startswith("INSERT INTO finnish_skater_stats")
+    assert session.calls[1]["json"]["sql"].startswith("DELETE FROM finnish_skater_stats WHERE (player_id) NOT IN (VALUES (")
     insert_params = _values(session.calls[0])
     assert insert_params[0] == 3  # player_id
     assert insert_params[1] == 20262027  # season_id
@@ -279,8 +279,8 @@ def test_sync_finnish_goalies_upserts_then_deletes_stale_rows():
     count = sync_finnish_goalies(client, [FIN_GOALIE], 20262027)
 
     assert count == 1
-    assert session.calls[0]["json"]["sql"].strip().startswith("INSERT OR REPLACE INTO finnish_goalie_stats")
-    assert session.calls[1]["json"]["sql"] == "DELETE FROM finnish_goalie_stats WHERE updated_at <> ?"
+    assert session.calls[0]["json"]["sql"].strip().startswith("INSERT INTO finnish_goalie_stats")
+    assert session.calls[1]["json"]["sql"].startswith("DELETE FROM finnish_goalie_stats WHERE (player_id) NOT IN (VALUES (")
     insert_params = _values(session.calls[0])
     assert insert_params[0] == 4
     assert insert_params[2] == "Juuse Saros"
@@ -435,10 +435,10 @@ def test_sync_team_rosters_replaces_the_whole_table_across_every_team():
 
     assert skater_count == 1
     assert goalie_count == 1
-    assert "INSERT OR REPLACE INTO team_roster_skaters" in session.calls[0]["json"]["sql"]
-    assert "INSERT OR REPLACE INTO team_roster_goalies" in session.calls[2]["json"]["sql"]
-    assert session.calls[1]["json"]["sql"] == "DELETE FROM team_roster_skaters WHERE updated_at <> ?"
-    assert session.calls[3]["json"]["sql"] == "DELETE FROM team_roster_goalies WHERE updated_at <> ?"
+    assert "INSERT INTO team_roster_skaters" in session.calls[0]["json"]["sql"]
+    assert "INSERT INTO team_roster_goalies" in session.calls[2]["json"]["sql"]
+    assert session.calls[1]["json"]["sql"].startswith("DELETE FROM team_roster_skaters WHERE (player_id) NOT IN (VALUES (")
+    assert session.calls[3]["json"]["sql"].startswith("DELETE FROM team_roster_goalies WHERE (player_id) NOT IN (VALUES (")
 
     skater_params = _values(session.calls[0])
     assert skater_params[0] == 5  # player_id
@@ -551,3 +551,41 @@ def test_empty_rosters_keep_the_old_rows():
 
     assert sync_team_rosters(client, {"TOR": ([], [])}) == (0, 0)
     assert session.calls == []
+
+
+def _sqlite_d1():
+    db = sqlite3.connect(":memory:")
+    db.executescript(Path("d1/schema.sql").read_text())
+
+    class SqliteD1:
+        def execute(self, sql, params=None):
+            db.execute(sql, params or [])
+
+    return db, SqliteD1()
+
+
+def test_unchanged_rows_cost_no_writes_and_dropped_players_are_deleted():
+    db, d1 = _sqlite_d1()
+    players = [dataclasses.replace(ROSTER_SKATER, player_id=i) for i in range(3)]
+    sync_team_rosters(d1, {"CHI": (players, [ROSTER_GOALIE])})
+    before = db.total_changes
+    sync_team_rosters(d1, {"CHI": (players, [ROSTER_GOALIE])})  # a later run: only updated_at would differ
+    assert db.total_changes == before
+
+    players[1] = dataclasses.replace(players[1], points=10)
+    sync_team_rosters(d1, {"CHI": (players[:2], [ROSTER_GOALIE])})  # player 1 scored, player 2 left
+    assert db.total_changes == before + 2
+    assert db.execute("SELECT player_id, points FROM team_roster_skaters ORDER BY player_id").fetchall() == [(0, 9), (1, 10)]
+
+
+def test_unchanged_games_cost_no_writes():
+    db, d1 = _sqlite_d1()
+    sync_schedule(d1, PAGE)
+    before = db.total_changes
+    sync_schedule(d1, PAGE)
+    assert db.total_changes == before
+
+    live = dataclasses.replace(PAGE.days[1].games[0], game_state="LIVE", away=TeamInfo(abbrev="BOS", name="Bruins", logo="bos.svg", score=1))
+    sync_schedule(d1, SchedulePage(as_of_date=PAGE.as_of_date, days=[PAGE.days[0], ScheduleDay(date="2026-01-16", games=[live])]))
+    assert db.total_changes == before + 1
+    assert db.execute("SELECT game_state, away_score FROM games WHERE game_id = 2").fetchone() == ("LIVE", 1)

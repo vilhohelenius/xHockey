@@ -60,9 +60,12 @@ def write_career(d1: D1Client, rows: list[list]) -> int:
     old = {(r["player_id"], r["game_type"]): [r[c] for c in COLUMNS] for r in stored}
     changed = [row for row in rows if old.get((row[0], row[1])) != row]
     values = ", ".join(f"json_extract(value, '$[{i}]')" for i in range(len(COLUMNS)))
+    # An in-place update, not INSERT OR REPLACE (a delete plus an insert, with their index writes).
+    # `WHERE true` is SQLite's required separator between INSERT ... SELECT and ON CONFLICT.
+    update = ", ".join(f"{c} = excluded.{c}" for c in COLUMNS[2:])
     for i in range(0, len(changed), 400):  # one bound param per query, however many rows
-        d1.execute(f"INSERT OR REPLACE INTO player_career ({', '.join(COLUMNS)}) SELECT {values} FROM json_each(?)",
-                   [json.dumps(changed[i:i + 400])])
+        d1.execute(f"INSERT INTO player_career ({', '.join(COLUMNS)}) SELECT {values} FROM json_each(?) WHERE true "
+                   f"ON CONFLICT(player_id, game_type) DO UPDATE SET {update}", [json.dumps(changed[i:i + 400])])
     return len(changed)
 
 
