@@ -31,3 +31,32 @@ def test_all_streaks_floors_and_several_per_player():
     active = [r for r in rows if r["kind"] == "active"]
     assert best == [8, 9] and len(active) == 1 and active[0]["games"] == 5 and active[0]["ongoing"] == 1
     assert not any(r["ongoing"] for r in rows if r["games"] == 9)
+
+
+def test_store_writes_only_changed_streaks():
+    import sqlite3
+    from pathlib import Path
+
+    from xhockey_sync.sync_streaks import _COLUMNS, _store
+
+    db = sqlite3.connect(":memory:")
+    db.executescript(Path("d1/schema.sql").read_text())
+
+    class D1:
+        def execute(self, sql, params=None):
+            db.execute(sql, params or [])
+
+    key = ("player_id", "kind")
+    games = [g(1, d, p) for d, p in enumerate([1, 1, 1, 1, 0, 2, 1, 1], 1)]
+    _store(D1(), "skater_point_streaks", _COLUMNS, key, compute_streaks(games, 20262027))
+    before = db.total_changes
+    _store(D1(), "skater_point_streaks", _COLUMNS, key, compute_streaks(games, 20262027))
+    assert db.total_changes == before  # unchanged: no writes
+
+    games.append(g(1, 9, 0))  # the active streak ends: one row deleted, the best one untouched
+    _store(D1(), "skater_point_streaks", _COLUMNS, key, compute_streaks(games, 20262027))
+    assert db.total_changes == before + 1
+    assert db.execute("SELECT kind FROM skater_point_streaks").fetchall() == [("best",)]
+
+    _store(D1(), "skater_point_streaks", _COLUMNS, key, [])  # games fetched but no streaks left
+    assert db.execute("SELECT count(*) FROM skater_point_streaks").fetchone() == (0,)
