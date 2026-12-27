@@ -19,7 +19,7 @@ const person = (goalie: boolean, favs: Set<number> | null, next: string) => (row
 
 /** Sporting nationality for every season's players, not only those on a roster today. */
 const addNations = async (env: Env, rows: Record<string, number | string>[]) => {
-  const found = await nations(env.MH, rows.map((r) => Number(r.id)));
+  const found = await nations(env.DB, rows.map((r) => Number(r.id)));
   for (const r of rows) r.nation = found.get(Number(r.id)) ?? "";
 };
 
@@ -37,7 +37,7 @@ export const onRequestGet: PagesFunction<Env> = async (context) => {
   const kind = String(context.params.page);
   if (kind === "players" || kind === "goalies") {
     const user = (await getSession(request, env))?.username;
-    const favs = user ? new Set((await env.MH.prepare("SELECT player_id FROM favorite_players WHERE username = ?").bind(user).all<{ player_id: number }>()).results.map((r) => r.player_id)) : null;
+    const favs = user ? new Set((await env.DB.prepare("SELECT player_id FROM favorite_players WHERE username = ?").bind(user).all<{ player_id: number }>()).results.map((r) => r.player_id)) : null;
     return pages(favs, url.pathname + url.search)[kind](context);
   }
   if (kind === "teams") {

@@ -45,7 +45,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const prefs = toPrefs(form.get("lang") ?? old.lang, form.get("theme") ?? old.theme);
   const user = (await getSession(request, env))?.username;
   if (user && (prefs.lang !== old.lang || prefs.theme !== old.theme)) {
-    await env.MH.prepare("INSERT OR REPLACE INTO user_prefs (username, lang, theme, updated_at) VALUES (?, ?, ?, ?)")
+    await env.DB.prepare("INSERT OR REPLACE INTO user_prefs (username, lang, theme, updated_at) VALUES (?, ?, ?, ?)")
       .bind(user, prefs.lang, prefs.theme, new Date().toISOString())
       .run();
   }
@@ -60,12 +60,12 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const accent = ACCENTS.find((v) => v === form.get("accent"));
   if (accent === "team") {
     // The first team the user added to favorites.
-    const team = user ? await env.MH.prepare("SELECT team_abbrev FROM favorite_teams WHERE username = ? ORDER BY created_at LIMIT 1").bind(user).first<{ team_abbrev: string }>() : null;
+    const team = user ? await env.DB.prepare("SELECT team_abbrev FROM favorite_teams WHERE username = ? ORDER BY created_at LIMIT 1").bind(user).first<{ team_abbrev: string }>() : null;
     if (team) { keep("accent", accent); keep("accent_team", team.team_abbrev); }
     else headers.set("Location", "/settings?noteam=1");
   } else if (accent) keep("accent", accent);
   const spoiler = form.get("spoiler");
   if (spoiler === "on" || spoiler === "off") keep("spoiler", spoiler);
-  if (user) await saveSettings(env.MH, user, changes);
+  if (user) await saveSettings(env.DB, user, changes);
   return new Response(null, { status: 303, headers });
 };

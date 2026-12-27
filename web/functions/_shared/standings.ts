@@ -43,7 +43,7 @@ export const standingsPage: PagesFunction<Env> = async ({ request, env }) => {
   const venue = view === "wildcard" || view === "form" ? "all" : pick(VENUES, query.get("venue"));
   const win = pick(WINDOWS, query.get("win"));
   const scope = pick(SCOPES, query.get("scope"));
-  const { results: rows } = await env.MH.prepare("SELECT * FROM standings_rows ORDER BY conference, division, division_rank").all<StandingsRow>();
+  const { results: rows } = await env.DB.prepare("SELECT * FROM standings_rows ORDER BY conference, division, division_rank").all<StandingsRow>();
 
   const conferences = [...new Set(rows.map((r) => r.conference))];
   const divisions = [...new Set(rows.map((r) => r.division))];
@@ -71,7 +71,7 @@ export const standingsPage: PagesFunction<Env> = async ({ request, env }) => {
   let body: string;
   if (view === "form") {
     // ponytail: 60 days covers any team's last 10 games; widen if a long break leaves rows short.
-    const { results: games } = await env.MH.prepare("SELECT * FROM games WHERE is_finished = 1 AND date >= ?").bind(addDays(helsinkiToday(), -60)).all<GameRow>();
+    const { results: games } = await env.DB.prepare("SELECT * FROM games WHERE is_finished = 1 AND date >= ?").bind(addDays(helsinkiToday(), -60)).all<GameRow>();
     const entries = computeFormGuide(games, rows.map((r) => r.abbrev), Number(win));
     const byAbbrev = new Map(rows.map((r) => [r.abbrev, r]));
     const key = (r: StandingsRow) => (scope === "division" ? r.division : scope === "conference" ? r.conference : "");
@@ -89,7 +89,7 @@ export const standingsPage: PagesFunction<Env> = async ({ request, env }) => {
     let data = rows;
     if (venue !== "all") {
       // ponytail: reads every finished game, only on the home/away views; precompute in sync if D1 reads grow.
-      const { results: games } = await env.MH.prepare("SELECT away_abbrev, home_abbrev, away_score, home_score, final_type FROM games WHERE is_finished = 1 AND date >= ?").bind(seasonStart(helsinkiToday())).all<Result>();
+      const { results: games } = await env.DB.prepare("SELECT away_abbrev, home_abbrev, away_score, home_score, final_type FROM games WHERE is_finished = 1 AND date >= ?").bind(seasonStart(helsinkiToday())).all<Result>();
       data = venueRows(rows, games, venue);
     }
     const order = (list: StandingsRow[]) => (view === "division" && venue === "all" ? [...list].sort((a, b) => a.division_rank - b.division_rank) : sortStandings(list));

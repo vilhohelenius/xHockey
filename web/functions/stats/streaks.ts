@@ -13,7 +13,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const prefs = readPrefs(request);
   const t = dicts[prefs.lang].streaks;
   const best = new URL(request.url).searchParams.get("view") === "best";
-  const { results } = await env.MH.prepare(
+  const { results } = await env.DB.prepare(
     `SELECT p.player_id, p.name, p.team_abbrev, s.headshot, p.games, p.goals, p.assists, p.points, p.start_date, p.end_date, p.ongoing
      FROM point_streaks p LEFT JOIN skater_season_stats s ON s.player_id = p.player_id
      WHERE p.kind = ? AND p.season_id = (SELECT MAX(season_id) FROM point_streaks)

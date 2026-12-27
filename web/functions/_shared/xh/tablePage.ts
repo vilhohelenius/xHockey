@@ -121,7 +121,7 @@ function table(config: TablePage, rows: Row[], state: State, seasons: number[]):
 export const tablePage = (config: TablePage): PagesFunction<Env> => async ({ request, env }) => {
   const { key, title, tabs } = config;
   // Jumps along the primary key, one row read per season; SELECT DISTINCT would read the whole table.
-  const seasons = (await env.XH.prepare(`WITH RECURSIVE s(season) AS (
+  const seasons = (await env.DB.prepare(`WITH RECURSIVE s(season) AS (
       SELECT MAX(season) FROM ${config.table}
       UNION ALL SELECT (SELECT MAX(season) FROM ${config.table} WHERE season < s.season) FROM s WHERE season IS NOT NULL
     ) SELECT season FROM s WHERE season IS NOT NULL`).all<{ season: number }>()).results.map((r) => r.season);
@@ -132,19 +132,19 @@ export const tablePage = (config: TablePage): PagesFunction<Env> => async ({ req
   // One stored row holds every strength as JSON; zero values are left out.
   // Standings points are stored with all strengths but belong beside every strength.
   const points = config.key === "teams" ? `, json_extract(data, '$.all.pts') AS pts` : "";
-  const stored = (await env.XH.prepare(`SELECT *${points}, json_extract(data, '$."' || ?3 || '"') AS stats FROM ${config.table} WHERE season = ?1 AND "window" = ?2`)
+  const stored = (await env.DB.prepare(`SELECT *${points}, json_extract(data, '$."' || ?3 || '"') AS stats FROM ${config.table} WHERE season = ?1 AND "window" = ?2`)
     .bind(state.season, state.window, state.strength).all<Row>()).results;
   const all: Row[] = stored.map(({ data, stats, ...row }) => ({ ...row, ...JSON.parse(String(stats ?? "{}")), strength: state.strength }));
   await config.enrich?.(env, all);
   if (key === "players" && state.window === "season") {
-    const played = await paceTeamGames(env.XH, state.season);
+    const played = await paceTeamGames(env.DB, state.season);
     for (const row of all) row.team_gp = played.get(config.team(row)) ?? 0;
   }
   // WAR: team values are already in team_rows; players and goalies get theirs from war_rows.
   const { extra, note } = tabs[state.tab] as Tab;
   if (state.tab === "war" && state.window === "season" && state.strength === "all") {
     const values = extra
-      ? new Map((await env.XH.prepare(`SELECT id, json_extract(data, '$.all') AS stats FROM ${extra} WHERE season = ? AND "window" = 'season'`)
+      ? new Map((await env.DB.prepare(`SELECT id, json_extract(data, '$.all') AS stats FROM ${extra} WHERE season = ? AND "window" = 'season'`)
           .bind(state.season).all<Row>()).results.map((r) => [r.id, JSON.parse(String(r.stats))]))
       : null;
     for (const row of all) {
@@ -154,14 +154,14 @@ export const tablePage = (config: TablePage): PagesFunction<Env> => async ({ req
   }
   // Default minimum: a quarter of the most games any team has played in this window.
   const teamGames = config.teamGames
-    ? await env.XH.prepare(`SELECT MAX(gp) AS gp FROM team_rows WHERE season = ? AND "window" = ?`).bind(state.season, state.window).first<number>("gp")
+    ? await env.DB.prepare(`SELECT MAX(gp) AS gp FROM team_rows WHERE season = ? AND "window" = ?`).bind(state.season, state.window).first<number>("gp")
     : 0;
   const defaultGp = Math.round((teamGames ?? 0) / 4);
   const mingp = state.mingp ?? defaultGp;
   const abbrevs = [...new Set(all.map(config.team))].sort();
   const columns = tabs[state.tab].columns(state.side);
   // Read only when the filter is on; draft_year is NULL for undrafted players.
-  const drafted = state.draft ? new Map((await env.MH.prepare("SELECT player_id, draft_year FROM player_draft").all<{ player_id: number; draft_year: number | null }>())
+  const drafted = state.draft ? new Map((await env.DB.prepare("SELECT player_id, draft_year FROM player_draft").all<{ player_id: number; draft_year: number | null }>())
     .results.map((r) => [r.player_id, r.draft_year])) : null;
   const inDraft = (r: Row) => !drafted || (drafted.has(Number(r.id)) && String(drafted.get(Number(r.id)) ?? "none") === state.draft);
   const picked = all.filter((r) => inDraft(r) && (!state.nation || r.nation === state.nation) && (!state.teams.length || state.teams.includes(config.team(r))) && Number(r.gp) >= mingp && (!config.skaters || matches(r, state)));

@@ -3,8 +3,7 @@
 import { readCookie } from "./prefs.ts";
 
 export interface Env {
-  MH: D1Database;
-  XH: D1Database;
+  DB: D1Database;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
   INVITE_CODE?: string;
@@ -38,7 +37,7 @@ export function getSession(request: Request, env: Env): Promise<Session | null> 
     hit = (async () => {
       const token = readCookie(request, SESSION);
       if (!token) return null;
-      return env.MH.prepare("SELECT username, google_sub FROM sessions WHERE id_hash = ? AND expires_at > ?")
+      return env.DB.prepare("SELECT username, google_sub FROM sessions WHERE id_hash = ? AND expires_at > ?")
         .bind(await hashHex(token), new Date().toISOString())
         .first<Session>();
     })();
@@ -50,14 +49,14 @@ export function getSession(request: Request, env: Env): Promise<Session | null> 
 // Returns the Set-Cookie value.
 export async function createSession(env: Env, googleSub: string, username: string | null): Promise<string> {
   const token = randomHex();
-  await env.MH.prepare("INSERT INTO sessions (id_hash, username, google_sub, expires_at) VALUES (?, ?, ?, ?)")
+  await env.DB.prepare("INSERT INTO sessions (id_hash, username, google_sub, expires_at) VALUES (?, ?, ?, ?)")
     .bind(await hashHex(token), username, googleSub, new Date(Date.now() + MAX_AGE * 1000).toISOString())
     .run();
   return cookie(SESSION, token, MAX_AGE);
 }
 
 export async function setSessionUsername(request: Request, env: Env, username: string): Promise<void> {
-  await env.MH.prepare("UPDATE sessions SET username = ? WHERE id_hash = ?")
+  await env.DB.prepare("UPDATE sessions SET username = ? WHERE id_hash = ?")
     .bind(username, await hashHex(readCookie(request, SESSION) ?? ""))
     .run();
 }
@@ -65,6 +64,6 @@ export async function setSessionUsername(request: Request, env: Env, username: s
 // Returns the Set-Cookie value that clears the cookie.
 export async function endSession(request: Request, env: Env): Promise<string> {
   const token = readCookie(request, SESSION);
-  if (token) await env.MH.prepare("DELETE FROM sessions WHERE id_hash = ?").bind(await hashHex(token)).run();
+  if (token) await env.DB.prepare("DELETE FROM sessions WHERE id_hash = ?").bind(await hashHex(token)).run();
   return cookie(SESSION, "", 0);
 }

@@ -26,7 +26,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const prefs = readPrefs(request);
   const t = dicts[prefs.lang];
   const s = t.favorites;
-  const db = env.MH;
+  const db = env.DB;
   const page = (content: string) => render(request, { path: "/favorites", prefs, title: s.title, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css"><h1>${s.title}</h1>${content}` });
   const user = (await getSession(request, env))?.username;
   if (!user) return page(`<section class="card"><p>${s.signIn}</p><p><a class="btn" href="/login?next=/favorites">${t.signIn}</a></p></section>`);
@@ -150,13 +150,13 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const team = String(form.get("team") ?? "").toUpperCase();
   const player = Number(form.get("player"));
   if (/^[A-Z]{3}$/.test(team)) {
-    await env.MH.prepare(add ? "INSERT OR IGNORE INTO favorite_teams (username, team_abbrev, created_at) VALUES (?1, ?2, ?3)" : "DELETE FROM favorite_teams WHERE username = ?1 AND team_abbrev = ?2")
+    await env.DB.prepare(add ? "INSERT OR IGNORE INTO favorite_teams (username, team_abbrev, created_at) VALUES (?1, ?2, ?3)" : "DELETE FROM favorite_teams WHERE username = ?1 AND team_abbrev = ?2")
       .bind(...(add ? [user, team, now] : [user, team])).run();
   } else if (Number.isInteger(player) && player > 0) {
-    if (!add) await env.MH.prepare("DELETE FROM favorite_players WHERE username = ? AND player_id = ?").bind(user, player).run();
+    if (!add) await env.DB.prepare("DELETE FROM favorite_players WHERE username = ? AND player_id = ?").bind(user, player).run();
     else {
       // Count check and insert in one statement so parallel adds can't pass the limit.
-      const result = await env.MH.prepare(`INSERT OR IGNORE INTO favorite_players (username, player_id, is_goalie, created_at)
+      const result = await env.DB.prepare(`INSERT OR IGNORE INTO favorite_players (username, player_id, is_goalie, created_at)
         SELECT ?1, ?2, ?3, ?4 WHERE (SELECT COUNT(*) FROM favorite_players WHERE username = ?1) < ?5`)
         .bind(user, player, form.get("goalie") === "1" ? 1 : 0, now, MAX_FAVORITE_PLAYERS).run();
       if (!result.meta.changes) location = "/favorites?full=1";

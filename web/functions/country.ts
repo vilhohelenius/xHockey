@@ -27,7 +27,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const t = dicts[prefs.lang];
   const w = words[prefs.lang];
   const country = readCountry(request);
-  const mh = env.MH;
+  const mh = env.DB;
 
   // News: the latest round's players, then the week's best game.
   let news = "";
@@ -53,7 +53,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   // Table: every player of the country in the league's rosters.
   const skaters = (await mh.prepare("SELECT * FROM team_roster_skaters WHERE nationality = ? ORDER BY points DESC, goals DESC, name").bind(country).all<TeamRosterSkaterRow>()).results;
   const goalies = (await mh.prepare("SELECT * FROM team_roster_goalies WHERE nationality = ? ORDER BY wins DESC, name").bind(country).all<TeamRosterGoalieRow>()).results;
-  const extra = await rosterXh(env.XH, [...skaters, ...goalies].map((p) => p.player_id));
+  const extra = await rosterXh(env.DB, [...skaters, ...goalies].map((p) => p.player_id));
   const teams = [...new Set([...skaters, ...goalies].map((p) => p.team_abbrev))].sort();
   const pill = (label: string, attrs: string, on = false) => `<button type="button" aria-pressed="${on}" ${attrs}>${label}</button>`;
   const filters = `<div class="country-filters">
@@ -75,7 +75,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 async function topCards3(env: Env, data: GameData[], t: (typeof dicts)["en"], lang: "en" | "fi", country: Country): Promise<string> {
   const out: string[] = [];
   try {
-    const won = await winner(env.XH, env.MH, data, t, (nation) => nation === country);
+    const won = await winner(env.DB, env.DB, data, t, (nation) => nation === country);
     if (won) {
       const g = data.find((d) => d.game.game_id === won.game)?.game;
       const link = g ? `<a class="potd-all" href="/games/${g.game_id}?show=1">${esc(g.away_abbrev)} @ ${esc(g.home_abbrev)} · ${esc(shortDate(g.date, lang))} →</a>` : "";
@@ -86,7 +86,7 @@ async function topCards3(env: Env, data: GameData[], t: (typeof dicts)["en"], la
   }
   for (const kind of ["week", "month"] as const) {
     try {
-      const saved = await newest(env.XH, env.MH, kind, t, country);
+      const saved = await newest(env.DB, env.DB, kind, t, country);
       if (saved?.picks.length) out.push(topCards({ ...saved, picks: saved.picks.slice(0, 1) }, kind, t, lang, false));
     } catch (error) {
       console.error(`Country player of the ${kind} failed:`, error);

@@ -45,7 +45,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
   const given = String(await sha256(String(data.get("invite") ?? "").trim()));
   if (!env.INVITE_CODE || given !== String(await sha256(env.INVITE_CODE))) return form(request, next, "badInvite", 403);
   if (username.length < 2 || username.length > 30) return form(request, next, "badUsername", 400);
-  const { meta } = await env.MH.prepare("INSERT OR IGNORE INTO users (username, password_hash, google_sub, created_at) VALUES (?, NULL, ?, ?)")
+  const { meta } = await env.DB.prepare("INSERT OR IGNORE INTO users (username, password_hash, google_sub, created_at) VALUES (?, NULL, ?, ?)")
     .bind(username, session.google_sub, new Date().toISOString())
     .run();
   if (!meta.changes) return form(request, next, "takenUsername", 409);

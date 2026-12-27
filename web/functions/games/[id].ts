@@ -41,7 +41,7 @@ async function rows<T>(db: D1Database, sql: string, gameId: number): Promise<T[]
 }
 
 export const onRequestGet: PagesFunction<Env> = async ({ request, env, params }) => {
-  const db = env.MH;
+  const db = env.DB;
   const prefs = readPrefs(request);
   const t = dicts[prefs.lang];
   const country = readCountry(request);
@@ -71,7 +71,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   if (hidden) {
     body = `<p class="empty-note"><a class="btn" href="${path}?show=1">${t.game.showScore}</a></p>`;
   } else if (!started) {
-    body = await preview(db, env.XH, game, prefs.lang, t, country);
+    body = await preview(db, env.DB, game, prefs.lang, t, country);
   } else if (!box || fetchError) {
     body = `<p class="empty-note">${t.game.unavailable}</p>`;
   } else {

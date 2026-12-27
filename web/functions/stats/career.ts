@@ -26,7 +26,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const q = new URL(request.url).searchParams;
   const tabs = (watch: boolean) => `<nav class="seg"><a${watch ? "" : ' aria-current="true"'} href="/stats/career">Totals</a><a${watch ? ' aria-current="true"' : ""} href="/stats/career?view=watch">Milestone watch</a></nav>`;
   if (q.get("view") === "watch") {
-    const careers = (await env.MH.prepare("SELECT player_id, name, team, position, nation, goalie, gp, g, p, w FROM player_career WHERE active = 1 AND game_type = 2").all<Career>()
+    const careers = (await env.DB.prepare("SELECT player_id, name, team, position, nation, goalie, gp, g, p, w FROM player_career WHERE active = 1 AND game_type = 2").all<Career>()
       .catch(() => ({ results: [] as Career[] }))).results;
     const near = nearMarks(careers);
     const LABEL = { p: "points", g: "goals", gp: "games", w: "wins" };
@@ -71,7 +71,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   if (floor) add("gp >= ?", floor);
 
   // ponytail: sorts other than points read every matching row (~8k); add indexes if D1 reads grow.
-  const rows = (await env.MH.prepare(`SELECT *, ${columns.map((c) => `${c[2]} AS "v_${c[0]}"`).join(", ")} FROM player_career
+  const rows = (await env.DB.prepare(`SELECT *, ${columns.map((c) => `${c[2]} AS "v_${c[0]}"`).join(", ")} FROM player_career
       WHERE ${where.join(" AND ")} ORDER BY ${sort[2]} ${dir.toUpperCase()} NULLS LAST, gp DESC LIMIT ${shown + 1}`)
     .bind(...bind).all<Row>().catch((error) => { console.error("Career table:", error); return { results: [] as Row[] }; })).results;
 

@@ -27,7 +27,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const page = (content: string) => render(request, { path: "/games/archive", prefs, title: a.title, content: `<link rel="stylesheet" href="/static/mh.css"><link rel="stylesheet" href="/static/xh.css"><h1>${a.title}</h1><p class="sub">${a.sub}</p>${content}` });
 
   // Seasons that have finished games, newest first (derived from dates; the table has no season column).
-  const span = await env.MH.prepare("SELECT MIN(date) AS first, MAX(date) AS last FROM games WHERE is_finished = 1").first<{ first: string | null; last: string | null }>();
+  const span = await env.DB.prepare("SELECT MIN(date) AS first, MAX(date) AS last FROM games WHERE is_finished = 1").first<{ first: string | null; last: string | null }>();
   if (!span?.first || !span.last) return page(`<p class="empty">${a.none}</p>`);
   const seasons: number[] = [];
   for (let s = seasonOf(span.last); s >= seasonOf(span.first); s--) seasons.push(s);
@@ -43,9 +43,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const logoImg = (src: string) => `<img src="${esc(src)}" alt="" loading="lazy">`;
 
   if (view === "team") {
-    const teams = (await env.MH.prepare("SELECT abbrev, name FROM standings_rows ORDER BY name").all<{ abbrev: string; name: string }>()).results;
+    const teams = (await env.DB.prepare("SELECT abbrev, name FROM standings_rows ORDER BY name").all<{ abbrev: string; name: string }>()).results;
     const team = teams.find((x) => x.abbrev === param("team", /^[A-Z]{3}$/))?.abbrev ?? teams[0]?.abbrev ?? "";
-    const { results } = await env.MH.prepare(`SELECT ${COLS} FROM games WHERE is_finished = 1 AND date >= ? AND date <= ? AND (away_abbrev = ? OR home_abbrev = ?) ORDER BY start_time_utc DESC`).bind(addDays(seasonStart(season), -1), addDays(seasonEnd(season), 1), team, team).all<G>();
+    const { results } = await env.DB.prepare(`SELECT ${COLS} FROM games WHERE is_finished = 1 AND date >= ? AND date <= ? AND (away_abbrev = ? OR home_abbrev = ?) ORDER BY start_time_utc DESC`).bind(addDays(seasonStart(season), -1), addDays(seasonEnd(season), 1), team, team).all<G>();
     let w = 0, l = 0, o = 0, gf = 0, ga = 0;
     const rows = results.map((g) => {
       const home = g.home_abbrev === team;
@@ -68,7 +68,7 @@ ${rows.length ? `<ul class="ar-list ar-team">${rows.join("")}</ul>` : `<p class=
   const firstMonth = span.first.slice(0, 7);
   const wanted = param("month", /^\d{4}-\d{2}$/) || (param("date", /^\d{4}-\d{2}-\d{2}$/) || "").slice(0, 7) || (season === seasons[0] ? (today.slice(0, 7) <= lastMonth ? today.slice(0, 7) : lastMonth) : seasonEnd(season).slice(0, 7));
   const month = wanted < firstMonth ? firstMonth : wanted > lastMonth ? lastMonth : wanted;
-  const { results } = await env.MH.prepare(`SELECT ${COLS} FROM games WHERE is_finished = 1 AND date >= ? AND date <= ? ORDER BY start_time_utc`).bind(addDays(`${month}-01`, -1), addDays(`${month}-31`, 1)).all<G>();
+  const { results } = await env.DB.prepare(`SELECT ${COLS} FROM games WHERE is_finished = 1 AND date >= ? AND date <= ? ORDER BY start_time_utc`).bind(addDays(`${month}-01`, -1), addDays(`${month}-31`, 1)).all<G>();
   const byDay = new Map<string, G[]>();
   for (const g of results) { const d = localDate(g.start_time_utc, tz); if (d.startsWith(month)) (byDay.get(d) ?? byDay.set(d, []).get(d)!).push(g); }
   const dates = [...byDay.keys()].sort();

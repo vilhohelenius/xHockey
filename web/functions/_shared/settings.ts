@@ -41,14 +41,14 @@ export async function saveSettings(db: D1Database, user: string, changes: Record
 export async function syncSettings(env: Env, request: Request, user: string, headers: Headers): Promise<void> {
   let stored: Record<string, string> = {};
   try {
-    stored = JSON.parse((await env.MH.prepare("SELECT data FROM account_settings WHERE username = ?").bind(user).first<{ data: string }>())?.data ?? "{}");
+    stored = JSON.parse((await env.DB.prepare("SELECT data FROM account_settings WHERE username = ?").bind(user).first<{ data: string }>())?.data ?? "{}");
   } catch {
     // table not created yet
   }
   const local = Object.fromEntries(KEYS.map((k) => [k, readCookie(request, k)?.replace("%2F", "/") ?? ""]).filter(([, v]) => v));
   const merged = { ...local, ...stored };
-  if (KEYS.some((k) => k in local && !(k in stored))) await saveSettings(env.MH, user, merged);
+  if (KEYS.some((k) => k in local && !(k in stored))) await saveSettings(env.DB, user, merged);
   for (const k of KEYS) if (merged[k] && valid[k](merged[k])) headers.append("Set-Cookie", cookieLine(k, merged[k]));
-  const prefs = await env.MH.prepare("SELECT lang, theme FROM user_prefs WHERE username = ?").bind(user).first<{ lang: string; theme: string }>();
+  const prefs = await env.DB.prepare("SELECT lang, theme FROM user_prefs WHERE username = ?").bind(user).first<{ lang: string; theme: string }>();
   if (prefs) for (const [k, v] of Object.entries(toPrefs(prefs.lang, prefs.theme))) headers.append("Set-Cookie", cookieLine(k, v));
 }

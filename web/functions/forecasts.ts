@@ -644,7 +644,7 @@ export const onRequestGet: PagesFunction<Env> = (context) =>
   als.run({ en: readPrefs(context.request).lang === "en", tz: readTz(context.request) }, () => handle(context));
 
 const handle: PagesFunction<Env> = async (context) => {
-  const db = context.env.MH;
+  const db = context.env.DB;
   const prefs = readPrefs(context.request);
 
   const { results: rows } = await db

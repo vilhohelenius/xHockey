@@ -57,8 +57,8 @@ export async function heroStar(request: Request, env: Env, kind: "player" | "tea
   const user = (await getSession(request, env))?.username;
   if (!user) return "";
   const on = await (kind === "team"
-    ? env.MH.prepare("SELECT 1 AS x FROM favorite_teams WHERE username = ? AND team_abbrev = ?")
-    : env.MH.prepare("SELECT 1 AS x FROM favorite_players WHERE username = ? AND player_id = ?")).bind(user, id).first();
+    ? env.DB.prepare("SELECT 1 AS x FROM favorite_teams WHERE username = ? AND team_abbrev = ?")
+    : env.DB.prepare("SELECT 1 AS x FROM favorite_players WHERE username = ? AND player_id = ?")).bind(user, id).first();
   const url = new URL(request.url);
   return `<form method="post" action="/favorites" class="fav-star hero-star"><input type="hidden" name="${kind}" value="${esc(String(id))}">${goalie ? '<input type="hidden" name="goalie" value="1">' : ""}<input type="hidden" name="next" value="${esc(url.pathname + url.search)}"><button name="action" value="${on ? "remove" : "add"}" aria-pressed="${!!on}" aria-label="Favorite">${on ? "★" : "☆"}</button></form>`;
 }
@@ -238,13 +238,13 @@ export async function rosterXh(xh: D1Database, ids: number[]): Promise<{ xg: Map
 // ---------- team ----------
 export async function teamSections(env: Env, abbrev: string, selected: number, season: Row, wars: Map<number, Row>): Promise<{ top: string; main: string }> {
   const [standings, games, skaters, goalies] = await Promise.all([
-    env.MH.prepare("SELECT * FROM standings_rows ORDER BY conference, division, division_rank").all<StandingsRow>().catch(() => null),
-    env.MH.prepare("SELECT * FROM games WHERE (home_abbrev = ?1 OR away_abbrev = ?1) ORDER BY date DESC, start_time_utc DESC").bind(abbrev).all<GameRow>().catch(() => null),
-    env.MH.prepare("SELECT * FROM team_roster_skaters WHERE team_abbrev = ? ORDER BY points DESC, goals DESC").bind(abbrev).all<TeamRosterSkaterRow>().catch(() => null),
-    env.MH.prepare("SELECT * FROM team_roster_goalies WHERE team_abbrev = ? ORDER BY games_played DESC").bind(abbrev).all<TeamRosterGoalieRow>().catch(() => null),
+    env.DB.prepare("SELECT * FROM standings_rows ORDER BY conference, division, division_rank").all<StandingsRow>().catch(() => null),
+    env.DB.prepare("SELECT * FROM games WHERE (home_abbrev = ?1 OR away_abbrev = ?1) ORDER BY date DESC, start_time_utc DESC").bind(abbrev).all<GameRow>().catch(() => null),
+    env.DB.prepare("SELECT * FROM team_roster_skaters WHERE team_abbrev = ? ORDER BY points DESC, goals DESC").bind(abbrev).all<TeamRosterSkaterRow>().catch(() => null),
+    env.DB.prepare("SELECT * FROM team_roster_goalies WHERE team_abbrev = ? ORDER BY games_played DESC").bind(abbrev).all<TeamRosterGoalieRow>().catch(() => null),
   ]);
   const ids = (skaters?.results ?? []).map((p) => p.player_id);
-  const stored = ids.length ? await env.XH.prepare(`SELECT id, json_extract(data, '$.all') AS a, json_extract(data, '$."5on5"') AS f FROM skater_rows WHERE season = ? AND "window" = 'season' AND id IN (${ids.map(() => "?").join(",")})`)
+  const stored = ids.length ? await env.DB.prepare(`SELECT id, json_extract(data, '$.all') AS a, json_extract(data, '$."5on5"') AS f FROM skater_rows WHERE season = ? AND "window" = 'season' AND id IN (${ids.map(() => "?").join(",")})`)
     .bind(selected, ...ids).all<{ id: number; a: string | null; f: string | null }>().catch(() => null) : null;
   const xg = new Map((stored?.results ?? []).map((r) => [r.id, { all: r.a ? JSON.parse(r.a) : {}, five: r.f ? JSON.parse(r.f) : {} } as SeasonXg]));
 

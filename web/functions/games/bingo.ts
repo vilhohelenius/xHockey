@@ -72,7 +72,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const user = (await getSession(request, env))?.username;
   if (!user) return page(`<section class="panel"><p>${b.signIn}</p><p><a class="btn" href="/login?next=${PATH}">${t.signIn}</a></p></section>`);
 
-  const db = env.MH;
+  const db = env.DB;
   const now = Date.now();
   const q = (new URL(request.url).searchParams.get("q") ?? "").trim().slice(0, 40);
   const games = await windowGames(db);
@@ -129,7 +129,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const form = await request.formData();
   const action = String(form.get("action") ?? "");
   const id = Number(form.get("player_id"));
-  const db = env.MH;
+  const db = env.DB;
   const done = () => new Response(null, { status: 303, headers: { Location: PATH } });
 
   if (action === "clear") await db.prepare("DELETE FROM bingo_picks WHERE username = ?").bind(user).run();
