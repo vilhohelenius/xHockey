@@ -110,7 +110,7 @@
   };
   document.addEventListener("click", function (event) {
     var link = event.target.closest("[data-swap] a[href]");
-    if (!link || link.pathname !== location.pathname || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if (!link || link.hasAttribute("data-reload") || link.pathname !== location.pathname || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     history.replaceState(null, "", link.href);
     window.swap(link.href);

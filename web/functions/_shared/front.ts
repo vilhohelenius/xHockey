@@ -109,7 +109,7 @@ export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
 <div class="day-nav"><h2>${s.latestResults}<small>${escapeHtml(dayLabel(localDate(round[0].start_time_utc, tz), prefs.lang))} · ${s.games(round.length)}</small></h2>${refresh}</div>
 <p class="bulk"><button type="button" class="btn" id="check-all">${s.checkAll}</button></p>
 <div class="game-list">${data.map((d) => gameCard(d, prefs.lang, t, country, true, false, tz)).join("")}</div>
-<p class="bulk"><a class="btn" href="/?spoiler=off">${s.exitSpoiler}</a></p>
+<p class="bulk"><a class="btn" href="/?spoiler=off" data-reload>${s.exitSpoiler}</a></p>
 <dialog id="leave"><p>${s.exitConfirm}</p><form method="dialog"><button class="btn" value="stay">${s.stay}</button> <button class="btn" value="leave">${s.leave}</button></form></dialog>
 ${missingMarker(missing)}</div>${missingBoxRetryScript(missing)}`, strip(true));
     }
