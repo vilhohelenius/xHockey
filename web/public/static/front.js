@@ -98,9 +98,16 @@
   }, true);
 
   // card: element with the score row; place(box) puts the panel into the page.
+  // Closing a tall panel above, or a panel filling in, must not move the tapped card on screen (Safari anchors to content below).
+  function steady(el, change) {
+    var top = el.getBoundingClientRect().top;
+    change();
+    var moved = el.getBoundingClientRect().top - top;
+    if (moved) scrollBy(0, moved);
+  }
   function toggle(id, card, labels, trigger, place) {
     if (open && open.id === id) return close();
-    close();
+    steady(card, close);
     var url = "/games/" + id + "?show=1";
     var box = node("div", "mh expand"), panel = node("div", "team-detail"), header = node("div", "team-detail-header");
     var side = function (name) { return card.querySelector(".team." + name); };
@@ -120,14 +127,16 @@
     // The panel opens at once with its header; the numbers arrive into it (often already fetched on hover).
     var wait = node("div", "team-detail-body loading", "…");
     panel.append(wait);
-    place(box);
+    steady(card, function () { place(box); });
     trigger.setAttribute("aria-expanded", "true");
     function fill(root) {
       var body = root.querySelector(".team-detail-body");
       if (!body) return Promise.reject(); // not played yet: the game page has the preview
-      wait.replaceWith(body);
-      var video = root.querySelector(".game-card-youtube");
-      if (video) panel.append(video);
+      steady(card, function () {
+        wait.replaceWith(body);
+        var video = root.querySelector(".game-card-youtube");
+        if (video) panel.append(video);
+      });
     }
     // The numbers ride along in the page; a game that started since is fetched.
     var tpl = document.getElementById("d-" + id);
