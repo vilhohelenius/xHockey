@@ -11,9 +11,9 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   let hits = "";
   if (q.length >= 2) {
     const like = likeName(q);
-    const players = (table: string) => env.MH.prepare(`SELECT player_id, name, team_abbrev FROM ${table} WHERE name LIKE ? ORDER BY games_played DESC LIMIT 6`).bind(like).all<{ player_id: number; name: string; team_abbrev: string }>();
+    const players = (table: string) => env.DB.prepare(`SELECT player_id, name, team_abbrev FROM ${table} WHERE name LIKE ? ORDER BY games_played DESC LIMIT 6`).bind(like).all<{ player_id: number; name: string; team_abbrev: string }>();
     const [teams, ...found] = await Promise.all([
-      env.MH.prepare("SELECT abbrev, name, logo FROM standings_rows WHERE name LIKE ?1 OR abbrev = ?2 LIMIT 4").bind(like, q.toUpperCase()).all<{ abbrev: string; name: string; logo: string }>(),
+      env.DB.prepare("SELECT abbrev, name, logo FROM standings_rows WHERE name LIKE ?1 OR abbrev = ?2 LIMIT 4").bind(like, q.toUpperCase()).all<{ abbrev: string; name: string; logo: string }>(),
       // 3+ letters before the roster scan
       ...(q.length >= 3 ? [players("team_roster_skaters"), players("team_roster_goalies")] : []),
     ]);

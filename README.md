@@ -21,7 +21,7 @@ Live at https://xhockey-app.pages.dev
 ## Develop
 ```
 cd web && npm ci
-npx wrangler d1 execute MH --local --file schema/consolidated.sql
+npx wrangler d1 execute DB --local --file schema/consolidated.sql
 npm run dev
 npm run typecheck && npm test
 cd ../sync && pip install -e ".[dev,xg]" && pytest

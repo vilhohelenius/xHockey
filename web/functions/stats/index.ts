@@ -53,16 +53,16 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const t = dictFor(request);
   const l10 = new URL(request.url).searchParams.get("window") === "l10";
   const window = l10 ? "l10" : "season";
-  const season = await env.XH.prepare("SELECT MAX(season) AS s FROM skater_rows").first<number>("s");
-  const read = (table: string, strength: string, w = window) => env.XH.prepare(`SELECT *, json_extract(data, '$."${strength}"') AS stats FROM ${table} WHERE season = ? AND "window" = ?`)
+  const season = await env.DB.prepare("SELECT MAX(season) AS s FROM skater_rows").first<number>("s");
+  const read = (table: string, strength: string, w = window) => env.DB.prepare(`SELECT *, json_extract(data, '$."${strength}"') AS stats FROM ${table} WHERE season = ? AND "window" = ?`)
     .bind(season, w).all<Row>().then(({ results }) => results.map(({ data, stats, ...r }): Row => ({ ...r, ...JSON.parse(String(stats ?? "{}")), strength })));
   const [skaters, skaters5, goalies, teams, teamsAll, lines, war, teamGames, careers, streaks] = await Promise.all([
     read("skater_rows", "all"), read("skater_rows", "5on5"), read("goalie_rows", "all"), read("team_rows", "5on5"), read("team_rows", "all"), read("line_rows", "5on5", "season"),
-    l10 ? Promise.resolve(new Map<unknown, Row>()) : env.XH.prepare(`SELECT id, json_extract(data, '$.all') AS stats FROM war_rows WHERE season = ? AND "window" = 'season'`).bind(season).all<Row>()
+    l10 ? Promise.resolve(new Map<unknown, Row>()) : env.DB.prepare(`SELECT id, json_extract(data, '$.all') AS stats FROM war_rows WHERE season = ? AND "window" = 'season'`).bind(season).all<Row>()
       .then(({ results }) => new Map(results.map((r) => [r.id, JSON.parse(String(r.stats)) as Row]))),
-    env.XH.prepare(`SELECT MAX(gp) AS gp FROM team_rows WHERE season = ? AND "window" = ?`).bind(season, window).first<number>("gp"),
-    env.MH.prepare("SELECT player_id, name, team, position, nation, goalie, gp, g, p, w FROM player_career WHERE active = 1 AND game_type = 2").all<Career>().then((r) => r.results).catch(() => [] as Career[]),
-    env.MH.prepare(`SELECT player_id, name, team_abbrev, games, points FROM point_streaks WHERE kind = 'active' AND season_id = (SELECT MAX(season_id) FROM point_streaks) ORDER BY games DESC, points DESC LIMIT 5`)
+    env.DB.prepare(`SELECT MAX(gp) AS gp FROM team_rows WHERE season = ? AND "window" = ?`).bind(season, window).first<number>("gp"),
+    env.DB.prepare("SELECT player_id, name, team, position, nation, goalie, gp, g, p, w FROM player_career WHERE active = 1 AND game_type = 2").all<Career>().then((r) => r.results).catch(() => [] as Career[]),
+    env.DB.prepare(`SELECT player_id, name, team_abbrev, games, points FROM point_streaks WHERE kind = 'active' AND season_id = (SELECT MAX(season_id) FROM point_streaks) ORDER BY games DESC, points DESC LIMIT 5`)
       .all<Row>().then((r) => r.results).catch(() => [] as Row[]),
   ]);
   // Same default floor as the table pages: a quarter of the most games any team has played.

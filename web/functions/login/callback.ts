@@ -39,7 +39,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   }
   if (claims.aud !== env.GOOGLE_CLIENT_ID || !["https://accounts.google.com", "accounts.google.com"].includes(claims.iss)) return fail();
 
-  const user = await env.MH.prepare("SELECT username FROM users WHERE google_sub = ?").bind(claims.sub).first<{ username: string }>();
+  const user = await env.DB.prepare("SELECT username FROM users WHERE google_sub = ?").bind(claims.sub).first<{ username: string }>();
   const target = safeNext(decodeURIComponent(next));
   const headers = new Headers({ Location: user ? target : `/login/join?next=${encodeURIComponent(target)}` });
   headers.append("Set-Cookie", await createSession(env, claims.sub, user?.username ?? null));

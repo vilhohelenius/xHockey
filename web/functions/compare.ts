@@ -27,7 +27,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const url = new URL(request.url);
   const asked = url.searchParams.get("type") ?? "";
   const type = (Object.hasOwn(TYPES, asked) ? asked : "skaters") as Type;
-  const seasons = (await env.XH.prepare(`WITH RECURSIVE s(season) AS (
+  const seasons = (await env.DB.prepare(`WITH RECURSIVE s(season) AS (
       SELECT MAX(season) FROM team_rows
       UNION ALL SELECT (SELECT MAX(season) FROM team_rows WHERE season < s.season) FROM s WHERE season IS NOT NULL
     ) SELECT season FROM s WHERE season IS NOT NULL`).all<{ season: number }>()).results.map((r) => r.season);
@@ -35,7 +35,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const wanted = Number(url.searchParams.get("season"));
   const season = seasons.includes(wanted) ? wanted : seasons[0];
 
-  const players = type === "teams" ? [] : await seasonPlayers(env.XH, season);
+  const players = type === "teams" ? [] : await seasonPlayers(env.DB, season);
   const options: Option[] = type === "teams"
     ? Object.entries(TEAM_NAMES).map(([id, name]) => ({ id, name, label: name }))
     : players.filter((p) => (p.position === "G") === (type === "goalies"))
@@ -53,7 +53,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
 
   const marks = ids.map(() => "?").join(",");
   const read = async (sql: string) => (ids.length
-    ? (await env.XH.prepare(sql).bind(season, ...(type === "teams" ? ids : ids.map(Number))).all<Row>()).results : []);
+    ? (await env.DB.prepare(sql).bind(season, ...(type === "teams" ? ids : ids.map(Number))).all<Row>()).results : []);
   let items: Item[];
   if (type === "teams") {
     const rows = await read(`SELECT abbrev, gp, json_extract(data, '$.all') AS stats FROM team_rows
@@ -67,7 +67,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
         WHERE season = ? AND "window" = 'season' AND id IN (${marks})`);
     const saves = await read(`SELECT id, gp, json_extract(data, '$.all') AS stats FROM ${type === "goalies" ? "goalie_rows" : "skater_rows"}
         WHERE season = ? AND "window" = 'season' AND id IN (${marks})`);
-    const played = type === "skaters" ? await paceTeamGames(env.XH, season) : new Map<string, number>();
+    const played = type === "skaters" ? await paceTeamGames(env.DB, season) : new Map<string, number>();
     // a pick without a row this season has no name here, so it drops out
     items = ids.flatMap((id) => {
       const w = wars.find((r) => String(r.id) === id && (r.position === "G") === (type === "goalies"));

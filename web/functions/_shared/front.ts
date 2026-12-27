@@ -55,7 +55,7 @@ export async function loadGames(db: D1Database, games: GameRow[], budget?: { lef
 const near = (date: string): [string, string] => [addDays(date, -2), addDays(date, 2)];
 
 export const frontPage: PagesFunction<Env> = async ({ request, env }) => {
-  const db = env.MH;
+  const db = env.DB;
   const url = new URL(request.url);
   const prefs = readPrefs(request);
   const t = dicts[prefs.lang];
@@ -211,13 +211,13 @@ ${live.length ? `<h3 class="live-title">${s.live}</h3>${list(live)}` : ""}${list
   // The spoiler shield's "show normal page" keeps scores here too.
   // Player of the Day changes when a night is over; until then (and until its numbers sync) the previous one stays.
   const night = async () => {
-    const own = roundDone(current, after[0]?.start_time_utc) && !round.missing ? await playerOfTheDay(env.XH, db, round.data, t, prefs.lang) : "";
+    const own = roundDone(current, after[0]?.start_time_utc) && !round.missing ? await playerOfTheDay(env.DB, db, round.data, t, prefs.lang) : "";
     if (own || !current.length) return own;
     const earlier = latestRound(candidates.filter((g) => g.start_time_utc < current[0].start_time_utc));
     const before = await loadGames(db, earlier, budget);
-    return before.missing ? "" : playerOfTheDay(env.XH, db, before.data, t, prefs.lang);
+    return before.missing ? "" : playerOfTheDay(env.DB, db, before.data, t, prefs.lang);
   };
-  const [potd, stats, best] = await Promise.all([night(), seasonStats(env.XH, db, t), bestOfPeriods(env.XH, db, t, prefs.lang)]);
+  const [potd, stats, best] = await Promise.all([night(), seasonStats(env.DB, db, t), bestOfPeriods(env.DB, db, t, prefs.lang)]);
   // static/front.js refreshes while something is live, and from the next puck drop on.
   const anyLive = [...dayData, ...round.data].some((d) => !d.game.is_finished && isGameLive(d.game));
   const nextStart = [...dayData.map((d) => d.game), ...after].filter((g) => !g.is_finished && !isGameLive(g)).map((g) => g.start_time_utc).sort()[0] ?? "";

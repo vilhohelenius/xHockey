@@ -31,7 +31,7 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const link = (n: number, label: string, current: number) => `<a href="/potd${view === "day" ? "?" : `?view=${view}&`}${q ? `${q}&` : ""}page=${n}"${n === current ? ' aria-current="page"' : ""}>${label}</a>`;
 
   // ponytail: reads every game of the season (~1300 rows) per view; store the winners if D1 reads ever matter.
-  const games = await env.MH.prepare("SELECT * FROM games WHERE date >= ? ORDER BY start_time_utc").bind(seasonStart(helsinkiToday())).all<GameRow>();
+  const games = await env.DB.prepare("SELECT * FROM games WHERE date >= ? ORDER BY start_time_utc").bind(seasonStart(helsinkiToday())).all<GameRow>();
 
   if (view !== "day") {
     // One period per page: a first look computes and saves it, so older ones fill in as they are browsed.
@@ -40,13 +40,13 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
     if (!closed.length) return page(`${head}<p class="potd-title">${f.potdNone}</p>`);
     const current = pageOf(closed.length, 1);
     const shown = closed[current - 1];
-    const saved = await topFor(env.XH, env.MH, shown, kind, t, cc || undefined);
+    const saved = await topFor(env.DB, env.DB, shown, kind, t, cc || undefined);
     const numbers = closed.map((c, i) => link(i + 1, esc(periodRange(c.start, c.end, kind, prefs.lang, "short")), current)).join("");
     const nav = `<nav class="potd-pages" aria-label="${f.potdPages}"><small>${esc(periodRange(saved.start, saved.end, kind, prefs.lang))}</small>${closed.length > 1 ? `<div>${numbers}</div>` : ""}</nav>`;
     return page(`${head}${nav}${saved.picks.length ? `<div class="potd-grid">${topCards(saved, kind, t, prefs.lang)}</div>` : `<p class="potd-title">${f.potdNone}</p>`}`);
   }
 
-  const scored = await env.MH.prepare("SELECT game_id FROM game_score_stats").all<{ game_id: number }>();
+  const scored = await env.DB.prepare("SELECT game_id FROM game_score_stats").all<{ game_id: number }>();
   const withData = new Set(scored.results.map((r) => r.game_id));
   const started = games.results.filter((g) => Date.parse(g.start_time_utc) <= Date.now());
   const next = games.results.find((g) => !g.is_finished && Date.parse(g.start_time_utc) > Date.now());
@@ -58,11 +58,11 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env }) => {
   const current = pageOf(pages, per);
   const from = (current - 1) * per;
   const shownNights = nights.slice(from, from + per);
-  const saved = await savedCards(env.MH, shownNights.map((n) => n[0].game_id));
+  const saved = await savedCards(env.DB, shownNights.map((n) => n[0].game_id));
   const cards: string[] = [];
   // One night at a time: a few dozen parameters per query, and no burst towards the NHL API.
   for (const night of shownNights) {
-    const card = await archiveCard(env.XH, env.MH, { date: night[0].date, saved: saved.get(night[0].game_id), load: async () => (await loadGames(env.MH, night)).data }, t, prefs.lang, cc ? (n) => n === cc : undefined);
+    const card = await archiveCard(env.DB, env.DB, { date: night[0].date, saved: saved.get(night[0].game_id), load: async () => (await loadGames(env.DB, night)).data }, t, prefs.lang, cc ? (n) => n === cc : undefined);
     if (card) cards.push(card);
   }
   if (!cards.length) return page(`${head}<p class="potd-title">${f.potdNone}</p>`);

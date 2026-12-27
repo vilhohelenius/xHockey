@@ -4,13 +4,7 @@ compatibility_date = "2026-10-02"
 compatibility_flags = ["nodejs_als"] # AsyncLocalStorage: per-request language in forecasts.ts
 
 # Real ids are not committed; deploy fills them in. Local dev only needs them to differ.
-# Both bindings point at the one database xhockey_app (table names of the two former databases are disjoint).
 [[d1_databases]]
-binding = "MH"
+binding = "DB"
 database_name = "xhockey_app"
-database_id = "MH_DATABASE_ID"
-
-[[d1_databases]]
-binding = "XH"
-database_name = "xhockey_app"
-database_id = "XH_DATABASE_ID"
+database_id = "APP_DATABASE_ID"

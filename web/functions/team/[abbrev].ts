@@ -18,14 +18,14 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   // ponytail: reads the season's ~900 skater_rows to filter by team; an index if the read quota ever gets close
   const skaters = async (season: number) => chartSection({
     action: `/team/${abbrev}`, hidden: { season: String(season) }, state: chart, season, team: abbrev,
-    points: chartPoints((await env.XH.prepare(`SELECT id, name, gp, headshot AS image, json_extract(data, ?) AS stats
+    points: chartPoints((await env.DB.prepare(`SELECT id, name, gp, headshot AS image, json_extract(data, ?) AS stats
         FROM skater_rows WHERE season = ? AND "window" = ? AND team = ?`).bind(`$."${chart.strength}"`, season, chart.games, abbrev).all<Row>()).results, chart, true),
   });
   // chart.js asks for the chart alone, so a filter change costs only its query
   if (q.has("fragment") && /^\d{8}$/.test(q.get("season") ?? "")) {
     return new Response(await skaters(Number(q.get("season"))), { headers: { "content-type": "text/html; charset=utf-8" } });
   }
-  const stored = (await env.XH.prepare(`WITH RECURSIVE s(season) AS (
+  const stored = (await env.DB.prepare(`WITH RECURSIVE s(season) AS (
       SELECT MAX(season) FROM team_rows
       UNION ALL SELECT (SELECT MAX(season) FROM team_rows WHERE season < s.season) FROM s WHERE season IS NOT NULL
     ) SELECT t.season, t."window" AS span, gp, json_extract(data, '$.all') AS stats
@@ -37,16 +37,16 @@ export const onRequestGet: PagesFunction<Env> = async ({ request, env, params })
   const asked = Number(q.get("season"));
   const selected = seasons.includes(asked) ? asked : seasons[0];
   const find = (span: string) => rows.find((r) => r.season === selected && r.span === span);
-  const players = (await env.XH.prepare(`SELECT id, name, position, gp, json_extract(data, '$.all.war') AS war,
+  const players = (await env.DB.prepare(`SELECT id, name, position, gp, json_extract(data, '$.all.war') AS war,
         ${["ev_off", "ev_def", "pp_off", "pk_def", "pen", "shoot"].map((k) => `json_extract(data, '$.all.${k}') AS ${k}`).join(", ")}
       FROM war_rows WHERE season = ? AND "window" = 'season' AND team = ?`).bind(selected, abbrev).all<Row>()).results;
-  const storedOdds = await env.XH.prepare("SELECT as_of, data FROM playoff_odds WHERE abbrev = ? AND season = ?").bind(abbrev, selected).first<Row>().catch(() => null);
+  const storedOdds = await env.DB.prepare("SELECT as_of, data FROM playoff_odds WHERE abbrev = ? AND season = ?").bind(abbrev, selected).first<Row>().catch(() => null);
   const odds = storedOdds ? { as_of: storedOdds.as_of, ...JSON.parse(String(storedOdds.data)) } as Row : undefined;
-  const against = odds ? await env.XH.prepare("SELECT data FROM playoff_opponents WHERE abbrev = ? AND season = ?").bind(abbrev, selected).first<Row>().catch(() => null) : null;
+  const against = odds ? await env.DB.prepare("SELECT data FROM playoff_opponents WHERE abbrev = ? AND season = ?").bind(abbrev, selected).first<Row>().catch(() => null) : null;
   const opponents: Opponents = against ? JSON.parse(String(against.data)) : {};
   const season = find("season")!;
   // WAR has no stored ranks, so rank it here from every team's season row (about 32 rows).
-  const league = (await env.XH.prepare(`SELECT abbrev, ${WAR_KEYS.map((k) => `json_extract(data, '$.all.${k}') AS ${k}`).join(", ")}
+  const league = (await env.DB.prepare(`SELECT abbrev, ${WAR_KEYS.map((k) => `json_extract(data, '$.all.${k}') AS ${k}`).join(", ")}
       FROM team_rows WHERE season = ? AND "window" = 'season'`).bind(selected).all<Row>()).results;
   const mates = Object.values(CONFERENCES).flatMap(Object.entries).find(([, teams]) => (teams as string[]).includes(abbrev))?.[1] as string[] | undefined ?? [];
   const warRanks = Object.fromEntries(WAR_KEYS.map((k) => {

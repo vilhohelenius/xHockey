@@ -7,6 +7,6 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
   const body = await request.json<{ ids?: unknown }>().catch(() => null);
   const ids = Array.isArray(body?.ids) ? [...new Set(body.ids.map(Number))].filter((n) => Number.isInteger(n) && n > 0).slice(0, 50) : [];
   if (!ids.length) return new Response(null, { status: 400 });
-  await env.MH.batch(ids.map((id) => env.MH.prepare("INSERT OR IGNORE INTO spoiler_seen (username, game_id) VALUES (?, ?)").bind(user, id)));
+  await env.DB.batch(ids.map((id) => env.DB.prepare("INSERT OR IGNORE INTO spoiler_seen (username, game_id) VALUES (?, ?)").bind(user, id)));
   return new Response(null, { status: 204 });
 };
